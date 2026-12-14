@@ -1,15 +1,39 @@
 {
   "$id": "struktura://schema/common/write/v1",
-  "$comment": "WriteCommon nach C §1.4 (Tabelle «Parameter»), übertragen für Paket 6. Normativ bleibt die Tabelle in C.",
   "type": "object",
   "properties": {
-    "session_id": {"type": "string", "pattern": "^ses_"},
-    "proposal_id": {"type": "string", "pattern": "^VS-[0-9]{4,}$"},
-    "dry_run": {"type": "boolean", "default": false},
-    "idempotency_key": {"type": "string", "minLength": 1, "maxLength": 64},
-    "base_revision": {"type": "integer", "minimum": 0},
-    "reason": {"type": "string", "maxLength": 500},
-    "apply": {"type": "boolean", "default": false},
-    "variant": {"type": "string", "minLength": 1}
+    "session_id": {
+      "type": "string",
+      "pattern": "^ses_"
+    },
+    "proposal_id": {
+      "type": "string",
+      "pattern": "^VS-[0-9]{4,}$"
+    },
+    "dry_run": {
+      "type": "boolean",
+      "default": false
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "base_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "apply": {
+      "type": "boolean",
+      "default": false
+    },
+    "variant": {
+      "type": "string",
+      "minLength": 1
+    }
   }
 }
