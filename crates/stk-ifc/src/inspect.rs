@@ -2,7 +2,7 @@
 //!
 //! Eingabe wie `ifc.import` (C §6.6) nur `path`; Ausgabe übernimmt die Felder `header`, `counts`,
 //! `levels` und `unit_scale` aus dem Ausgabeschema von `ifc.import` und ergänzt `psets` und
-//! `georef` (Annahme Paket 12, zur Freigabe in `docs/tasks/12`).
+//! `georef` (freigegeben vom Auftraggeber am 14.12.2026, `docs/tasks/12`).
 
 use schemars::JsonSchema;
 use serde::Deserialize;
