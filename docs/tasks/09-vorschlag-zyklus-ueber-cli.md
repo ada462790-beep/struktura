@@ -1,6 +1,6 @@
 # Paket 9: Vorschlag-Zyklus über CLI
 
-Status: in Arbeit
+Status: zur Prüfung (PR)
 Woche (Vollzeit): 4
 
 ## Inhalt
@@ -37,3 +37,29 @@ nachzuziehen. Offen ist auch noch der ADR zu `--approver-policy` als Katalog-Aus
 **Entscheide Auftraggeber (14.12.2026):** Eingabefelder wie oben freigegeben. Test-Approver vorerst
 unsigniert, nur in Test-Builds (Release-Builds lehnen jede Policy ohne gültige Signatur ab);
 Signaturprüfung folgt in einem eigenen Paket. Gemeinsame Schemas stehen jetzt in C §6.0.2.
+
+## Übergabenotiz (2026-12-14)
+
+**Fertig**
+- `stk-core::session::Session::call` – der einzige Schreibweg: Schema → Stufe (`E_PERMISSION`) →
+  Idempotenz (Z13, 24 h, `replayed: true`, `E_IDEMPOTENCY_REUSED`) → Ops planen (über offenem
+  Vorschlag bei `proposal_id`) → `base_revision` (`E_STALE_REVISION`) → `dry_run` endet ohne
+  Speichern und ohne Kurz-ID → Vorschlag `VS-…` speichern → bei `apply: true` übernehmen.
+- Befehle `level.create` (inkl. `stack`), `entity.set`, `entity.delete`, `proposal.accept`,
+  `proposal.withdraw`, `history.undo` mit `#[command]` (Registerprüfung) und Doku in `docs/commands/`.
+- Bestätigungsregel Z14 (a) und (b) für Agenten: `E_CONFIRMATION_REQUIRED` mit
+  `suggested_calls: proposal.status`; Test-Approver nach B-12.11 (`stk-core::approver`), unsigniert
+  nur mit Feature `test-approver`; Release lehnt ab (Test).
+- Actor: Vorschläge speichern/ergänzen/übernehmen/zurückziehen, Kurz-ID-Zähler (`short_id_seq`).
+- CLI: `struktura new <datei>`, `struktura call <datei> <befehl> '<json>' [--as …] [--approver-policy …]`.
+- Kontrakttests (1)–(5) für alle sechs Befehle in `crates/stk-core/tests/session.rs`, dazu
+  Fehlerpfade und Replay nach dem Zyklus.
+
+**Annahmen**
+- `proposal.accept` ignoriert `dry_run`/`apply` (C §6.5); `run_checks` wird angenommen, Prüfer folgen.
+- Zustand `awaiting_confirmation` und Bestätigungs-ID `BS-…` sowie `proposal.status` folgen mit der UI.
+- Die Undo-Kaskade als Vorschlag (B-4.13) folgt; vorerst `E_PROPOSAL_CONFLICT`.
+- `generated/catalog.json` prüft jetzt `apps/cli/tests/catalog_json.rs` (dort sind alle Befehle gelinkt).
+
+**Prüfen**: `cargo test -p stk-core --test session`, `cargo xtask check-fast`, CLI-Ablauf:
+`struktura new a.stk && struktura call a.stk level.create '{"name":"EG","fbok":"0 mm","apply":true}' && struktura replay a.stk`.

@@ -1,0 +1,586 @@
+//! Schreibende Befehle des Kerns (Paket 9). Sie rechnen Ops auf einem Stand (B-4.10 Schritt 5);
+//! gespeichert und übernommen wird ausschliesslich über die [`crate::session::Session`].
+//! Eingabefelder: Entwurf in `docs/tasks/09`, freigegeben vom Auftraggeber am 14.12.2026.
+
+use std::collections::BTreeMap;
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use stk_catalog::{CommandError, Context, ErrorCode, Execute, command};
+use stk_foundation::units;
+use stk_model::{Component, Entity, EntityId, ShortId, State};
+
+use crate::ops::{Op, apply, merge_patch, target_hash};
+
+/// Was ein Befehl zum Planen braucht: Stand, neue IDs und Kurz-IDs.
+pub struct PlanCtx<'a> {
+    pub state: &'a State,
+    pub new_id: &'a mut dyn FnMut() -> EntityId,
+    pub new_short: &'a mut dyn FnMut(&str) -> Result<ShortId, CommandError>,
+}
+
+impl std::fmt::Debug for PlanCtx<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PlanCtx")
+            .field("entities", &self.state.entities.len())
+            .finish()
+    }
+}
+
+/// Ergebnis des Planens.
+#[derive(Debug, Clone)]
+pub struct Planned {
+    pub ops: Vec<Op>,
+    pub result: Value,
+}
+
+/// Ein schreibender Befehl, der Ops plant.
+pub trait Plan: Sized {
+    fn plan(self, ctx: &mut PlanCtx<'_>) -> Result<Planned, CommandError>;
+}
+
+fn via_session<T>() -> Result<T, CommandError> {
+    Err(CommandError::new(
+        ErrorCode::E_INTERNAL,
+        "Schreibende Befehle laufen nur über die Sitzung (Session::call)",
+    ))
+}
+
+/// Länge nach A08: Zahl = mm, String mit Einheit; Ergebnis in m, quantisiert nach A17.
+fn length(v: &Value, field: &str) -> Result<f64, CommandError> {
+    let parsed = units::parse_json(v, "mm").map_err(|e| {
+        CommandError::new(ErrorCode::E_UNIT, format!("{field}: {e}"))
+            .field(field)
+            .hint("Länge, z. B. \"3000 mm\" oder 3000 (= mm)")
+    })?;
+    match parsed {
+        units::Value::Scalar(q) if q.dim == units::Dimension::Length => {
+            Ok(units::quantize_length(q.si))
+        }
+        _ => Err(
+            CommandError::new(ErrorCode::E_UNIT, format!("{field}: Länge erwartet"))
+                .field(field)
+                .hint("z. B. \"3000 mm\""),
+        ),
+    }
+}
+
+/// Löst eine Referenz nach C §1.3 auf: Kurz-ID oder `kategorie:name`.
+pub fn resolve(state: &State, r: &str, field: &str) -> Result<EntityId, CommandError> {
+    let found: Vec<&Entity> = if let Some((cat, name)) = r.split_once(':') {
+        let name = name.trim_matches('"');
+        state
+            .entities
+            .values()
+            .map(AsRef::as_ref)
+            .filter(|e| e.category == cat && e.name.as_deref() == Some(name))
+            .collect()
+    } else {
+        state
+            .entities
+            .values()
+            .map(AsRef::as_ref)
+            .filter(|e| e.short_id.map(|s| s.to_string()).as_deref() == Some(r))
+            .collect()
+    };
+    match found.as_slice() {
+        [e] => Ok(e.id),
+        [] => Err(
+            CommandError::new(ErrorCode::E_NOT_FOUND, format!("«{r}» gibt es nicht"))
+                .field(field)
+                .suggest("model.resolve", json!({"refs": [r]})),
+        ),
+        _ => Err(CommandError::new(
+            ErrorCode::E_AMBIGUOUS_REF,
+            format!("«{r}» passt auf {} Entitäten", found.len()),
+        )
+        .field(field)),
+    }
+}
+
+fn short(state: &State, id: &EntityId) -> String {
+    state
+        .entity(id)
+        .and_then(|e| e.short_id)
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| id.0.to_string())
+}
+
+// ───────────────────────────── level.create ─────────────────────────────
+
+/// Benannte Höhe eines Geschosses (B-9.3.1).
+#[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NamedHeight {
+    pub name: String,
+    /// Länge relativ FBOK, z. B. "900 mm".
+    pub rel_fbok: Value,
+}
+
+/// Geschossstapel (B-9.3.2).
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Stack {
+    /// Name des untersten Geschosses, z. B. "EG" oder "UG1".
+    pub from: String,
+    /// Name des obersten Geschosses, z. B. "4.OG".
+    pub to: String,
+    /// Geschosshöhen von unten nach oben; die letzte gilt für alle weiteren.
+    #[schemars(length(min = 1))]
+    pub storey_height: Vec<Value>,
+}
+
+/// Geschoss(e) anlegen.
+#[command(name = "level.create", level = "vorschlagen", side_effect = "Vorschlag", milestone = "I1", profiles = ["architektur"], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LevelCreate {
+    /// Kurzname, z. B. "3.OG" (ohne `stack`).
+    pub name: Option<String>,
+    pub long_name: Option<String>,
+    /// Reihenfolge: UG1 = -1, EG = 0, 1.OG = 1. Ohne Angabe aus dem Namen abgeleitet.
+    pub order: Option<i32>,
+    /// FBOK ab Projektnull (Länge). Entweder `fbok` oder `storey_height`.
+    pub fbok: Option<Value>,
+    /// Geschosshöhe ab dem Geschoss darunter (verkettet).
+    pub storey_height: Option<Value>,
+    /// Bodenaufbau (Standard 0 mm): RBOK = FBOK − Bodenaufbau.
+    pub floor_build_up: Option<Value>,
+    /// Standard-UK abgehängte Decke relativ FBOK.
+    pub uk_abh: Option<Value>,
+    pub named: Option<Vec<NamedHeight>>,
+    /// Mehrere Geschosse auf einmal; das unterste braucht `fbok`.
+    pub stack: Option<Stack>,
+}
+
+impl Execute for LevelCreate {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+
+/// Reihenfolge aus dem Schweizer Geschossnamen: UGn → −n, EG → 0, n.OG → n, DG → 99.
+pub fn order_from_name(name: &str) -> Option<i32> {
+    let n = name.trim();
+    if n.eq_ignore_ascii_case("EG") {
+        return Some(0);
+    }
+    if let Some(x) = n.strip_prefix("UG") {
+        return x.trim().parse::<i32>().ok().or(Some(1)).map(|v| -v);
+    }
+    if let Some(x) = n.strip_suffix(".OG") {
+        return x.trim().parse().ok();
+    }
+    None
+}
+
+fn name_for_order(o: i32) -> String {
+    match o {
+        0 => "EG".into(),
+        o if o < 0 => format!("UG{}", -o),
+        o => format!("{o}.OG"),
+    }
+}
+
+impl Plan for LevelCreate {
+    fn plan(self, ctx: &mut PlanCtx<'_>) -> Result<Planned, CommandError> {
+        let build_up = match &self.floor_build_up {
+            Some(v) => length(v, "/floor_build_up")?,
+            None => 0.0,
+        };
+        let uk_abh = self
+            .uk_abh
+            .as_ref()
+            .map(|v| length(v, "/uk_abh"))
+            .transpose()?;
+        let named: Vec<Value> = self
+            .named
+            .iter()
+            .flatten()
+            .enumerate()
+            .map(|(i, n)| Ok(json!({"name": n.name, "rel_fbok": length(&n.rel_fbok, &format!("/named/{i}/rel_fbok"))?})))
+            .collect::<Result<_, CommandError>>()?;
+
+        // (Name, Reihenfolge, Höhenquelle)
+        let mut levels: Vec<(String, i32, Value)> = Vec::new();
+        if let Some(st) = &self.stack {
+            if self.name.is_some() || self.storey_height.is_some() {
+                return Err(CommandError::validation(
+                    "/stack",
+                    "`stack` nicht zusammen mit `name` oder `storey_height`",
+                ));
+            }
+            let fbok = self.fbok.as_ref().ok_or_else(|| {
+                CommandError::validation("/fbok", "`stack` braucht `fbok` des untersten Geschosses")
+                    .hint("z. B. \"fbok\": \"0 mm\"")
+            })?;
+            let (Some(a), Some(b)) = (order_from_name(&st.from), order_from_name(&st.to)) else {
+                return Err(
+                    CommandError::validation("/stack", "Geschossnamen nicht lesbar")
+                        .hint("Schreibweise UG1, EG, 1.OG …"),
+                );
+            };
+            if b < a {
+                return Err(CommandError::validation(
+                    "/stack/to",
+                    "`to` liegt unter `from`",
+                ));
+            }
+            for (i, o) in (a..=b).enumerate() {
+                let src = if i == 0 {
+                    json!({"fix": {"fbok": length(fbok, "/fbok")?}})
+                } else {
+                    let h = st
+                        .storey_height
+                        .get(i - 1)
+                        .or(st.storey_height.last())
+                        .ok_or_else(|| CommandError::validation("/stack/storey_height", "leer"))?;
+                    json!({"chained": {"storey_height": length(h, &format!("/stack/storey_height/{}", i - 1))?}})
+                };
+                levels.push((name_for_order(o), o, src));
+            }
+        } else {
+            let name = self.name.clone().ok_or_else(|| {
+                CommandError::validation("/name", "`name` fehlt").hint("z. B. \"name\": \"3.OG\"")
+            })?;
+            let order = self
+                .order
+                .or_else(|| order_from_name(&name))
+                .ok_or_else(|| {
+                    CommandError::validation("/order", "Reihenfolge nicht aus dem Namen ableitbar")
+                        .hint("`order` angeben, z. B. 3")
+                })?;
+            let src = match (&self.fbok, &self.storey_height) {
+                (Some(f), None) => json!({"fix": {"fbok": length(f, "/fbok")?}}),
+                (None, Some(h)) => {
+                    json!({"chained": {"storey_height": length(h, "/storey_height")?}})
+                }
+                _ => {
+                    return Err(CommandError::validation("", "genau eines von `fbok` oder `storey_height` angeben")
+                        .hint("FBOK ab Projektnull (fix) oder Geschosshöhe ab dem Geschoss darunter (verkettet)"));
+                }
+            };
+            levels.push((name, order, src));
+        }
+
+        let existing: Vec<(&str, i32)> = ctx
+            .state
+            .entities
+            .values()
+            .filter(|e| e.category == "level")
+            .map(|e| {
+                (
+                    e.name.as_deref().unwrap_or(""),
+                    e.components
+                        .get("level")
+                        .and_then(|c| c.data["order"].as_i64())
+                        .unwrap_or(i64::MIN) as i32,
+                )
+            })
+            .collect();
+        let mut ops = Vec::new();
+        let mut created = Vec::new();
+        for (name, order, src) in levels {
+            if existing.iter().any(|(n, o)| *n == name || *o == order) {
+                return Err(CommandError::validation(
+                    "/name",
+                    &format!("Geschoss «{name}» oder Reihenfolge {order} gibt es schon"),
+                )
+                .suggest("level.list", json!({})));
+            }
+            let below = existing
+                .iter()
+                .map(|e| e.1)
+                .chain(created.iter().map(|c: &(String, i32)| c.1))
+                .any(|o| o < order);
+            if src.get("chained").is_some() && !below {
+                return Err(CommandError::validation(
+                    "/storey_height",
+                    &format!("«{name}»: verkettete Höhe braucht ein Geschoss darunter"),
+                )
+                .hint("`fbok` angeben oder das Geschoss darunter zuerst anlegen"));
+            }
+            let mut data = json!({"name": name, "order": order, "elevation": src, "floor_build_up": build_up, "named": named});
+            if let Some(l) = &self.long_name {
+                data["long_name"] = json!(l);
+            }
+            if let Some(u) = uk_abh {
+                data["uk_abh"] = json!(u);
+            }
+            let mut components = BTreeMap::new();
+            components.insert("level".to_string(), Component::new(1, data));
+            let sid = (ctx.new_short)("GE")?;
+            ops.push(Op::Create {
+                id: (ctx.new_id)(),
+                short_id: Some(sid),
+                category: "level".into(),
+                name: Some(name.clone()),
+                components,
+            });
+            created.push((sid.to_string(), order));
+        }
+        let ids: Vec<&String> = created.iter().map(|c| &c.0).collect();
+        Ok(Planned {
+            ops,
+            result: json!({"levels": ids}),
+        })
+    }
+}
+
+// ───────────────────────────── entity.set ─────────────────────────────
+
+/// Felder/Komponentenwerte ändern.
+#[command(name = "entity.set", level = "vorschlagen", side_effect = "Vorschlag", milestone = "I1", profiles = ["core"], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EntitySet {
+    /// Kurz-IDs oder `kategorie:name`.
+    #[schemars(length(min = 1, max = 500))]
+    pub refs: Vec<String>,
+    /// Je Komponente ein JSON Merge Patch (RFC 7396); `null` entfernt ein Feld.
+    pub set: Option<BTreeMap<String, Value>>,
+    /// Neuer Name (nur für Entitäten mit Namen).
+    pub name: Option<String>,
+}
+
+impl Execute for EntitySet {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+
+impl Plan for EntitySet {
+    fn plan(self, ctx: &mut PlanCtx<'_>) -> Result<Planned, CommandError> {
+        if self.set.as_ref().is_none_or(BTreeMap::is_empty) && self.name.is_none() {
+            return Err(CommandError::validation("/set", "nichts zu ändern")
+                .hint("`set` oder `name` angeben"));
+        }
+        let mut ops = Vec::new();
+        let mut state = ctx.state.clone();
+        for (i, r) in self.refs.iter().enumerate() {
+            let id = resolve(&state, r, &format!("/refs/{i}"))?;
+            let mut step = Vec::new();
+            if let Some(name) = &self.name {
+                let pre =
+                    target_hash(&state, &id, "").unwrap_or_else(|| stk_model::Hash::of(&json!({})));
+                let patch = json!({"name": name});
+                let post = stk_model::Hash::of(&merge_patch(
+                    &crate::ops::name_value(&state.entity(&id).and_then(|e| e.name.clone())),
+                    &patch,
+                ));
+                step.push(Op::Set {
+                    id,
+                    key: String::new(),
+                    patch,
+                    pre,
+                    post,
+                });
+            }
+            for (key, patch) in self.set.iter().flatten() {
+                if key.is_empty() || key.starts_with("rel:") {
+                    return Err(CommandError::validation(
+                        &format!("/set/{key}"),
+                        "ungültiger Komponentenschlüssel",
+                    ));
+                }
+                let e = state
+                    .entity(&id)
+                    .ok_or_else(|| CommandError::internal("Entität verschwunden"))?;
+                match e.components.get(key) {
+                    Some(c) => {
+                        let post = Component::new(c.v, merge_patch(&c.data, patch)).hash(key);
+                        step.push(Op::Set {
+                            id,
+                            key: key.clone(),
+                            patch: patch.clone(),
+                            pre: c.hash(key),
+                            post,
+                        });
+                    }
+                    None => step.push(Op::Add {
+                        id,
+                        key: key.clone(),
+                        v: 1,
+                        data: merge_patch(&json!({}), patch),
+                    }),
+                }
+            }
+            state = apply(&state, &step)
+                .map_err(|e| {
+                    CommandError::new(
+                        ErrorCode::from_code(e.code()).unwrap_or(ErrorCode::E_INTERNAL),
+                        e.to_string(),
+                    )
+                })?
+                .state;
+            ops.extend(step);
+        }
+        let refs: Vec<String> = self.refs.clone();
+        Ok(Planned {
+            ops,
+            result: json!({"modified": refs}),
+        })
+    }
+}
+
+// ───────────────────────────── entity.delete ─────────────────────────────
+
+/// Entitäten löschen.
+#[command(name = "entity.delete", level = "vorschlagen", side_effect = "Vorschlag", milestone = "I1", profiles = ["core"], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EntityDelete {
+    #[schemars(length(min = 1, max = 500))]
+    pub refs: Vec<String>,
+    /// Nur für Geschosse: `"move_to:GE-…"` hängt enthaltene Elemente um.
+    #[schemars(regex(pattern = r"^move_to:"))]
+    pub policy: Option<String>,
+}
+
+impl Execute for EntityDelete {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+
+impl Plan for EntityDelete {
+    fn plan(self, ctx: &mut PlanCtx<'_>) -> Result<Planned, CommandError> {
+        let mut state = ctx.state.clone();
+        let mut ops = Vec::new();
+        let mut dependents: Vec<String> = Vec::new();
+        let target = match &self.policy {
+            Some(p) => Some(resolve(
+                &state,
+                p.trim_start_matches("move_to:"),
+                "/policy",
+            )?),
+            None => None,
+        };
+        let ids: Vec<EntityId> = self
+            .refs
+            .iter()
+            .enumerate()
+            .map(|(i, r)| resolve(&state, r, &format!("/refs/{i}")))
+            .collect::<Result<_, _>>()?;
+        for id in &ids {
+            let is_level = state.entity(id).is_some_and(|e| e.category == "level");
+            let contained: Vec<_> = state
+                .incoming(id)
+                .filter(|r| r.rtype == "contained_in")
+                .cloned()
+                .collect();
+            if is_level && !contained.is_empty() && target.is_none() {
+                return Err(CommandError::validation(
+                    "/policy",
+                    &format!(
+                        "Geschoss {} enthält {} Elemente",
+                        short(&state, id),
+                        contained.len()
+                    ),
+                )
+                .hint("nur leere Geschosse löschen oder `policy: \"move_to:GE-…\"` angeben"));
+            }
+            let mut step: Vec<Op> = state
+                .relations
+                .values()
+                .filter(|r| r.from == *id || r.to == *id)
+                .map(|r| {
+                    if r.to == *id && r.rtype != "contained_in" {
+                        dependents.push(short(&state, &r.from));
+                    }
+                    Op::Unrelate {
+                        rel_id: r.id,
+                        pre: r.hash(),
+                    }
+                })
+                .collect();
+            if let Some(t) = target {
+                for r in &contained {
+                    step.push(Op::Relate {
+                        rel_id: (ctx.new_id)(),
+                        rtype: "contained_in".into(),
+                        from: r.from,
+                        from_part: r.from_part.clone(),
+                        to: t,
+                        to_part: None,
+                        attrs: r.attrs.clone(),
+                    });
+                }
+            }
+            let after = apply(&state, &step)
+                .map_err(|e| CommandError::internal(&e.to_string()))?
+                .state;
+            let e = after
+                .entity(id)
+                .ok_or_else(|| CommandError::internal("Entität verschwunden"))?;
+            step.push(Op::Delete {
+                id: *id,
+                pre: e.hash(),
+                pre_in: after.incoming_hash(id),
+            });
+            state = apply(&state, &step)
+                .map_err(|e| {
+                    CommandError::new(
+                        ErrorCode::from_code(e.code()).unwrap_or(ErrorCode::E_INTERNAL),
+                        e.to_string(),
+                    )
+                })?
+                .state;
+            ops.extend(step);
+        }
+        dependents.sort();
+        dependents.dedup();
+        Ok(Planned {
+            ops,
+            result: json!({"deleted": self.refs, "dependents": dependents}),
+        })
+    }
+}
+
+// ───────────────────────── proposal.accept / withdraw, history.undo ─────────────────────────
+
+/// Vorschlag ganz übernehmen (C §6.5).
+#[command(name = "proposal.accept", level = "uebernehmen", side_effect = "Modell", milestone = "I1", profiles = ["core"], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProposalAccept {
+    #[schemars(regex(pattern = r"^VS-[0-9]{4,}$"))]
+    pub proposal: String,
+    /// Prüfer nach 3.48a; in Paket 9 nur `topology` ohne Wirkung (Prüfer folgen).
+    pub run_checks: Option<Vec<String>>,
+}
+
+/// Eigenen offenen Vorschlag zurückziehen.
+#[command(name = "proposal.withdraw", level = "vorschlagen", side_effect = "Vorschlag", milestone = "I1", profiles = ["core"], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProposalWithdraw {
+    #[schemars(regex(pattern = r"^VS-[0-9]{4,}$"))]
+    pub proposal: String,
+}
+
+/// Letztes eigenes übernommenes Changeset rückgängig machen.
+#[command(name = "history.undo", level = "uebernehmen", side_effect = "Modell", milestone = "I1", profiles = ["admin"], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct HistoryUndo {
+    /// ID des eigenen Changesets; für Agenten Pflicht (A05).
+    pub changeset: Option<String>,
+}
+
+impl Execute for ProposalAccept {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+impl Execute for ProposalWithdraw {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+impl Execute for HistoryUndo {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}

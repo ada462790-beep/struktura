@@ -4,9 +4,13 @@
 //! Model Actor mit Undo und Replay (`actor`).
 
 pub mod actor;
+pub mod approver;
 pub mod changeset;
+pub mod cmds;
 pub mod ops;
+pub mod session;
 
 pub use actor::{Actor, CoreError, ReplayReport, replay};
 pub use changeset::{Author, AuthorKind, Changeset, Kind};
 pub use ops::{ApplyError, Op, Read};
+pub use session::{Mode, Principal, Session};

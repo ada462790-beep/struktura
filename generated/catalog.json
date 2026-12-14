@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 2,
+  "implemented": 8,
   "commands": [
     {
       "command": "ahu.check",
@@ -1849,7 +1849,27 @@
     },
     {
       "command": "entity.delete",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "refs": [
+              "GE-0001"
+            ]
+          },
+          "output": {
+            "ok": true,
+            "proposal": {
+              "id": "VS-0003",
+              "status": "pending"
+            },
+            "diff": {
+              "created": 0,
+              "modified": 0,
+              "deleted": 1
+            }
+          }
+        }
+      ],
       "purpose": "Entitäten löschen (Abhängige werden im Diff ausgewiesen)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -1858,10 +1878,47 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "EntityDelete",
+        "description": "Entitäten löschen.",
+        "type": "object",
+        "properties": {
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 500
+          },
+          "policy": {
+            "description": "Nur für Geschosse: `\"move_to:GE-…\"` hängt enthaltene Elemente um.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^move_to:"
+          }
+        },
+        "required": [
+          "refs"
+        ],
+        "$id": "struktura://command/entity.delete/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/entity.delete/v1/output"
+      },
       "mcp_name": "entity_delete"
     },
     {
@@ -1884,7 +1941,47 @@
     },
     {
       "command": "entity.set",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "refs": [
+              "GE-0001"
+            ],
+            "set": {
+              "level": {
+                "long_name": "Erdgeschoss"
+              }
+            }
+          },
+          "output": {
+            "ok": true,
+            "proposal": {
+              "id": "VS-0003",
+              "status": "pending"
+            },
+            "diff": {
+              "created": 0,
+              "modified": 1,
+              "deleted": 0
+            }
+          }
+        },
+        {
+          "input": {
+            "refs": [
+              "level:EG"
+            ],
+            "name": "EG",
+            "set": {
+              "level": {
+                "floor_build_up": 0.1
+              }
+            },
+            "reason": "Bodenaufbau nach Plan"
+          },
+          "output": null
+        }
+      ],
       "purpose": "Felder/Komponentenwerte einer oder mehrerer Entitäten ändern",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -1893,10 +1990,55 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "EntitySet",
+        "description": "Felder/Komponentenwerte ändern.",
+        "type": "object",
+        "properties": {
+          "refs": {
+            "description": "Kurz-IDs oder `kategorie:name`.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 500
+          },
+          "set": {
+            "description": "Je Komponente ein JSON Merge Patch (RFC 7396); `null` entfernt ein Feld.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "name": {
+            "description": "Neuer Name (nur für Entitäten mit Namen).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "refs"
+        ],
+        "$id": "struktura://command/entity.set/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/entity.set/v1/output"
+      },
       "mcp_name": "entity_set"
     },
     {
@@ -2373,7 +2515,17 @@
     },
     {
       "command": "history.undo",
-      "examples": [],
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "ok": true,
+            "result": {
+              "revision_after": 3
+            }
+          }
+        }
+      ],
       "purpose": "Letztes eigenes übernommenes Changeset rückgängig machen (inverses Changeset); Agenten nur eigene mit `changeset`; keine stille Kaskade (A05)",
       "level": "uebernehmen",
       "side_effect": "Modell",
@@ -2382,10 +2534,35 @@
       "profiles": [
         "admin"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "HistoryUndo",
+        "description": "Letztes eigenes übernommenes Changeset rückgängig machen.",
+        "type": "object",
+        "properties": {
+          "changeset": {
+            "description": "ID des eigenen Changesets; für Agenten Pflicht (A05).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "$id": "struktura://command/history.undo/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/history.undo/v1/output"
+      },
       "mcp_name": "history_undo"
     },
     {
@@ -2620,7 +2797,42 @@
     },
     {
       "command": "level.create",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "name": "1.OG",
+            "storey_height": "3200 mm",
+            "floor_build_up": "120 mm"
+          },
+          "output": {
+            "ok": true,
+            "proposal": {
+              "id": "VS-0003",
+              "status": "pending"
+            },
+            "result": {
+              "levels": [
+                "GE-0002"
+              ]
+            }
+          }
+        },
+        {
+          "input": {
+            "stack": {
+              "from": "1.OG",
+              "to": "3.OG",
+              "storey_height": [
+                "3200 mm",
+                "3000 mm"
+              ]
+            },
+            "fbok": "3200 mm",
+            "dry_run": true
+          },
+          "output": null
+        }
+      ],
       "purpose": "Geschoss(e) mit Höhe und Bezug (FBOK/RBOK) anlegen, optional Stapel mit Regelhöhe",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -2629,10 +2841,126 @@
       "profiles": [
         "architektur"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "LevelCreate",
+        "description": "Geschoss(e) anlegen.",
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "Kurzname, z. B. \"3.OG\" (ohne `stack`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "long_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "order": {
+            "description": "Reihenfolge: UG1 = -1, EG = 0, 1.OG = 1. Ohne Angabe aus dem Namen abgeleitet.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "fbok": {
+            "description": "FBOK ab Projektnull (Länge). Entweder `fbok` oder `storey_height`."
+          },
+          "storey_height": {
+            "description": "Geschosshöhe ab dem Geschoss darunter (verkettet)."
+          },
+          "floor_build_up": {
+            "description": "Bodenaufbau (Standard 0 mm): RBOK = FBOK − Bodenaufbau."
+          },
+          "uk_abh": {
+            "description": "Standard-UK abgehängte Decke relativ FBOK."
+          },
+          "named": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/$defs/NamedHeight"
+            }
+          },
+          "stack": {
+            "description": "Mehrere Geschosse auf einmal; das unterste braucht `fbok`.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Stack"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$defs": {
+          "NamedHeight": {
+            "description": "Benannte Höhe eines Geschosses (B-9.3.1).",
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "rel_fbok": {
+                "description": "Länge relativ FBOK, z. B. \"900 mm\"."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "rel_fbok"
+            ]
+          },
+          "Stack": {
+            "description": "Geschossstapel (B-9.3.2).",
+            "type": "object",
+            "properties": {
+              "from": {
+                "description": "Name des untersten Geschosses, z. B. \"EG\" oder \"UG1\".",
+                "type": "string"
+              },
+              "to": {
+                "description": "Name des obersten Geschosses, z. B. \"4.OG\".",
+                "type": "string"
+              },
+              "storey_height": {
+                "description": "Geschosshöhen von unten nach oben; die letzte gilt für alle weiteren.",
+                "type": "array",
+                "items": true,
+                "minItems": 1
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to",
+              "storey_height"
+            ]
+          }
+        },
+        "$id": "struktura://command/level.create/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/level.create/v1/output"
+      },
       "mcp_name": "level_create"
     },
     {
@@ -3916,7 +4244,22 @@
     },
     {
       "command": "proposal.accept",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "proposal": "VS-0002",
+            "reason": "1.OG nach Schnitt A-A"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "proposal": "VS-0002",
+              "status": "accepted",
+              "revision_after": 2
+            }
+          }
+        }
+      ],
       "purpose": "Vorschlag ganz übernehmen (ein Undo-Schritt)",
       "level": "uebernehmen",
       "side_effect": "Modell",
@@ -3925,10 +4268,45 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ProposalAccept",
+        "description": "Vorschlag ganz übernehmen (C §6.5).",
+        "type": "object",
+        "properties": {
+          "proposal": {
+            "type": "string",
+            "pattern": "^VS-[0-9]{4,}$"
+          },
+          "run_checks": {
+            "description": "Prüfer nach 3.48a; in Paket 9 nur `topology` ohne Wirkung (Prüfer folgen).",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "proposal"
+        ],
+        "$id": "struktura://command/proposal.accept/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/proposal.accept/v1/output"
+      },
       "mcp_name": "proposal_accept"
     },
     {
@@ -4138,7 +4516,20 @@
     },
     {
       "command": "proposal.withdraw",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "proposal": "VS-0002"
+          },
+          "output": {
+            "ok": true,
+            "proposal": {
+              "id": "VS-0002",
+              "status": "withdrawn"
+            }
+          }
+        }
+      ],
       "purpose": "Eigenen offenen Vorschlag zurückziehen (Zustand `withdrawn`); Rückweg des Agenten in I1 neben `history.undo` für eigene übernommene Changesets (A05)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -4147,10 +4538,35 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ProposalWithdraw",
+        "description": "Eigenen offenen Vorschlag zurückziehen.",
+        "type": "object",
+        "properties": {
+          "proposal": {
+            "type": "string",
+            "pattern": "^VS-[0-9]{4,}$"
+          }
+        },
+        "required": [
+          "proposal"
+        ],
+        "$id": "struktura://command/proposal.withdraw/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/proposal.withdraw/v1/output"
+      },
       "mcp_name": "proposal_withdraw"
     },
     {

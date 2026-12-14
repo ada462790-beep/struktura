@@ -20,12 +20,25 @@ pub struct Case {
     pub outcome: Result<(), String>,
 }
 
-/// Erzeugt und führt alle Fälle auf dem Fixture `ctx` aus.
-pub fn run_all(ctx: &Context) -> Vec<Case> {
+/// Erzeugt und führt alle Fälle der lesenden Befehle auf dem Fixture `ctx` aus.
+pub fn run_all_read(ctx: &Context) -> Vec<Case> {
     Catalog::implemented()
         .into_iter()
         .flat_map(|e| cases_for(e, ctx))
         .collect()
+}
+
+/// Beispiele eines Befehls aus seiner Doku (für Kontrakttests ausserhalb dieser Crate).
+pub fn doc_examples(e: &CommandEntry) -> Result<Vec<examples::Example>, String> {
+    let doc = e
+        .doc
+        .ok_or_else(|| format!("docs/commands/{}.md fehlt", e.name))?;
+    let x = examples::parse(doc)?;
+    if x.is_empty() {
+        Err("kein Beispiel in der Doku".into())
+    } else {
+        Ok(x)
+    }
 }
 
 fn cases_for(e: &'static CommandEntry, ctx: &Context) -> Vec<Case> {
