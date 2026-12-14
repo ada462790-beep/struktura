@@ -15,7 +15,9 @@ Absturz-Injektion ergibt `E_WORKER_UNAVAILABLE` und Neustart; `ifc.inspect` auf 
 
 C nennt für `ifc.inspect` nur den Zweck (C §5, Zeile «IFC-Datei lesen ohne Import (Schema, Statistik,
 Geschosse, Psets)»), aber kein Ein- und Ausgabeschema. Umgesetzt ist der Vorschlag unten; er lehnt
-sich an `ifc.import` (C §6.6) an. Bitte freigeben oder ändern.
+sich an `ifc.import` (C §6.6) an.
+
+**Entscheid 14.12.2026:** vom Auftraggeber freigegeben wie vorgeschlagen.
 
 | Feld | Vorschlag | Herkunft |
 |---|---|---|
