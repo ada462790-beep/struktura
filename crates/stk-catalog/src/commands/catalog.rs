@@ -100,9 +100,9 @@ impl Execute for CatalogDescribe {
                     format!("Ähnlich: {}", similar.join(", "))
                 });
                 for s in similar.iter().take(2) {
-                    err = err.suggest("catalog_describe", json!({"command": s}));
+                    err = err.suggest("catalog.describe", json!({"command": s}));
                 }
-                err.suggest("catalog_search", json!({"query": self.command}))
+                err.suggest("catalog.search", json!({"query": self.command}))
             })?;
         Catalog::describe(&name, &ctx.profile)
             .ok_or_else(|| CommandError::internal("Registereintrag verschwunden"))

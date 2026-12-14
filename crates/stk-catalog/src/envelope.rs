@@ -62,10 +62,10 @@ impl CommandError {
         self
     }
 
-    /// Vorgeschlagener Folgeaufruf `{tool, args}` (MCP-Toolname).
-    pub fn suggest(mut self, tool: &str, args: Value) -> Self {
+    /// Vorgeschlagener Folgeaufruf `{command, input}` mit Befehlsnamen (C §6.5, Beispiel).
+    pub fn suggest(mut self, command: &str, input: Value) -> Self {
         self.suggested_calls
-            .push(json!({"tool": tool, "args": args}));
+            .push(json!({"command": command, "input": input}));
         self
     }
 
@@ -100,7 +100,7 @@ pub fn run(entry: &CommandEntry, ctx: &Context, input: Value) -> Result<Value, V
                 "Gültige Beispiele liefert catalog_describe für «{}».",
                 entry.name
             ))
-            .suggest("catalog_describe", json!({"command": entry.name}));
+            .suggest("catalog.describe", json!({"command": entry.name}));
         return Err(err.envelope());
     }
     let result = (entry.exec)(ctx, input).map_err(|e| e.envelope())?;

@@ -77,8 +77,8 @@ fn validation_error_has_field_and_suggested_call() {
     assert_eq!(err["error"]["code"], "E_VALIDATION");
     assert_eq!(err["error"]["field"], "/top_k");
     assert_eq!(
-        err["error"]["suggested_calls"][0]["tool"],
-        "catalog_describe"
+        err["error"]["suggested_calls"][0]["command"],
+        "catalog.describe"
     );
     let err = run(e, &ctx(), json!({"query": "x", "unbekannt": 1})).expect_err("fremdes Feld");
     assert_eq!(err["error"]["code"], "E_VALIDATION");
@@ -98,7 +98,7 @@ fn describe_unknown_is_not_found_with_alternatives() {
     assert_eq!(err["error"]["code"], "E_NOT_FOUND");
     assert_eq!(err["error"]["field"], "/command");
     let calls = err["error"]["suggested_calls"].as_array().expect("calls");
-    assert!(calls.iter().any(|c| c["tool"] == "catalog_search"));
+    assert!(calls.iter().any(|c| c["command"] == "catalog.search"));
     let ok = run(e, &ctx(), json!({"command": "duct_create_polyline"})).expect("mcp-name");
     assert_eq!(ok["result"]["command"], "duct.create_polyline");
     assert_eq!(ok["result"]["level"], "vorschlagen");
