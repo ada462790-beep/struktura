@@ -341,12 +341,17 @@ fn replay_detects_tampered_working_state() {
     let path = dir.path().join("p.stk");
     let mut actor = Actor::create(&path, "PR-0001", "test").expect("create");
     let mut next = 0;
-    let ops = to_ops(&actor.snapshot().state, &Action::Create { size: 250 }, &mut next);
+    let ops = to_ops(
+        &actor.snapshot().state,
+        &Action::Create { size: 250 },
+        &mut next,
+    );
     actor.accept(&cs(1, 0, "u:mk", ops), "t").expect("accept");
     drop(actor);
     assert!(replay(&path).expect("replay").identical());
     let c = rusqlite::Connection::open(&path).expect("db");
-    c.execute("UPDATE component SET data = '{\"size\":\"315\"}'", []).expect("tamper");
+    c.execute("UPDATE component SET data = '{\"size\":\"315\"}'", [])
+        .expect("tamper");
     drop(c);
     let rep = replay(&path).expect("replay");
     assert!(!rep.identical());
