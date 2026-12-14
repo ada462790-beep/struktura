@@ -584,10 +584,17 @@ version = "0.0.1"
 name = "stk-core"
 version = "0.0.1"
 dependencies = [
+ "proptest",
+ "rusqlite",
+ "serde",
+ "serde_json",
  "stk-catalog",
  "stk-foundation",
  "stk-model",
  "stk-store",
+ "tempfile",
+ "thiserror",
+ "uuid",
 ]
 
 [[package]]
@@ -633,7 +640,12 @@ dependencies = [
 name = "stk-model"
 version = "0.0.1"
 dependencies = [
+ "blake3",
+ "serde",
+ "serde_json",
  "stk-foundation",
+ "thiserror",
+ "uuid",
 ]
 
 [[package]]
@@ -665,6 +677,7 @@ name = "struktura-cli"
 version = "0.0.1"
 dependencies = [
  "stk-adapters",
+ "stk-core",
  "stk-foundation",
 ]
 

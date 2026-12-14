@@ -83,6 +83,7 @@ pub struct ChangesetRow {
     pub ops: Vec<u8>,
     pub reads: Option<Vec<u8>>,
     pub inverse: Option<Vec<u8>>,
+    pub undo_of: Option<[u8; 16]>,
     pub created_at: String,
 }
 
@@ -249,6 +250,11 @@ impl Store {
         Ok(n)
     }
 
+    /// Lesezugriff für `stk-core` (Laden des Arbeitsstands, Replay). Schreiben nur über [`Store::write`].
+    pub fn sql(&self) -> &Connection {
+        &self.conn
+    }
+
     /// Direkter Lesezugriff für Integritätsprüfungen in Tests und `struktura doctor`.
     pub fn integrity_check(&self) -> Result<String> {
         Ok(self
@@ -298,8 +304,8 @@ impl WriteTx<'_> {
     pub fn insert_changeset(&self, c: &ChangesetRow) -> Result<()> {
         self.tx.execute(
             "INSERT INTO changeset(id, short_id, variant, kind, state, base_rev, rev, author_kind, author,
-                session, reason, commands, ops, reads, inverse, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+                session, reason, commands, ops, reads, inverse, undo_of, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
             params![
                 &c.id[..],
                 c.short_id,
@@ -316,6 +322,7 @@ impl WriteTx<'_> {
                 c.ops,
                 c.reads,
                 c.inverse,
+                c.undo_of.as_ref().map(|u| &u[..]),
                 c.created_at
             ],
         )?;
@@ -397,6 +404,7 @@ mod tests {
             ops: b"[]".to_vec(),
             reads: None,
             inverse: None,
+            undo_of: None,
             created_at: "2026-12-14T00:00:00Z".into(),
         }
     }
