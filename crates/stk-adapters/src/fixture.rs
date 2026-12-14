@@ -62,6 +62,18 @@ pub fn generate(cmds: &Path, out: &Path) -> Result<FixtureResult, String> {
         .map_err(|e| format!("{}: {e}", e.code()))?;
     let library: PathBuf = out.with_extension("stklib");
     session.services.library = Some(library.clone());
+    // Dateien der Fixture (z. B. Referenz-IFC) liegen neben der Befehlsfolge, nicht im Projektordner.
+    let base_abs = base
+        .canonicalize()
+        .map_err(|e| format!("{}: {e}", base.display()))?;
+    session.services.read_dirs.insert(0, base_abs);
+    session
+        .services
+        .extensions
+        .insert(stk_ifc::EXTENSION.into(), stk_ifc::extension_from_env());
+    session
+        .planners
+        .insert("ifc.import".into(), stk_ifc::import_planner());
     let mut catalogs = Vec::new();
     let mut steps = 0;
     for (i, line) in text.lines().enumerate() {
@@ -97,7 +109,24 @@ pub fn generate(cmds: &Path, out: &Path) -> Result<FixtureResult, String> {
             .cloned()
             .unwrap_or(Value::Object(Default::default()));
         let expect = step["expect_error"].as_str();
-        match (session.call(cmd, input), expect) {
+        let mut result = session.call(cmd, input);
+        // Job-Muster (C §1.7): auf das Ergebnis warten.
+        while let Ok(env) = &result
+            && env["status"] == serde_json::json!("running")
+        {
+            let id = env["job_id"].clone();
+            let _ = session.call(
+                "job.status",
+                serde_json::json!({"job_id": id, "wait_s": 30}),
+            );
+            result = match session.call("job.result", serde_json::json!({"job_id": id})) {
+                Err(e) if e["error"]["code"] == serde_json::json!("E_JOB_RUNNING") => {
+                    Ok(serde_json::json!({"status": "running", "job_id": id}))
+                }
+                other => other,
+            };
+        }
+        match (result, expect) {
             (Ok(_), None) => {}
             (Err(e), Some(code)) if e["error"]["code"] == code => {}
             (Ok(_), Some(code)) => {

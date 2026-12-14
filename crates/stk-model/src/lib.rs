@@ -25,6 +25,11 @@ impl Hash {
         Hash(*blake3::hash(&bytes).as_bytes())
     }
 
+    /// Hash über rohe Bytes (inhaltsadressierte Blobs, A20).
+    pub fn of_bytes(data: &[u8]) -> Self {
+        Hash(*blake3::hash(data).as_bytes())
+    }
+
     pub fn to_hex(&self) -> String {
         self.0.iter().map(|b| format!("{b:02x}")).collect()
     }

@@ -193,7 +193,33 @@ fn call(path: &Path, cmd: &str, json: &str, rest: &[&str]) -> ExitCode {
     };
     let mut session = stk_core::Session::new(actor, SystemClock, seed(), principal, approver);
     stk_adapters::attach_workers(&mut session);
-    let (env, code) = match session.call(cmd, input) {
+    let mut result = session.call(cmd, input);
+    // Job-Muster (C §1.7): Die Kommandozeile wartet, bis der Job fertig ist, weil die Sitzung mit
+    // dem Prozess endet.
+    while let Ok(env) = &result
+        && env["status"] == serde_json::json!("running")
+    {
+        let id = env["job_id"].clone();
+        if let Ok(st) = session.call(
+            "job.status",
+            serde_json::json!({"job_id": id, "wait_s": 30}),
+        ) {
+            let p = &st["progress"];
+            eprintln!(
+                "… {} {}/{}",
+                p["phase"].as_str().unwrap_or(""),
+                p["done"],
+                p["total"]
+            );
+        }
+        result = match session.call("job.result", serde_json::json!({"job_id": id})) {
+            Err(e) if e["error"]["code"] == serde_json::json!("E_JOB_RUNNING") => {
+                Ok(serde_json::json!({"status": "running", "job_id": id}))
+            }
+            other => other,
+        };
+    }
+    let (env, code) = match result {
         Ok(env) => (env, ExitCode::SUCCESS),
         Err(env) => (env, ExitCode::from(1)),
     };

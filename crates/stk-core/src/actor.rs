@@ -326,6 +326,41 @@ impl Actor {
         Ok(())
     }
 
+    /// Legt Blobs inhaltsadressiert ab (Tabelle `blob`, A20); vorhandene bleiben unverändert.
+    pub fn store_blobs(&mut self, blobs: &[crate::cmds::Blob]) -> Result<()> {
+        if blobs.is_empty() {
+            return Ok(());
+        }
+        self.store.write(|tx| {
+            let mut st = tx.sql().prepare_cached(
+                "INSERT INTO blob(hash, mime, size, data) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(hash) DO NOTHING",
+            )?;
+            for bl in blobs {
+                st.execute(rusqlite::params![
+                    &bl.hash.0[..],
+                    bl.mime,
+                    bl.data.len() as i64,
+                    bl.data
+                ])?;
+            }
+            Ok(())
+        })?;
+        Ok(())
+    }
+
+    /// Inhalt eines Blobs (A20) oder `None`.
+    pub fn blob(&self, hash: &Hash) -> Result<Option<Vec<u8>>> {
+        Ok(self
+            .store
+            .sql()
+            .query_row(
+                "SELECT data FROM blob WHERE hash = ?1",
+                [&hash.0[..]],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
     /// Ersetzt Ops, Lesemenge und Befehle eines offenen Vorschlags (Folgebefehle mit `proposal_id`).
     pub fn update_proposal(&mut self, cs: &Changeset) -> Result<()> {
         let id = b(&cs.changeset_id);
@@ -506,6 +541,9 @@ fn push_undo(tx: &WriteTx<'_>, principal: &str, cs: &[u8; 16]) -> rusqlite::Resu
 /// Arbeitsstand-Zeilen der berührten Entitäten und Beziehungen nachführen.
 fn persist(tx: &WriteTx<'_>, a: &Applied, rev: i64) -> rusqlite::Result<()> {
     let c = tx.sql();
+    // Fremdschlüssel erst beim Commit prüfen: Referenzentitäten zeigen auf ihr Referenzmodell
+    // (A20), die Zeilen werden aber nach ID sortiert geschrieben und gelöscht.
+    c.pragma_update(None, "defer_foreign_keys", true)?;
     let ids: BTreeSet<EntityId> = a.touched.iter().map(|(e, _)| *e).collect();
     for id in ids.iter().filter(|id| !a.state.entities.contains_key(id)) {
         c.execute("DELETE FROM entity WHERE id = ?1", [&b(id)[..]])?;

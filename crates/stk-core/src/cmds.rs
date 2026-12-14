@@ -33,6 +33,29 @@ impl std::fmt::Debug for PlanCtx<'_> {
 pub struct Planned {
     pub ops: Vec<Op>,
     pub result: Value,
+    /// Inhaltsadressierte Blobs (Meshes, Psets der Referenzschicht, A20), die mit dem Vorschlag
+    /// in die Tabelle `blob` gehen. Sie sind kein Teil des Zustands-Hashes.
+    pub blobs: Vec<Blob>,
+    /// JSON-Pointer (relativ zu `result`) auf Texte aus Fremddateien (K09).
+    pub untrusted: Vec<String>,
+}
+
+/// Ein Blob für die Tabelle `blob`: Schlüssel ist der BLAKE3-Hash des Inhalts.
+#[derive(Debug, Clone)]
+pub struct Blob {
+    pub hash: stk_model::Hash,
+    pub mime: String,
+    pub data: Vec<u8>,
+}
+
+impl Blob {
+    pub fn new(mime: &str, data: Vec<u8>) -> Self {
+        Blob {
+            hash: stk_model::Hash::of_bytes(&data),
+            mime: mime.into(),
+            data,
+        }
+    }
 }
 
 /// Ein schreibender Befehl, der Ops plant.
@@ -48,7 +71,7 @@ fn via_session<T>() -> Result<T, CommandError> {
 }
 
 /// Länge nach A08: Zahl = mm, String mit Einheit; Ergebnis in m, quantisiert nach A17.
-fn length(v: &Value, field: &str) -> Result<f64, CommandError> {
+pub fn length(v: &Value, field: &str) -> Result<f64, CommandError> {
     let parsed = units::parse_json(v, "mm").map_err(|e| {
         CommandError::new(ErrorCode::E_UNIT, format!("{field}: {e}"))
             .field(field)
@@ -317,6 +340,7 @@ impl Plan for LevelCreate {
                 category: "level".into(),
                 name: Some(name.clone()),
                 components,
+                ref_model: None,
             });
             created.push((sid.to_string(), order));
         }
@@ -324,6 +348,8 @@ impl Plan for LevelCreate {
         Ok(Planned {
             ops,
             result: json!({"levels": ids}),
+            blobs: vec![],
+            untrusted: vec![],
         })
     }
 }
@@ -420,6 +446,8 @@ impl Plan for EntitySet {
         Ok(Planned {
             ops,
             result: json!({"modified": refs}),
+            blobs: vec![],
+            untrusted: vec![],
         })
     }
 }
@@ -534,6 +562,8 @@ impl Plan for EntityDelete {
         Ok(Planned {
             ops,
             result: json!({"deleted": self.refs, "dependents": dependents}),
+            blobs: vec![],
+            untrusted: vec![],
         })
     }
 }

@@ -7,7 +7,7 @@ Protokoll v1: JSON-Lines über stdin/stdout, eine Nachricht je Zeile, UTF-8.
   Antwort:  Worker → {"id": <int>, "ok": true, "result": {...}}
             Worker → {"id": <int>, "ok": false, "error": {"code": "E_…", "message": "…"}}
 
-Methoden: `ping`, `inspect`. Nur mit STK_IFCD_TEST=1 zusätzlich `__crash` und `__hang` für die
+Methoden: `ping`, `inspect`, `import` (Paket 13: schreibt die Objekte als JSON-Lines in `out`). Nur mit STK_IFCD_TEST=1 zusätzlich `__crash` und `__hang` für die
 Absturz- und Hänger-Injektion (B-12, Worker-Grenze).
 
 Der Worker parst nur; Abbildung, Identitätsregeln und Fachlogik liegen im Rust-Kern (B-10.1). Er hat
@@ -147,11 +147,154 @@ def inspect(params):
     }
 
 
+# Räumliche Struktur und Bauteile; je IFC-Objekt eine Referenzentität (A20). Die Abbildung auf
+# Kategorien macht der Kern.
+IMPORT_ROOTS = ("IfcSpatialElement", "IfcElement", "IfcGrid")
+
+
+def _mesh(shape):
+    """Dreiecksnetz in Weltkoordinaten: Ecken in 0,01 mm (A17) als ganze Zahlen, Dreiecke als Indizes."""
+    g = shape.geometry
+    v = g.verts
+    verts = [round(x * 100000.0) for x in v]  # m → 0,01 mm
+    faces = list(g.faces)
+    return {"v": verts, "f": faces}
+
+
+def _tessellated(e, scale):
+    """Schneller Weg für reine Dreiecksnetze (IfcTriangulatedFaceSet in der Body-Darstellung, ohne
+    Mapped Items): Ecken direkt mit der Objektplatzierung transformieren, ohne Geometriekern.
+    Liefert None, wenn die Darstellung etwas anderes enthält."""
+    import ifcopenshell.util.placement
+
+    rep = getattr(e, "Representation", None)
+    if rep is None or getattr(e, "ObjectPlacement", None) is None:
+        return None
+    bodies = [r for r in rep.Representations if r.RepresentationIdentifier == "Body"]
+    if len(bodies) != 1:
+        return None
+    items = bodies[0].Items
+    if not items or not all(i.is_a("IfcTriangulatedFaceSet") and i.PnIndex is None for i in items):
+        return None
+    m = ifcopenshell.util.placement.get_local_placement(e.ObjectPlacement)
+    k = scale * 100000.0  # Modelleinheit → 0,01 mm
+    verts, faces = [], []
+    for it in items:
+        base = len(verts) // 3
+        for x, y, z in it.Coordinates.CoordList:
+            for r in range(3):
+                verts.append(round((m[r][0] * x + m[r][1] * y + m[r][2] * z + m[r][3]) * k))
+        for a, b, c in it.CoordIndex:
+            faces += [base + a - 1, base + b - 1, base + c - 1]
+    return {"v": verts, "f": faces}
+
+
+def _grid_axes(grid, scale, matrix):
+    out = []
+    for attr in ("UAxes", "VAxes", "WAxes"):
+        for ax in getattr(grid, attr, None) or ():
+            curve = ax.AxisCurve
+            pts = getattr(curve, "Points", None)
+            if pts is None or not hasattr(pts, "__len__") or len(pts) < 2:
+                continue
+            ends = []
+            for p in (pts[0], pts[-1]):
+                c = list(p.Coordinates) + [0.0] * (3 - len(p.Coordinates))
+                x = [sum(matrix[r][k] * c[k] for k in range(3)) + matrix[r][3] for r in range(3)]
+                ends.append([round(t * scale * 100000.0) for t in x])
+            out.append({"tag": _text(ax.AxisTag), "start": ends[0], "end": ends[1]})
+    return out
+
+
+def import_(params):
+    import ifcopenshell
+    import ifcopenshell.geom
+    import ifcopenshell.util.element
+    import ifcopenshell.util.placement
+    import ifcopenshell.util.unit
+
+    path, out = params.get("path"), params.get("out")
+    if not isinstance(path, str) or not isinstance(out, str):
+        raise WorkerError("E_VALIDATION", "path und out sind Pflicht")
+    include = set(params.get("include_classes") or ())
+    exclude = set(params.get("exclude_classes") or ())
+    summary = inspect({"path": path})
+    try:
+        f = ifcopenshell.open(path)
+    except Exception as e:
+        raise WorkerError("E_IMPORT_FAILED", f"IFC nicht lesbar: {type(e).__name__}: {e}")
+    scale = summary["unit_scale"]
+
+    objs = {}
+    for root in IMPORT_ROOTS:
+        for e in f.by_type(root):
+            cls = e.is_a()
+            if include and not any(e.is_a(c) for c in include):
+                continue
+            if any(e.is_a(c) for c in exclude):
+                continue
+            objs[e.GlobalId] = e
+
+    meshes = {}
+    skipped = Counter()
+    settings = ifcopenshell.geom.settings()
+    settings.set("use-world-coords", True)
+    with_geom = [e for e in objs.values() if getattr(e, "Representation", None) is not None and not e.is_a("IfcGrid")]
+    rest = []
+    for e in with_geom:
+        m = _tessellated(e, scale)
+        if m is None:
+            rest.append(e)
+        else:
+            meshes[e.GlobalId] = m
+    if rest:
+        it = ifcopenshell.geom.iterator(settings, f, max(1, min(8, os.cpu_count() or 1)), include=rest)
+        if it.initialize():
+            while True:
+                sh = it.get()
+                meshes[sh.guid] = _mesh(sh)
+                if not it.next():
+                    break
+    for e in with_geom:
+        if e.GlobalId not in meshes:
+            skipped[e.is_a()] += 1
+
+    with open(out, "w", encoding="utf-8") as w:
+        for gid in sorted(objs):
+            e = objs[gid]
+            container = ifcopenshell.util.element.get_container(e)
+            rec = {
+                "global_id": gid,
+                "ifc_class": e.is_a(),
+                "name": _text(getattr(e, "Name", None)),
+                "predefined_type": _text(ifcopenshell.util.element.get_predefined_type(e)),
+                "storey": container.GlobalId if container is not None and container.is_a("IfcBuildingStorey") else None,
+                "psets": ifcopenshell.util.element.get_psets(e, psets_only=False),
+                "mesh": meshes.get(gid),
+            }
+            if e.is_a("IfcBuildingStorey"):
+                rec["elevation"] = _mm(e.Elevation, scale)
+            if e.is_a("IfcGrid") and getattr(e, "ObjectPlacement", None) is not None:
+                m = ifcopenshell.util.placement.get_local_placement(e.ObjectPlacement)
+                rec["grid_axes"] = _grid_axes(e, scale, [[float(m[r][k]) for k in range(4)] for r in range(4)])
+            w.write(json.dumps(rec, ensure_ascii=False, sort_keys=True, allow_nan=False, default=str))
+            w.write("\n")
+
+    summary["objects"] = len(objs)
+    summary["report"] = [
+        {"code": "W_IFC_GEOMETRY_FALLBACK", "ifc_class": c, "count": n} for c, n in sorted(skipped.items())
+    ]
+    summary.pop("psets", None)
+    return summary
+
+
 def handle(method, params):
     if method == "ping":
         return {"pong": True}
     if method == "inspect":
         return inspect(params)
+    if method == "import":
+        return import_(params)
     if TEST_MODE and method == "__crash":
         sys.stdout.flush()
         os._exit(137)

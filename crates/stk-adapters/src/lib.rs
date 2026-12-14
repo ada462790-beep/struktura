@@ -33,6 +33,9 @@ pub fn attach_workers<C: stk_foundation::id::Clock + Clone>(session: &mut stk_co
         .services
         .extensions
         .insert(stk_ifc::EXTENSION.into(), stk_ifc::extension_from_env());
+    session
+        .planners
+        .insert("ifc.import".into(), stk_ifc::import_planner());
     session.services.library = stk_library::store::default_path();
 }
 

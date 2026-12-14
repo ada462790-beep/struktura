@@ -23,6 +23,9 @@ pub enum Op {
         name: Option<String>,
         #[serde(default)]
         components: BTreeMap<String, Component>,
+        /// Referenzmodell der Entität (A20); nur `ifc.import`/`ref_model.*` setzen es.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ref_model: Option<EntityId>,
     },
     Delete {
         id: EntityId,
@@ -260,6 +263,8 @@ pub fn apply(state: &State, ops: &[Op]) -> Result<Applied, ApplyError> {
     let mut inverse = Vec::with_capacity(ops.len());
     let mut touched = BTreeSet::new();
     let mut touched_relations = BTreeSet::new();
+    // Vergebene Kurz-IDs, erst beim ersten Create mit Kurz-ID aufgebaut (grosse Importe, A20).
+    let mut short_ids: Option<BTreeSet<ShortId>> = None;
 
     for (i, op) in ops.iter().enumerate() {
         match op {
@@ -269,12 +274,17 @@ pub fn apply(state: &State, ops: &[Op]) -> Result<Applied, ApplyError> {
                 category,
                 name,
                 components,
+                ref_model,
             } => {
                 if s.entities.contains_key(id) || s.relations.contains_key(id) {
                     return Err(ApplyError::IdInUse { op: i, id: *id });
                 }
                 if let Some(sid) = short_id
-                    && s.entities.values().any(|e| e.short_id == Some(*sid))
+                    && !short_ids
+                        .get_or_insert_with(|| {
+                            s.entities.values().filter_map(|e| e.short_id).collect()
+                        })
+                        .insert(*sid)
                 {
                     return Err(ApplyError::ShortIdInUse {
                         op: i,
@@ -296,7 +306,7 @@ pub fn apply(state: &State, ops: &[Op]) -> Result<Applied, ApplyError> {
                     short_id: *short_id,
                     category: category.clone(),
                     name: name.clone(),
-                    ref_model: None,
+                    ref_model: *ref_model,
                     components,
                 };
                 let pre = e.hash();
@@ -309,11 +319,19 @@ pub fn apply(state: &State, ops: &[Op]) -> Result<Applied, ApplyError> {
                 touched.insert((*id, String::new()));
             }
             Op::Delete { id, pre, pre_in } => {
-                let e = get(&s, i, id)?.clone();
+                // Löschen einer Referenzentität ist nur als Inverse eines Imports (Undo) bzw. durch
+                // Reimport zulässig; Befehle hält die Sitzung davon ab (A20).
+                let e = s
+                    .entity(id)
+                    .ok_or(ApplyError::EntityNotFound { op: i, id: *id })?
+                    .clone();
                 check(i, id, "", *pre, e.hash())?;
                 check(i, id, "rel:in", *pre_in, s.incoming_hash(id))?;
                 if s.has_relations(id) {
                     return Err(ApplyError::RelationsRemain { op: i, id: *id });
+                }
+                if let (Some(set), Some(sid)) = (short_ids.as_mut(), e.short_id) {
+                    set.remove(&sid);
                 }
                 s.entities.remove(id);
                 inverse.push(Op::Create {
@@ -322,6 +340,7 @@ pub fn apply(state: &State, ops: &[Op]) -> Result<Applied, ApplyError> {
                     category: e.category,
                     name: e.name,
                     components: e.components,
+                    ref_model: e.ref_model,
                 });
                 touched.insert((*id, String::new()));
             }
@@ -527,6 +546,7 @@ mod tests {
             category: "duct".into(),
             name: None,
             components,
+            ref_model: None,
         }
     }
 
