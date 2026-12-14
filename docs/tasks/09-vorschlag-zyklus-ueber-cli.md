@@ -1,6 +1,6 @@
 # Paket 9: Vorschlag-Zyklus über CLI
 
-Status: wartet auf Freigabe (Offene Frage)
+Status: in Arbeit
 Woche (Vollzeit): 4
 
 ## Inhalt
@@ -33,3 +33,7 @@ CI-Schlüssel verwaltet nur der Auftraggeber. Für Paket 9 brauche ich entweder 
 CI-Testschlüssel (öffentlicher Teil ins Repo, privater als GitHub-Secret) oder die Freigabe, für
 Paket 9 nur unsignierte Policies in Test-Builds zuzulassen und die Signatur in einem eigenen Paket
 nachzuziehen. Offen ist auch noch der ADR zu `--approver-policy` als Katalog-Ausnahme (B-12.11).
+
+**Entscheide Auftraggeber (14.12.2026):** Eingabefelder wie oben freigegeben. Test-Approver vorerst
+unsigniert, nur in Test-Builds (Release-Builds lehnen jede Policy ohne gültige Signatur ab);
+Signaturprüfung folgt in einem eigenen Paket. Gemeinsame Schemas stehen jetzt in C §6.0.2.
