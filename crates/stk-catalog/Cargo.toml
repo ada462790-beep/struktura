@@ -13,3 +13,10 @@ workspace = true
 [dependencies]
 stk-foundation = { workspace = true }
 stk-model = { workspace = true }
+stk-catalog-macros = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+schemars = { workspace = true }
+inventory = { workspace = true }
+jsonschema = { workspace = true }
+toml = { workspace = true }

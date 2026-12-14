@@ -1,0 +1,6678 @@
+{
+  "$schema": "struktura://schema/catalog/v1",
+  "format": 1,
+  "count": 395,
+  "implemented": 2,
+  "commands": [
+    {
+      "command": "ahu.check",
+      "examples": [],
+      "purpose": "Gerät gegen Netz prüfen (Pressung, Volumenstrom, SFP-Grenzwert)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ahu_check"
+    },
+    {
+      "command": "ahu.import_design",
+      "examples": [],
+      "purpose": "Herstellerauslegung (PDF/Excel/Datenblatt) als strukturierte Werte übernehmen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ahu_import_design"
+    },
+    {
+      "command": "ahu.place",
+      "examples": [],
+      "purpose": "Lüftungsgerät platzieren und mit Teilsystemen verbinden",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_planen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ahu_place"
+    },
+    {
+      "command": "airflow.balance",
+      "examples": [],
+      "purpose": "Zu-/Abluft je Zone/Wohnung bilanzieren und Überström vorschlagen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "airflow_balance"
+    },
+    {
+      "command": "airflow.check",
+      "examples": [],
+      "purpose": "Luftmengen auf Plausibilität und Normgrenzen prüfen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "airflow_check"
+    },
+    {
+      "command": "airflow.compute",
+      "examples": [],
+      "purpose": "Luftmengen je Raum nach Normpaket berechnen (erzeugt CalcRun)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "airflow_compute"
+    },
+    {
+      "command": "airflow.list",
+      "examples": [],
+      "purpose": "Raumluftmengen mit Quelle (Norm/manuell) und CalcRun",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "airflow_list"
+    },
+    {
+      "command": "airflow.set_override",
+      "examples": [],
+      "purpose": "Luftmenge eines Raums manuell festlegen (mit Begründung)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "airflow_set_override"
+    },
+    {
+      "command": "annotation.arrange",
+      "examples": [],
+      "purpose": "Überlappende Beschriftungen automatisch anordnen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "annotation_arrange"
+    },
+    {
+      "command": "annotation.check_overlaps",
+      "examples": [],
+      "purpose": "Überlappungen von Beschriftungen melden",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "annotation_check_overlaps"
+    },
+    {
+      "command": "annotation.place",
+      "examples": [],
+      "purpose": "Freitext oder Symbol (Nordpfeil, Schnittmarke, Höhenkote) platzieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "annotation_place"
+    },
+    {
+      "command": "annotation.tag",
+      "examples": [],
+      "purpose": "Element beschriften (Etikett mit Vorlage)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "annotation_tag"
+    },
+    {
+      "command": "annotation.tag_all",
+      "examples": [],
+      "purpose": "Alle Elemente einer Kategorie in Ansicht beschriften",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "annotation_tag_all"
+    },
+    {
+      "command": "assistant.get_skill",
+      "examples": [],
+      "purpose": "Skill-Inhalt (SKILL.md) lesen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "assistant_get_skill"
+    },
+    {
+      "command": "assistant.list_skills",
+      "examples": [],
+      "purpose": "Verfügbare Skills mit Beschreibung",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "assistant_list_skills"
+    },
+    {
+      "command": "assistant.send",
+      "examples": [],
+      "purpose": "Nachricht an Assistenten (Agent-Loop als Job)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "assistant_send"
+    },
+    {
+      "command": "assistant.set_budget",
+      "examples": [],
+      "purpose": "Budgetgrenze des Kontingents setzen; nur Mensch",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "assistant_set_budget"
+    },
+    {
+      "command": "assistant.set_mode",
+      "examples": [],
+      "purpose": "Modus Fragen/Vorschlagen/Ausführen setzen (nur Mensch in UI)",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "assistant_set_mode"
+    },
+    {
+      "command": "assistant.start",
+      "examples": [],
+      "purpose": "Assistent-Sitzung mit Modus und Skill starten",
+      "level": "vorschlagen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "assistant_start"
+    },
+    {
+      "command": "assistant.status",
+      "examples": [],
+      "purpose": "Zustand der Assistent-Sitzung (Schritte, offene Vorschläge, Kosten)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "assistant_status"
+    },
+    {
+      "command": "assistant.usage",
+      "examples": [],
+      "purpose": "Verbrauch des Kontingents (Token, CHF) je Zeitraum und Nutzer",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "assistant_usage"
+    },
+    {
+      "command": "audit.export",
+      "examples": [],
+      "purpose": "Audit-Log exportieren",
+      "level": "verwalten",
+      "side_effect": "Datei",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "audit_export"
+    },
+    {
+      "command": "audit.query",
+      "examples": [],
+      "purpose": "Audit-Einträge filtern (Autor, Befehl, Zeitraum)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "audit_query"
+    },
+    {
+      "command": "audit.verify",
+      "examples": [],
+      "purpose": "Integrität der Audit-Kette prüfen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "audit_verify"
+    },
+    {
+      "command": "bcf.comment.add",
+      "examples": [],
+      "purpose": "Kommentar zu Thema hinzufügen",
+      "level": "vorschlagen",
+      "side_effect": "Projektdaten",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "bcf_comment_add"
+    },
+    {
+      "command": "bcf.export",
+      "examples": [],
+      "purpose": "Themen als BCF-Datei exportieren",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "bcf_export"
+    },
+    {
+      "command": "bcf.import",
+      "examples": [],
+      "purpose": "BCF-Datei einlesen (Themen als untrusted)",
+      "level": "vorschlagen",
+      "side_effect": "Projektdaten",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "bcf_import"
+    },
+    {
+      "command": "bcf.project.get",
+      "examples": [],
+      "purpose": "BCF-Projekteinstellungen und Status-Abbildung lesen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "bcf_project_get"
+    },
+    {
+      "command": "bcf.sync",
+      "examples": [],
+      "purpose": "Themen mit BCF-API-Server abgleichen",
+      "level": "vorschlagen",
+      "side_effect": "Netz",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "bcf_sync"
+    },
+    {
+      "command": "bcf.topic.create",
+      "examples": [],
+      "purpose": "BCF-Thema anlegen (z. B. aus Prüfhinweis)",
+      "level": "vorschlagen",
+      "side_effect": "Projektdaten",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen",
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "bcf_topic_create"
+    },
+    {
+      "command": "bcf.topic.get",
+      "examples": [],
+      "purpose": "BCF-Thema mit Kommentaren und Viewpoints",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "bcf_topic_get"
+    },
+    {
+      "command": "bcf.topic.list",
+      "examples": [],
+      "purpose": "BCF-Themen auflisten",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "bcf_topic_list"
+    },
+    {
+      "command": "bcf.topic.update",
+      "examples": [],
+      "purpose": "Status, Zuständigkeit, Frist ändern",
+      "level": "vorschlagen",
+      "side_effect": "Projektdaten",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "bcf_topic_update"
+    },
+    {
+      "command": "bcf.viewpoint.apply",
+      "examples": [],
+      "purpose": "Viewpoint in Ansicht anwenden",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "bcf_viewpoint_apply"
+    },
+    {
+      "command": "beam.create",
+      "examples": [],
+      "purpose": "Träger zwischen Referenzen anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "beam_create"
+    },
+    {
+      "command": "calc.apply",
+      "examples": [],
+      "purpose": "Ergebnisse (Dimensionen, Einstellwerte) als Vorschlag ins Modell schreiben",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen",
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "calc_apply"
+    },
+    {
+      "command": "calc.compare",
+      "examples": [],
+      "purpose": "Zwei CalcRuns vergleichen (Abweichungen)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "calc_compare"
+    },
+    {
+      "command": "calc.explain",
+      "examples": [],
+      "purpose": "Rechenweg für ein Element/Ergebnis (Formeln, Werte, Quellen, Normstand)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_rechnen",
+        "hlk",
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "calc_explain"
+    },
+    {
+      "command": "calc.get",
+      "examples": [],
+      "purpose": "Ergebnisse eines CalcRuns (paginiert, je Teilstrecke/Raum)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_rechnen",
+        "lueftung_planen",
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "calc_get"
+    },
+    {
+      "command": "calc.list",
+      "examples": [],
+      "purpose": "CalcRuns eines Projekts/Systems",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "calc_list"
+    },
+    {
+      "command": "calc.report",
+      "examples": [],
+      "purpose": "Rechenprotokoll als PDF/XLSX ausgeben",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "calc_report"
+    },
+    {
+      "command": "calc.run",
+      "examples": [],
+      "purpose": "Berechnung starten; Art über `kind` (Untertabelle 3.47a mit Meilenstein je Wert); vor dem Meilenstein `E_ENUM` mit Hinweis",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_rechnen",
+        "lueftung_planen",
+        "hlk",
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "calc_run"
+    },
+    {
+      "command": "calc.status",
+      "examples": [],
+      "purpose": "Gültig/veraltet je CalcRun inkl. geänderter Eingaben",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "calc_status"
+    },
+    {
+      "command": "catalog.describe",
+      "examples": [
+        {
+          "input": {
+            "command": "catalog.search"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "command": "catalog.search",
+              "mcp_name": "catalog_search",
+              "implemented": true
+            }
+          }
+        },
+        {
+          "input": {
+            "command": "duct_create_polyline"
+          },
+          "output": null
+        }
+      ],
+      "purpose": "Vollständige Beschreibung eines Befehls (Schema, Beispiele, Fehler, verwandte Befehle)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "CatalogDescribe",
+        "description": "Vollständige Beschreibung eines Befehls.",
+        "type": "object",
+        "properties": {
+          "command": {
+            "description": "Befehlsname (`duct.create_polyline`) oder MCP-Toolname (`duct_create_polyline`).",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "$id": "struktura://command/catalog.describe/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/catalog.describe/v1/output"
+      },
+      "mcp_name": "catalog_describe"
+    },
+    {
+      "command": "catalog.list_profile",
+      "examples": [],
+      "purpose": "Befehle eines Tool-Profils auflisten",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "catalog_list_profile"
+    },
+    {
+      "command": "catalog.search",
+      "examples": [
+        {
+          "input": {
+            "query": "Kanalzug entlang Achse platzieren",
+            "top_k": 3
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "hits": [
+                {
+                  "command": "duct.create_polyline",
+                  "mcp_name": null,
+                  "summary": "…",
+                  "level": "vorschlagen",
+                  "effect": "Vorschlag",
+                  "milestone": "I1",
+                  "implemented": false,
+                  "input_schema": null
+                }
+              ]
+            }
+          }
+        },
+        {
+          "input": {
+            "query": "Befehl beschreiben"
+          },
+          "output": null
+        }
+      ],
+      "purpose": "Befehle per Volltext/Synonym suchen, liefert Top-k mit Eingabeschema",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "CatalogSearch",
+        "description": "Befehle per Volltext suchen.",
+        "type": "object",
+        "properties": {
+          "query": {
+            "description": "Suchtext auf Deutsch, z. B. «Kanal entlang Achse platzieren».",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "top_k": {
+            "description": "Höchstens so viele Treffer (Standard 10).",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint32",
+            "minimum": 1,
+            "maximum": 50,
+            "default": null
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "$id": "struktura://command/catalog.search/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "SearchOutput",
+        "type": "object",
+        "properties": {
+          "hits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/SearchHit"
+            }
+          }
+        },
+        "required": [
+          "hits"
+        ],
+        "$defs": {
+          "SearchHit": {
+            "type": "object",
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "mcp_name": {
+                "description": "Toolname, wenn der Befehl im Profil gelistet ist; sonst `null` (dann `command_execute`).",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "summary": {
+                "type": "string"
+              },
+              "level": {
+                "type": "string"
+              },
+              "effect": {
+                "type": "string"
+              },
+              "milestone": {
+                "type": "string"
+              },
+              "implemented": {
+                "type": "boolean"
+              },
+              "input_schema": {
+                "description": "Eingabeschema, falls der Befehl implementiert ist."
+              }
+            },
+            "required": [
+              "command",
+              "summary",
+              "level",
+              "effect",
+              "milestone",
+              "implemented"
+            ]
+          }
+        },
+        "$id": "struktura://command/catalog.search/v1/output"
+      },
+      "mcp_name": "catalog_search"
+    },
+    {
+      "command": "ceiling.create",
+      "examples": [],
+      "purpose": "Abgehängte Decke mit Höhe in Räumen anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ceiling_create"
+    },
+    {
+      "command": "check.create_rule",
+      "examples": [],
+      "purpose": "Büroregel (CEL) als Entwurf anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "check_create_rule"
+    },
+    {
+      "command": "check.explain",
+      "examples": [],
+      "purpose": "Hinweis erklären (Regel, Werte, Fundstelle, Korrekturvorschläge)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "check_explain"
+    },
+    {
+      "command": "check.export_report",
+      "examples": [],
+      "purpose": "Prüfbericht als PDF/BCF ausgeben",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "check_export_report"
+    },
+    {
+      "command": "check.list_findings",
+      "examples": [],
+      "purpose": "Hinweise/Fehler (HW) eines Prüflaufs, paginiert",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "check_list_findings"
+    },
+    {
+      "command": "check.list_rules",
+      "examples": [],
+      "purpose": "Aktive Regelsätze und Regeln",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "check_list_rules"
+    },
+    {
+      "command": "check.run",
+      "examples": [],
+      "purpose": "Prüfung starten; Art über `checker` (Untertabelle 3.48a); Prüflauf `PF-…` mit Hinweisen `HW-…`, übernommen wie ein CalcRun (Z14)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "check_run"
+    },
+    {
+      "command": "check.set_finding_status",
+      "examples": [],
+      "purpose": "Hinweis als akzeptiert/irrelevant markieren (mit Begründung)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "check_set_finding_status"
+    },
+    {
+      "command": "classification.assign",
+      "examples": [],
+      "purpose": "Klassifikationscode (eBKP-H, BKP) zuweisen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "interop",
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "classification_assign"
+    },
+    {
+      "command": "classification.check",
+      "examples": [],
+      "purpose": "Fehlende/inkonsistente Codes melden",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "classification_check"
+    },
+    {
+      "command": "classification.suggest",
+      "examples": [],
+      "purpose": "Code regelbasiert vorschlagen (Liste, kein Schreiben)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "classification_suggest"
+    },
+    {
+      "command": "column.create",
+      "examples": [],
+      "purpose": "Stütze an Referenz oder an allen Schnittpunkten einer Achsauswahl",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "column_create"
+    },
+    {
+      "command": "command.batch",
+      "examples": [],
+      "purpose": "Mehrere Befehle in einem Aufruf ausführen, Ergebnis ist ein gemeinsamer Vorschlag",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "command_batch"
+    },
+    {
+      "command": "command.execute",
+      "examples": [],
+      "purpose": "Beliebigen Katalogbefehl per Name ausführen (Fallback ausserhalb des Profils); wirksam sind Stufe, Seiteneffekt und Bestätigungsregel des Zielbefehls",
+      "level": "lesen",
+      "side_effect": "wie Zielbefehl",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "command_execute"
+    },
+    {
+      "command": "commissioning.apply_actuals",
+      "examples": [],
+      "purpose": "Istwerte (Einstellungen) als Vorschlag ins Modell",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "commissioning_apply_actuals"
+    },
+    {
+      "command": "commissioning.compare",
+      "examples": [],
+      "purpose": "Soll/Ist-Vergleich mit Toleranzen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "commissioning_compare"
+    },
+    {
+      "command": "commissioning.export_protocol",
+      "examples": [],
+      "purpose": "Protokoll nach EN 12599 als PDF",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "commissioning_export_protocol"
+    },
+    {
+      "command": "commissioning.leakage.record",
+      "examples": [],
+      "purpose": "Dichtheitsprüfung erfassen und Klasse bewerten",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "commissioning_leakage_record"
+    },
+    {
+      "command": "commissioning.measurement.record",
+      "examples": [],
+      "purpose": "Messwert erfassen, append-only als eigene Entität; Grössen nach `MeasQuantity` (Volumenstrom, Druck, Schall, P_el, Luftzustand, Funktionsprüfung BSK, Hygiene)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "commissioning_measurement_record"
+    },
+    {
+      "command": "commissioning.plan",
+      "examples": [],
+      "purpose": "Messstellen und Messprogramm aus Netz ableiten",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "commissioning_plan"
+    },
+    {
+      "command": "component.add",
+      "examples": [],
+      "purpose": "Komponente an Entität anfügen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "component_add"
+    },
+    {
+      "command": "component.list_types",
+      "examples": [],
+      "purpose": "Verfügbare Komponenten-Typen mit JSON-Schema",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "component_list_types"
+    },
+    {
+      "command": "component.remove",
+      "examples": [],
+      "purpose": "Komponente von Entität entfernen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "component_remove"
+    },
+    {
+      "command": "confirmation.deny",
+      "examples": [],
+      "purpose": "Anfrage ablehnen mit Kommentar; nur Mensch in der UI oder signierte Policy",
+      "level": "uebernehmen",
+      "side_effect": "Projektdaten",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "confirmation_deny"
+    },
+    {
+      "command": "confirmation.grant",
+      "examples": [],
+      "purpose": "Anfrage bestätigen, gebunden an `ops_hash` bzw. Hash der Export-Parameter; nur Mensch in der UI oder signierte Policy als Policy-Approver (K07)",
+      "level": "uebernehmen",
+      "side_effect": "wie Ziel",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "confirmation_grant"
+    },
+    {
+      "command": "confirmation.list",
+      "examples": [],
+      "purpose": "Offene Bestätigungsanfragen `BS-…` (Vorschlag, Export, Netz) mit Gründen; Posteingang der UI",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "confirmation_list"
+    },
+    {
+      "command": "confirmation.status",
+      "examples": [],
+      "purpose": "Status einer Bestätigungsanfrage inkl. Export-Handle (`pending`, `granted`, `denied`, `expired`; Export `running`/`done`/`failed` mit Pfad und `job_id`); Long-Poll ≤ 30 s",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "confirmation_status"
+    },
+    {
+      "command": "connector.check",
+      "examples": [],
+      "purpose": "Zwei Ports auf Verträglichkeit prüfen (Medium, Form, Dimension, Verbindungsart, Geschlecht, Richtung, Lage); liefert nötige Formstücke und Verbinder aus dem Katalog oder den Grund der Unverträglichkeit (A13)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "connector_check"
+    },
+    {
+      "command": "connector.connect",
+      "examples": [],
+      "purpose": "Zwei Ports bzw. Port und Abzweigstelle verbinden (`connects`, Schema §6.0.6); höchstens L-/Z-Verbindung (≤ 2 Bögen in einer Ebene) oder Flexschlauch, sonst `E_DOES_NOT_FIT` mit `duct_create_polyline`; Verbinder (Nippel, Muffe, Flanschpaar) nach Verbindungsart (A13); Sattel teilt nie; unverträglich → `E_PORT_INCOMPATIBLE`, ohne Katalogteil → `E_NO_FITTING`",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "connector_connect"
+    },
+    {
+      "command": "connector.disconnect",
+      "examples": [],
+      "purpose": "Verbindung zweier Ports lösen; automatisch gesetzte Formstücke werden auf Wunsch (`remove_fittings`) mit entfernt",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "connector_disconnect"
+    },
+    {
+      "command": "connector.list",
+      "examples": [],
+      "purpose": "Ports einer oder mehrerer Entitäten mit Medium, Form, Dimension, Verbindungsart, Richtung, Lage und Status (offen/verbunden mit)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "connector_list"
+    },
+    {
+      "command": "cooling.place_emitter",
+      "examples": [],
+      "purpose": "Kühldecke/Umluftkühler platzieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "cooling_place_emitter"
+    },
+    {
+      "command": "cooling.place_unit",
+      "examples": [],
+      "purpose": "Kälteerzeuger/Rückkühler platzieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "cooling_place_unit"
+    },
+    {
+      "command": "cooling.select_emitter",
+      "examples": [],
+      "purpose": "Kühlelement nach Kühllast auswählen (Liste)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "cooling_select_emitter"
+    },
+    {
+      "command": "datasheet.confirm",
+      "examples": [],
+      "purpose": "Geprüfte Werte als Bibliothekstyp übernehmen",
+      "level": "uebernehmen",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "datasheet_confirm"
+    },
+    {
+      "command": "datasheet.digitize",
+      "examples": [],
+      "purpose": "Datenblatt (PDF/Bild) in strukturierte Kennwerte zerlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "datasheet_digitize"
+    },
+    {
+      "command": "datasheet.get",
+      "examples": [],
+      "purpose": "Extrahierte Werte mit Seitenbezug und Konfidenz",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "datasheet_get"
+    },
+    {
+      "command": "dimension.create",
+      "examples": [],
+      "purpose": "Masslinie zwischen Referenzen anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "dimension_create"
+    },
+    {
+      "command": "dimension.create_auto",
+      "examples": [],
+      "purpose": "Automatische Bemassung (Achsen, Öffnungen, Wände)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "dimension_create_auto"
+    },
+    {
+      "command": "duct.create",
+      "examples": [],
+      "purpose": "Kanalstück rund/eckig mit Katalogtyp und Grösse aus der Grössenreihe zwischen zwei Punkten/Anschlüssen anlegen; Höhenbezug `height`, Dämmung `insulation`, Verbinder nach A13; Abstand/Kollision live auf der Montagehülle im `dry_run` (A26, F16; Schema §6.0.4)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_planen",
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "duct_create"
+    },
+    {
+      "command": "duct.create_polyline",
+      "examples": [],
+      "purpose": "Kanalzug aus `route` (Punkte, Anschlüsse, Höhen- und Seitenbezug) anlegen; Bögen, Reduktionen, Übergänge, Etagen und Verbinder nach Formstück-Automatik (A23), Grösse aus der Grössenreihe, Dämmung als Parameter (Schema §6.0.4)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "duct_create_polyline"
+    },
+    {
+      "command": "duct.offset",
+      "examples": [],
+      "purpose": "Kanalabschnitt in Höhe/Seite versetzen (mit Etagenbogen)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "duct_offset"
+    },
+    {
+      "command": "duct.place_access_openings",
+      "examples": [],
+      "purpose": "Revisionsöffnungen nach Hygiene-Regelpaket setzen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "duct_place_access_openings"
+    },
+    {
+      "command": "duct.resize",
+      "examples": [],
+      "purpose": "Querschnitt aus der Grössenreihe ändern; Formstücke (Reduktion/Übergang) werden nach Formstück-Automatik angepasst (A23)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_planen",
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "duct_resize"
+    },
+    {
+      "command": "duct.route",
+      "examples": [],
+      "purpose": "Kanalstrang automatisch von Quelle zu Zielen führen (Baum); `mode: \"cast_in\"` führt Einlegerohre in der Rohdecke (`embedded_in`, F13)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_planen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "duct_route"
+    },
+    {
+      "command": "duct.update",
+      "examples": [],
+      "purpose": "Kanalachse, Höhenbezug, Seitenbezug, Verdrehung (`roll`), Dämmung, Lage oder Typ ändern; verbundene Formstücke und Verbinder werden nachgeführt (§6.0)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "duct_update"
+    },
+    {
+      "command": "dwg.export",
+      "examples": [],
+      "purpose": "Ansicht/Plan als DWG exportieren",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "dwg_export"
+    },
+    {
+      "command": "dwg.import",
+      "examples": [],
+      "purpose": "DWG als Unterlage importieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "dwg_import"
+    },
+    {
+      "command": "dxf.export",
+      "examples": [],
+      "purpose": "Ansicht/Plan als DXF exportieren",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan",
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "dxf_export"
+    },
+    {
+      "command": "dxf.import",
+      "examples": [],
+      "purpose": "DXF als Unterlage importieren (Layer-Zuordnung)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "dxf_import"
+    },
+    {
+      "command": "electrical.list_connections",
+      "examples": [],
+      "purpose": "Elektroanschlüsse der TGA-Geräte (Leistung, Lage)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "electrical_list_connections"
+    },
+    {
+      "command": "electrical.place_equipment",
+      "examples": [],
+      "purpose": "Elektro-Element (Verteilung, Anschlusspunkt) platzieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "electrical_place_equipment"
+    },
+    {
+      "command": "electrical.place_tray",
+      "examples": [],
+      "purpose": "Kabeltrasse platzieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "electrical_place_tray"
+    },
+    {
+      "command": "electrical.reserve_space",
+      "examples": [],
+      "purpose": "Platzreserve/Trasse für Elektro anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "electrical_reserve_space"
+    },
+    {
+      "command": "entity.align",
+      "examples": [],
+      "purpose": "Elemente an Referenz ausrichten: parallel, bündig (`flush`) oder mit Abstand (`offset_from`), z. B. Kanal-OK 50 mm unter UK Rohdecke, Achse 300 mm vor Wand; Parameter `height`/`lateral` nach §6.0 (A26)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "entity_align"
+    },
+    {
+      "command": "entity.copy",
+      "examples": [],
+      "purpose": "Entitäten kopieren (mit neuen Kurz-IDs)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "entity_copy"
+    },
+    {
+      "command": "entity.delete",
+      "examples": [],
+      "purpose": "Entitäten löschen (Abhängige werden im Diff ausgewiesen)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "entity_delete"
+    },
+    {
+      "command": "entity.move",
+      "examples": [],
+      "purpose": "Entitäten verschieben (Versatz oder Referenz)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "architektur",
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "entity_move"
+    },
+    {
+      "command": "entity.set",
+      "examples": [],
+      "purpose": "Felder/Komponentenwerte einer oder mehrerer Entitäten ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "entity_set"
+    },
+    {
+      "command": "entity.set_phase",
+      "examples": [],
+      "purpose": "Bauphase einer Entität setzen (Bestand/Abbruch/Neu)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "entity_set_phase"
+    },
+    {
+      "command": "entity.set_pinned",
+      "examples": [],
+      "purpose": "Entitäten fixieren oder Fixierung aufheben (Aufheben: uebernehmen)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "entity_set_pinned"
+    },
+    {
+      "command": "entity.transform",
+      "examples": [],
+      "purpose": "Entitäten drehen oder spiegeln (Achse/Punkt)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "entity_transform"
+    },
+    {
+      "command": "fabrication.export",
+      "examples": [],
+      "purpose": "Fertigungsdaten (Teileliste, Abwicklungen) exportieren",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": true,
+      "milestone": "I4",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "fabrication_export"
+    },
+    {
+      "command": "fabrication.number",
+      "examples": [],
+      "purpose": "Teilenummern für die Fertigung vergeben",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "fabrication_number"
+    },
+    {
+      "command": "fabrication.segment",
+      "examples": [],
+      "purpose": "Kanalstränge nach Werkstattregeln in Fertigungslängen teilen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I4",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "fabrication_segment"
+    },
+    {
+      "command": "fire_damper.list",
+      "examples": [],
+      "purpose": "Klappenliste: Pflicht/Vorhanden/Fehlt je Durchdringung",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "fire_damper_list"
+    },
+    {
+      "command": "fire_damper.place_auto",
+      "examples": [],
+      "purpose": "Klappen an allen Durchdringungen von Brandabschnitten vorschlagen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "fire_damper_place_auto"
+    },
+    {
+      "command": "fitting.auto_insert",
+      "examples": [],
+      "purpose": "Fehlende Formstücke an Knickpunkten, Abzweigen und Querschnittswechseln nach Formstück-Automatik ergänzen (A23); ohne passendes Katalogteil `E_NO_FITTING`",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "fitting_auto_insert"
+    },
+    {
+      "command": "fitting.insert",
+      "examples": [],
+      "purpose": "Formstück oder Verbinder aus Katalog gezielt einfügen (Bogen, Etagenstück, T-Stück, Sattel, Hosenstück, Kreuzstück, Reduktion, Übergang, Nippel, Muffe, Endkappe, Revisionsöffnung, Verbindungsart-Adapter, Flexschlauch), Platzierung oder Treiberport (A23, Schema §6.0.7)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_planen",
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "fitting_insert"
+    },
+    {
+      "command": "fitting.select",
+      "examples": [],
+      "purpose": "Passende Formstück-Typen und -Grössen aus dem Katalog für eine Anschlusssituation (zwei Ports oder Port + Richtung) liefern (Liste, kein Schreiben)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "fitting_select"
+    },
+    {
+      "command": "fitting.update",
+      "examples": [],
+      "purpose": "Formstück-Parameter ändern (Radius/Segmente, Winkel, Länge Übergang, Abzweigart T/Sattel/Hosenstück) innerhalb der Katalogvarianten bzw. der Herstellergrenzen bei `angle_mode`/`size_mode` stetig (A25)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "fitting_update"
+    },
+    {
+      "command": "gbxml.export",
+      "examples": [],
+      "purpose": "Räume/Hülle als gbXML für Energiesimulation exportieren",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "gbxml_export"
+    },
+    {
+      "command": "gbxml.import",
+      "examples": [],
+      "purpose": "gbXML-Ergebnisse (Lasten je Raum) einlesen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "gbxml_import"
+    },
+    {
+      "command": "grid.create",
+      "examples": [],
+      "purpose": "Achse oder Achsraster (kind: axis, rect, radial) anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "grid_create"
+    },
+    {
+      "command": "grid.detect_from_reference",
+      "examples": [],
+      "purpose": "Achsen aus IFC-Referenz oder DXF-Unterlage erkennen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "grid_detect_from_reference"
+    },
+    {
+      "command": "grid.list",
+      "examples": [],
+      "purpose": "Achsen mit Lage und Beschriftung",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "grid_list"
+    },
+    {
+      "command": "grid.update",
+      "examples": [],
+      "purpose": "Achsabstände oder Beschriftung ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "grid_update"
+    },
+    {
+      "command": "hanger.place",
+      "examples": [],
+      "purpose": "Einzelne Aufhängung oder Befestigung aus dem Katalog an einer Stelle eines Zugs setzen (Befestigungspunkt an Decke, Unterzug oder Wand der Referenzschicht)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "hanger_place"
+    },
+    {
+      "command": "hanger.place_auto",
+      "examples": [],
+      "purpose": "Aufhängungen (Gewindestange mit Traverse, Rohrschelle, Konsole, Wandhalter) nach Regelsatz `support_rules` (Abstand je Typ, Grösse und Werkstoff, Abstand zu Formstücken und Bauteilen, Befestigungsgrund) entlang ausgewählter Züge als Elemente vorschlagen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "hanger_place_auto"
+    },
+    {
+      "command": "heating.place_floor_loop",
+      "examples": [],
+      "purpose": "Fussbodenheizkreis im Raum erzeugen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "heating_place_floor_loop"
+    },
+    {
+      "command": "heating.place_generator",
+      "examples": [],
+      "purpose": "Wärmeerzeuger platzieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "heating_place_generator"
+    },
+    {
+      "command": "heating.place_radiator",
+      "examples": [],
+      "purpose": "Heizkörper im Raum platzieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "heating_place_radiator"
+    },
+    {
+      "command": "heating.select_emitter",
+      "examples": [],
+      "purpose": "Heizkörper/Kreis nach Heizlast auswählen (Liste)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "heating_select_emitter"
+    },
+    {
+      "command": "history.diff",
+      "examples": [],
+      "purpose": "Diff zwischen zwei Ständen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "history_diff"
+    },
+    {
+      "command": "history.log",
+      "examples": [],
+      "purpose": "Stände mit Autor, Begründung, Umfang (paginiert)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "history_log"
+    },
+    {
+      "command": "history.redo",
+      "examples": [],
+      "purpose": "Rückgängig gemachtes Changeset wiederherstellen",
+      "level": "uebernehmen",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "history_redo"
+    },
+    {
+      "command": "history.revert",
+      "examples": [],
+      "purpose": "Stand rückgängig machen als neuer Vorschlag",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "history_revert"
+    },
+    {
+      "command": "history.set_label",
+      "examples": [],
+      "purpose": "Stand benennen; benannte Stände sind vor Kompaktierung geschützt",
+      "level": "vorschlagen",
+      "side_effect": "Projektdaten",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "history_set_label"
+    },
+    {
+      "command": "history.undo",
+      "examples": [],
+      "purpose": "Letztes eigenes übernommenes Changeset rückgängig machen (inverses Changeset); Agenten nur eigene mit `changeset`; keine stille Kaskade (A05)",
+      "level": "uebernehmen",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "history_undo"
+    },
+    {
+      "command": "ids.audit",
+      "examples": [],
+      "purpose": "IDS-Datei selbst auf Fehler prüfen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ids_audit"
+    },
+    {
+      "command": "ids.create",
+      "examples": [],
+      "purpose": "IDS aus Projektanforderungen erzeugen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ids_create"
+    },
+    {
+      "command": "ids.list",
+      "examples": [],
+      "purpose": "Geladene IDS mit Spezifikationen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ids_list"
+    },
+    {
+      "command": "ids.load",
+      "examples": [],
+      "purpose": "IDS-Datei ins Projekt laden",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ids_load"
+    },
+    {
+      "command": "ifc.diff",
+      "examples": [],
+      "purpose": "Zwei IFC-Dateien vergleichen (GlobalId-basiert)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ifc_diff"
+    },
+    {
+      "command": "ifc.export",
+      "examples": [],
+      "purpose": "Modell als IFC4 ADD2 TC1 (RV) oder IFC4.3 ADD2 mit Exportprofil exportieren; nie fremde GlobalIds als eigene (A07)",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": true,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_rechnen",
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ifc_export"
+    },
+    {
+      "command": "ifc.import",
+      "examples": [],
+      "purpose": "IFC-Datei als schreibgeschützte Referenzschicht (`mode: \"reference\"`, A20) oder als eigene Entitäten importieren; Option `unit_scale`, Bericht `report.entries[]`",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_rechnen",
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ifc_import"
+    },
+    {
+      "command": "ifc.inspect",
+      "examples": [],
+      "purpose": "IFC-Datei lesen ohne Import (Schema, Statistik, Geschosse, Psets)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ifc_inspect"
+    },
+    {
+      "command": "ifc.list_profiles",
+      "examples": [],
+      "purpose": "Exportprofile (Revit, Archicad, Nova, Koordination)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ifc_list_profiles"
+    },
+    {
+      "command": "ifc.validate",
+      "examples": [],
+      "purpose": "IFC-Datei schema- und regelkonform prüfen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ifc_validate"
+    },
+    {
+      "command": "insulation.apply",
+      "examples": [],
+      "purpose": "Dämmung nach Regelsatz `insulation_rules` oder ausdrücklich (Typ, Dicke) auf eine Auswahl, ein Teilsystem oder ein Geschoss setzen, medienneutral für Kanal, Rohr, Formstück und Bauteil; Diff mit Kollisionsfolgen auf der Montagehülle",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "insulation_apply"
+    },
+    {
+      "command": "job.cancel",
+      "examples": [],
+      "purpose": "Job abbrechen; Teilergebnisse werden verworfen, ein bereits bestehender Vorschlag bleibt unverändert",
+      "level": "vorschlagen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "job_cancel"
+    },
+    {
+      "command": "job.result",
+      "examples": [],
+      "purpose": "Ergebnis eines abgeschlossenen Jobs (gleiche Hülle wie synchroner Aufruf)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "job_result"
+    },
+    {
+      "command": "job.status",
+      "examples": [],
+      "purpose": "Fortschritt eines Jobs (Phase, erledigt/gesamt, ETA)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "job_status"
+    },
+    {
+      "command": "level.create",
+      "examples": [],
+      "purpose": "Geschoss(e) mit Höhe und Bezug (FBOK/RBOK) anlegen, optional Stapel mit Regelhöhe",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "level_create"
+    },
+    {
+      "command": "level.list",
+      "examples": [],
+      "purpose": "Geschosse mit Höhen und Bezügen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "level_list"
+    },
+    {
+      "command": "level.update",
+      "examples": [],
+      "purpose": "Geschosshöhe, Name oder Bezug ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "level_update"
+    },
+    {
+      "command": "library.get",
+      "examples": [],
+      "purpose": "Katalogtyp lesen: Grössenreihe bzw. Raster (`size_mode`), Winkelreihe (`angle_mode`), Port-Schablone (Medium, Form, Dimension, Verbindungsart, Geschlecht, Einstecktiefe, Flanschüberstand), Biegeradien, Montage-/Wartungsfreiräume, Masse, Artikelnummern, Rechenwerte mit Quelle (A25)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "library_get"
+    },
+    {
+      "command": "library.import",
+      "examples": [],
+      "purpose": "Bauteilkatalog im Struktura-Katalogformat (JSON/CSV: Typen, Grössenreihen, Port-Schablonen, Hersteller, Artikelnummern, Quelle) in die Bürobibliothek importieren; Herstellerdaten `untrusted` bis zur Bestätigung (A25)",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": true,
+      "milestone": "I1",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "library_import"
+    },
+    {
+      "command": "library.import_bmecat",
+      "examples": [],
+      "purpose": "Herstellerkatalog BMEcat importieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "library_import_bmecat"
+    },
+    {
+      "command": "library.list_sizes",
+      "examples": [],
+      "purpose": "Grössenreihe eines Katalogtyps lesen (Nennmasse, Aussen-/Innenmasse, Längen, Radien, Artikelnummern), gefiltert nach Bereich oder Anschlussdimension",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "library_list_sizes"
+    },
+    {
+      "command": "library.load",
+      "examples": [],
+      "purpose": "Katalogtyp (versioniert) aus der Bürobibliothek ins Projekt laden; ein Katalog-Update ändert Bauteile nie still, sondern als Vorschlag (A25)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "library_load"
+    },
+    {
+      "command": "library.publish_type",
+      "examples": [],
+      "purpose": "Projekttyp in Bürobibliothek veröffentlichen",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "library_publish_type"
+    },
+    {
+      "command": "library.search",
+      "examples": [],
+      "purpose": "Katalogtypen suchen (Kategorie, Hersteller, Produktlinie, Artikelnummer, Kennwerte, Medium, Dimension; A25)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "submission",
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "library_search"
+    },
+    {
+      "command": "license.status",
+      "examples": [],
+      "purpose": "Aktive Module, Nutzer- und Floating-Plätze, Ablauf, letzte Online-Prüfung",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "license_status"
+    },
+    {
+      "command": "lock.acquire",
+      "examples": [],
+      "purpose": "Elementsperre anfordern (Agenten nur weich)",
+      "level": "vorschlagen",
+      "side_effect": "Netz",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "server"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "lock_acquire"
+    },
+    {
+      "command": "lock.force_release",
+      "examples": [],
+      "purpose": "Fremde Sperre aufheben",
+      "level": "verwalten",
+      "side_effect": "Netz",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "lock_force_release"
+    },
+    {
+      "command": "lock.list",
+      "examples": [],
+      "purpose": "Sperren im Projekt",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "server"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "lock_list"
+    },
+    {
+      "command": "lock.release",
+      "examples": [],
+      "purpose": "Eigene Sperre freigeben",
+      "level": "vorschlagen",
+      "side_effect": "Netz",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "server"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "lock_release"
+    },
+    {
+      "command": "model.aggregate",
+      "examples": [],
+      "purpose": "Gruppieren und summieren (z. B. Länge je Geschoss und Anlage)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "model_aggregate"
+    },
+    {
+      "command": "model.dependencies",
+      "examples": [],
+      "purpose": "Abhängigkeiten einer Entität (Host, Beziehungen, abgeleitete Geometrie, CalcRuns)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "model_dependencies"
+    },
+    {
+      "command": "model.get",
+      "examples": [],
+      "purpose": "Eine oder mehrere Entitäten mit gewählten Komponenten lesen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "model_get"
+    },
+    {
+      "command": "model.measure",
+      "examples": [],
+      "purpose": "Abstand, Länge, Fläche oder lichte Höhe zwischen Referenzen messen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_planen",
+        "architektur",
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "model_measure"
+    },
+    {
+      "command": "model.query",
+      "examples": [],
+      "purpose": "Entitäten per JSON-Filter + CEL-Ausdruck suchen (paginiert, Facetten)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "model_query"
+    },
+    {
+      "command": "model.resolve",
+      "examples": [],
+      "purpose": "Referenz (Kurz-ID, Name, benanntes Teil) prüfen und kanonisch zurückgeben",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "model_resolve"
+    },
+    {
+      "command": "model.snap_points",
+      "examples": [],
+      "purpose": "Fangkandidaten um eine Position oder entlang einer Linie: Achsen, Wandflächen/-achsen, UK/OK Decken (`uk`, `uk_min`), Unterzüge, Abhangdecken, Öffnungen der Referenzschicht und eigener Bauteile, Ports und Achsen platzierter Elemente; je Kandidat `snap_id` und kanonische Referenz (A13, A26, §6.0.8), gleich für UI und Agent",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "model_snap_points"
+    },
+    {
+      "command": "model.summary",
+      "examples": [],
+      "purpose": "Deterministische Textzusammenfassung je Projekt, Geschoss oder Anlage",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "model_summary"
+    },
+    {
+      "command": "model.validate",
+      "examples": [],
+      "purpose": "Datenkonsistenz prüfen (verwaiste Beziehungen, Schemaverletzungen)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": true,
+      "milestone": "I1",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "model_validate"
+    },
+    {
+      "command": "network.critical_path",
+      "examples": [],
+      "purpose": "Ungünstigsten Strang (höchster Druckverlust) bestimmen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "network_critical_path"
+    },
+    {
+      "command": "network.describe",
+      "examples": [],
+      "purpose": "Netz als Text: Baum Gerät → Teilstrecken → Endpunkte mit Volumenströmen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_rechnen",
+        "lueftung_planen",
+        "hlk",
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "network_describe"
+    },
+    {
+      "command": "network.open_ends",
+      "examples": [],
+      "purpose": "Offene Enden und nicht angeschlossene Endpunkte",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_rechnen",
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "network_open_ends"
+    },
+    {
+      "command": "network.rebuild_topology",
+      "examples": [],
+      "purpose": "Netzgraph aus Elementen neu aufbauen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_planen",
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "network_rebuild_topology"
+    },
+    {
+      "command": "network.reconstruct",
+      "examples": [],
+      "purpose": "Netz aus IFC-Geometrie (Revit/Nova-Export) rekonstruieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_planen",
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "network_reconstruct"
+    },
+    {
+      "command": "network.trace",
+      "examples": [],
+      "purpose": "Pfad zwischen zwei Knoten bzw. stromauf/stromab",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen",
+        "lueftung_planen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "network_trace"
+    },
+    {
+      "command": "node.create",
+      "examples": [],
+      "purpose": "Knoten anlegen (Verzweigung, Endpunkt, Geräteanschluss, Verteilkasten `manifold`)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_planen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "node_create"
+    },
+    {
+      "command": "node.place_manifold",
+      "examples": [],
+      "purpose": "Verteilkasten (Schalldämpfer-Verteiler mit n Stutzen, Produkt mit Kennlinie je Stutzen) als Knoten platzieren (F13)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_planen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "node_place_manifold"
+    },
+    {
+      "command": "node.update",
+      "examples": [],
+      "purpose": "Knotenart, Lage oder zugeordnetes Element ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "node_update"
+    },
+    {
+      "command": "norm.activate",
+      "examples": [],
+      "purpose": "Normpaket für Projekt aktivieren (CalcRuns werden veraltet)",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "norm_activate"
+    },
+    {
+      "command": "norm.describe",
+      "examples": [],
+      "purpose": "Inhalt eines Normpakets (Tabellen, Kennwerte, Quellen)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "norm_describe"
+    },
+    {
+      "command": "norm.diff",
+      "examples": [],
+      "purpose": "Zwei Normpaket-Versionen vergleichen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "norm_diff"
+    },
+    {
+      "command": "norm.export_template",
+      "examples": [],
+      "purpose": "Erfassungsvorlage mit Tabellennummern ausgeben (R9)",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "norm_export_template"
+    },
+    {
+      "command": "norm.import_values",
+      "examples": [],
+      "purpose": "Büro-Werte aus Erfassungsvorlage einlesen",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "norm_import_values"
+    },
+    {
+      "command": "norm.list",
+      "examples": [],
+      "purpose": "Verfügbare Normpakete mit Version und Lizenzstatus",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "norm_list"
+    },
+    {
+      "command": "opening.list_in_host",
+      "examples": [],
+      "purpose": "Öffnungen eines Hosts mit Position",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "opening_list_in_host"
+    },
+    {
+      "command": "opening.place",
+      "examples": [],
+      "purpose": "Tür/Fenster/Aussparung in Host (Wand, Decke, Dach) platzieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "opening_place"
+    },
+    {
+      "command": "opening.update",
+      "examples": [],
+      "purpose": "Grösse, Typ, Brüstung oder Anschlag ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "opening_update"
+    },
+    {
+      "command": "part.place",
+      "examples": [],
+      "purpose": "Bauteil aus dem Katalog (`category`, Typ, Grösse) über `placement` in einen Zug einsetzen (`insert_into`: teilt das Element, verbindet Ports, setzt Verbinder) oder an Anschluss, Fangpunkt bzw. Host setzen; Brandschutzklappe mit `install_reference` in der Wandebene; Auslegungswerte in `design`; Abstand/Kollision und Geradstrecken live (A26, Schema §6.0.5)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "part_place"
+    },
+    {
+      "command": "part.update",
+      "examples": [],
+      "purpose": "Typ, Grösse, Lage, Drehung oder Auslegungswerte eines Bauteils ändern; Ports und angrenzende Elemente werden nachgeführt",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "part_update"
+    },
+    {
+      "command": "pdf.export",
+      "examples": [],
+      "purpose": "Plan, Plansatz oder Ansicht als PDF ausgeben",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": true,
+      "milestone": "I1",
+      "profiles": [
+        "plan",
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "pdf_export"
+    },
+    {
+      "command": "pdf.import_underlay",
+      "examples": [],
+      "purpose": "PDF- oder Rasterbild (PNG/JPG/TIFF) als Unterlage importieren; Raster mit Entzerrung `rectify` (4 Punktpaare)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "pdf_import_underlay"
+    },
+    {
+      "command": "pdf.vectorize",
+      "examples": [],
+      "purpose": "PDF-Unterlage in Linien vektorisieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "pdf_vectorize"
+    },
+    {
+      "command": "penetration.export_list",
+      "examples": [],
+      "purpose": "Durchbruchliste als XLSX/PDF",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "penetration_export_list"
+    },
+    {
+      "command": "penetration.generate",
+      "examples": [],
+      "purpose": "Durchbrüche aus Kollisionen TGA × Tragwerk/Wand vorschlagen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [
+        "lueftung_planen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "penetration_generate"
+    },
+    {
+      "command": "penetration.list",
+      "examples": [],
+      "purpose": "Durchbrüche mit Status, Grösse, Bauteil",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "lueftung_planen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "penetration_list"
+    },
+    {
+      "command": "penetration.sync",
+      "examples": [],
+      "purpose": "Durchbrüche nach Modelländerung prüfen; Anpassungen als Vorschlag, nie still",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [
+        "lueftung_planen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "penetration_sync"
+    },
+    {
+      "command": "penetration.update",
+      "examples": [],
+      "purpose": "Grösse, Lage, Status eines Durchbruchs ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "penetration_update"
+    },
+    {
+      "command": "permission.create_token",
+      "examples": [],
+      "purpose": "KI-Zugang erzeugen (nur Mensch in UI)",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "permission_create_token"
+    },
+    {
+      "command": "permission.describe",
+      "examples": [],
+      "purpose": "Eigene Stufe, Modus, Policy und Bestätigungsregeln",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "permission_describe"
+    },
+    {
+      "command": "permission.list_tokens",
+      "examples": [],
+      "purpose": "KI-Zugänge (Name, Stufe, Projekte, Ablauf)",
+      "level": "verwalten",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "permission_list_tokens"
+    },
+    {
+      "command": "permission.reset_taint",
+      "examples": [],
+      "purpose": "Taint einer Sitzung bzw. eines Zugangs zurücksetzen; nur Mensch, mit Audit (K09)",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "permission_reset_taint"
+    },
+    {
+      "command": "permission.revoke_token",
+      "examples": [],
+      "purpose": "KI-Zugang widerrufen",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "permission_revoke_token"
+    },
+    {
+      "command": "permission.set_policy",
+      "examples": [],
+      "purpose": "Policy (Ausführen-Grenzen, Schwellen) setzen; signiert",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "permission_set_policy"
+    },
+    {
+      "command": "pipe.create",
+      "examples": [],
+      "purpose": "Rohrstück mit Katalogtyp, Werkstoff und DN aus der Grössenreihe zwischen zwei Punkten/Anschlüssen anlegen; Höhenbezug, optional Gefälle und Dämmung (A26, F15, F16; Schema §6.0.4)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "hlk",
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "pipe_create"
+    },
+    {
+      "command": "pipe.create_polyline",
+      "examples": [],
+      "purpose": "Rohrzug aus `route` anlegen; Bögen (bei `bendable` gebogen statt Formstück), Reduktionen und Verbinder nach Formstück-Automatik, optional Gefälle `slope` und Dämmung (Schema §6.0.4)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren",
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "pipe_create_polyline"
+    },
+    {
+      "command": "pipe.route",
+      "examples": [],
+      "purpose": "Rohrstrang automatisch führen (Routing-Solver FS2, mit Gefälle und Mindestabständen)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "pipe_route"
+    },
+    {
+      "command": "pipe.set_slope",
+      "examples": [],
+      "purpose": "Gefälle eines Rohrzugs in ‰ oder % mit festem Bezugspunkt und Richtung setzen; Höhen der Folgeelemente werden abgeleitet, Mindestgefälle nach Regelsatz (`W_SLOPE_BELOW_MIN`, F15)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "platzieren",
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "pipe_set_slope"
+    },
+    {
+      "command": "pipe.update",
+      "examples": [],
+      "purpose": "Nennweite, Werkstoff, Lage, Höhenbezug oder Dämmung ändern; Formstücke und Verbinder werden nachgeführt (§6.0)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "hlk",
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "pipe_update"
+    },
+    {
+      "command": "plugin.install",
+      "examples": [],
+      "purpose": "Signiertes Plugin installieren (nur Mensch)",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "plugin_install"
+    },
+    {
+      "command": "plugin.list",
+      "examples": [],
+      "purpose": "Installierte Plugins mit Befehlen und Rechten",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "plugin_list"
+    },
+    {
+      "command": "plugin.request_install",
+      "examples": [],
+      "purpose": "Installation bei Mensch beantragen",
+      "level": "vorschlagen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "plugin_request_install"
+    },
+    {
+      "command": "plugin.set_enabled",
+      "examples": [],
+      "purpose": "Plugin aktivieren/deaktivieren",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "plugin_set_enabled"
+    },
+    {
+      "command": "plumbing.place_fixture",
+      "examples": [],
+      "purpose": "Sanitärapparat platzieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "plumbing_place_fixture"
+    },
+    {
+      "command": "plumbing.route_drainage",
+      "examples": [],
+      "purpose": "Abwasserleitung mit Gefälle führen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I4",
+      "profiles": [
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "plumbing_route_drainage"
+    },
+    {
+      "command": "project.compact",
+      "examples": [],
+      "purpose": "Op-Log verdichten und Schnappschuss schreiben (Dateigrösse)",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "project_compact"
+    },
+    {
+      "command": "project.create",
+      "examples": [],
+      "purpose": "Neues Projekt (.stk) mit Vorlage, Einheiten und Normpaket anlegen; neue Datei im freigegebenen Projektordner gilt nicht als Export (Z14)",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "architektur",
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "project_create"
+    },
+    {
+      "command": "project.create_phase",
+      "examples": [],
+      "purpose": "Bauphase anlegen (Bestand, Abbruch, Neu)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "project_create_phase"
+    },
+    {
+      "command": "project.duplicate",
+      "examples": [],
+      "purpose": "Projekt als neue Identität kopieren: neue Projekt-ID und UUIDs, Kurz-IDs bleiben, alte ID in der Herkunft (A07)",
+      "level": "verwalten",
+      "side_effect": "Datei",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "project_duplicate"
+    },
+    {
+      "command": "project.get",
+      "examples": [],
+      "purpose": "Projektdaten (Name, Adresse, Normpakete, Einheiten, Koordinatensystem)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "project_get"
+    },
+    {
+      "command": "project.import_terrain",
+      "examples": [],
+      "purpose": "Gelände aus swisstopo-/DTM-Datei als Referenz importieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "project_import_terrain"
+    },
+    {
+      "command": "project.open",
+      "examples": [],
+      "purpose": "Projektdatei öffnen und Dateisperre setzen; über MCP nur headless (stdio), sonst gehört das Projekt zum Zugang",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "project_open"
+    },
+    {
+      "command": "project.set_georeference",
+      "examples": [],
+      "purpose": "Georeferenz (LV95, Höhe, Projektnord) setzen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "project_set_georeference"
+    },
+    {
+      "command": "project.update",
+      "examples": [],
+      "purpose": "Projektdaten ändern (Name, Adresse, Bauherr, Projektnummer)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "project_update"
+    },
+    {
+      "command": "proposal.accept",
+      "examples": [],
+      "purpose": "Vorschlag ganz übernehmen (ein Undo-Schritt)",
+      "level": "uebernehmen",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_accept"
+    },
+    {
+      "command": "proposal.accept_partial",
+      "examples": [],
+      "purpose": "Ausgewählte Operationen, Entitäten oder Freigabe-Einheiten übernehmen; der übernommene Teil erhält `split_from`",
+      "level": "uebernehmen",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_accept_partial"
+    },
+    {
+      "command": "proposal.acknowledge",
+      "examples": [],
+      "purpose": "Auffälligkeit eines Vorschlags als gesehen abhaken (Audit); nur Mensch",
+      "level": "uebernehmen",
+      "side_effect": "Projektdaten",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_acknowledge"
+    },
+    {
+      "command": "proposal.check",
+      "examples": [],
+      "purpose": "Vorschlag gegen Basis prüfen (Regeln, Kollision, IDS) ohne zu übernehmen; liefert `anomalies[]` mit Risiko",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": true,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_check"
+    },
+    {
+      "command": "proposal.comment",
+      "examples": [],
+      "purpose": "Kommentar an einen Vorschlag oder eine Freigabe-Einheit",
+      "level": "vorschlagen",
+      "side_effect": "Projektdaten",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_comment"
+    },
+    {
+      "command": "proposal.create",
+      "examples": [],
+      "purpose": "Leeren, benannten Vorschlag öffnen (optional `scope`, `links.bcf_topics`); Folgebefehle mit proposal_id bündeln",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_create"
+    },
+    {
+      "command": "proposal.diff",
+      "examples": [],
+      "purpose": "Detaillierter Diff (Feldebene, Rotstift-Daten) eines Vorschlags",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_diff"
+    },
+    {
+      "command": "proposal.list",
+      "examples": [],
+      "purpose": "Offene und entschiedene Vorschläge (Autor, Status, Umfang)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_list"
+    },
+    {
+      "command": "proposal.rebase",
+      "examples": [],
+      "purpose": "Vorschlag auf aktuellen Stand neu abspielen; Konflikte einzeln melden",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_rebase"
+    },
+    {
+      "command": "proposal.reject",
+      "examples": [],
+      "purpose": "Vorschlag verwerfen (mit Begründung); eigene Vorschläge zieht ein Agent mit `proposal.withdraw` zurück",
+      "level": "uebernehmen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_reject"
+    },
+    {
+      "command": "proposal.request_review",
+      "examples": [],
+      "purpose": "Vorschlag einer Person zur Prüfung vorlegen (über Projektserver, A19)",
+      "level": "vorschlagen",
+      "side_effect": "Projektdaten",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_request_review"
+    },
+    {
+      "command": "proposal.show",
+      "examples": [],
+      "purpose": "Vorschlag mit Diff-Zusammenfassung, Freigabe-Einheiten (`units[]`, `group_by`), Prüfresultaten und Bestätigungsgründen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_show"
+    },
+    {
+      "command": "proposal.status",
+      "examples": [],
+      "purpose": "Status eines Vorschlags inkl. `confirmation_id`; Long-Poll bis 30 s (Abkürzung zu `confirmation.status`)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_status"
+    },
+    {
+      "command": "proposal.undo_last",
+      "examples": [],
+      "purpose": "Letzte Befehlsgruppe aus einem eigenen offenen Vorschlag entfernen (Rückgängig im Arbeitsvorschlag)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_undo_last"
+    },
+    {
+      "command": "proposal.withdraw",
+      "examples": [],
+      "purpose": "Eigenen offenen Vorschlag zurückziehen (Zustand `withdrawn`); Rückweg des Agenten in I1 neben `history.undo` für eigene übernommene Changesets (A05)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "proposal_withdraw"
+    },
+    {
+      "command": "ref_model.adopt",
+      "examples": [],
+      "purpose": "Referenzobjekte als eigene, bearbeitbare Entitäten übernehmen (neue GlobalId)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ref_model_adopt"
+    },
+    {
+      "command": "ref_model.align",
+      "examples": [],
+      "purpose": "Referenzmodell lagerichtig ausrichten (Versatz, Drehung, Georeferenz)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ref_model_align"
+    },
+    {
+      "command": "ref_model.assign_property",
+      "examples": [],
+      "purpose": "Eigene Zuordnung eines Merkmals (z. B. Feuerwiderstand, Brandabschnitt) zu Referenzentitäten nach Filter (Wandtyp, Geschoss, Pset-Wert) als eigene Entitäten mit `refers_to` vorschlagen (A20, F07)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ref_model_assign_property"
+    },
+    {
+      "command": "ref_model.diff",
+      "examples": [],
+      "purpose": "Unterschiede zwischen zwei Fassungen eines Referenzmodells",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_planen",
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ref_model_diff"
+    },
+    {
+      "command": "ref_model.export_results",
+      "examples": [],
+      "purpose": "Ergebnisse zu Referenzobjekten als Tabelle (XLSX/CSV) und BCF mit Fremd-GlobalId als Schlüssel; nie als IFC (A07, A20)",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ref_model_export_results"
+    },
+    {
+      "command": "ref_model.get",
+      "examples": [],
+      "purpose": "Referenzmodell-Details (Geschosse, Statistik, Pset-Übersicht)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ref_model_get"
+    },
+    {
+      "command": "ref_model.list",
+      "examples": [],
+      "purpose": "Verknüpfte Referenzmodelle mit Quelle, Datum, Stand",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ref_model_list"
+    },
+    {
+      "command": "ref_model.map_levels",
+      "examples": [],
+      "purpose": "Referenz-Geschosse eigenen Geschossen zuordnen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ref_model_map_levels"
+    },
+    {
+      "command": "ref_model.reload",
+      "examples": [],
+      "purpose": "Neue Fassung einlesen und Änderungen als Bericht liefern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "interop"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ref_model_reload"
+    },
+    {
+      "command": "ref_model.remove",
+      "examples": [],
+      "purpose": "Referenzmodell entfernen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ref_model_remove"
+    },
+    {
+      "command": "ref_model.set_visibility",
+      "examples": [],
+      "purpose": "Sichtbarkeit/Filter des Referenzmodells in Ansichten",
+      "level": "vorschlagen",
+      "side_effect": "Darstellung",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "ref_model_set_visibility"
+    },
+    {
+      "command": "relation.create",
+      "examples": [],
+      "purpose": "Beziehung anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "relation_create"
+    },
+    {
+      "command": "relation.delete",
+      "examples": [],
+      "purpose": "Beziehung entfernen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "relation_delete"
+    },
+    {
+      "command": "relation.list",
+      "examples": [],
+      "purpose": "Beziehungen einer Entität (Host, enthält, verbunden, versorgt)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "relation_list"
+    },
+    {
+      "command": "revit_bridge.pull",
+      "examples": [],
+      "purpose": "Änderungen aus Revit als Vorschlag holen",
+      "level": "vorschlagen",
+      "side_effect": "Netz",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "revit_bridge_pull"
+    },
+    {
+      "command": "revit_bridge.push",
+      "examples": [],
+      "purpose": "Übernommene Stände an Revit senden",
+      "level": "uebernehmen",
+      "side_effect": "Netz",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "revit_bridge_push"
+    },
+    {
+      "command": "revit_bridge.status",
+      "examples": [],
+      "purpose": "Verbindung zum Revit-Plugin und letzter Abgleich",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "revit_bridge_status"
+    },
+    {
+      "command": "roof.create",
+      "examples": [],
+      "purpose": "Dach aus Grundriss (Flach-, Pult-, Satteldach)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "roof_create"
+    },
+    {
+      "command": "roof.update",
+      "examples": [],
+      "purpose": "Dachneigung, Typ oder Traufe ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "roof_update"
+    },
+    {
+      "command": "schedule.create",
+      "examples": [],
+      "purpose": "Liste (Raumliste, Klappenliste, Durchlassliste) definieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan",
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "schedule_create"
+    },
+    {
+      "command": "schedule.edit_cells",
+      "examples": [],
+      "purpose": "Werte in Liste ändern (schreibt in Entitäten)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "schedule_edit_cells"
+    },
+    {
+      "command": "schedule.export",
+      "examples": [],
+      "purpose": "Liste als XLSX/CSV exportieren",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan",
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "schedule_export"
+    },
+    {
+      "command": "schedule.get_rows",
+      "examples": [],
+      "purpose": "Listeninhalt lesen (paginiert)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "schedule_get_rows"
+    },
+    {
+      "command": "schedule.import",
+      "examples": [],
+      "purpose": "Tabelle aus XLSX/CSV zurücklesen; Änderungen als Vorschlag",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "schedule_import"
+    },
+    {
+      "command": "schedule.update",
+      "examples": [],
+      "purpose": "Spalten, Filter, Sortierung ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "schedule_update"
+    },
+    {
+      "command": "schematic.check",
+      "examples": [],
+      "purpose": "Schema gegen Modell abgleichen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "schematic_check"
+    },
+    {
+      "command": "schematic.generate",
+      "examples": [],
+      "purpose": "Strangschema aus Netzgraph erzeugen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "schematic_generate"
+    },
+    {
+      "command": "script.check",
+      "examples": [],
+      "purpose": "Starlark-Typskript prüfen (Syntax, Determinismus, Grenzen)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "script_check"
+    },
+    {
+      "command": "script.describe_api",
+      "examples": [],
+      "purpose": "Verfügbare Starlark-Funktionen und Generatoren",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "script_describe_api"
+    },
+    {
+      "command": "script.preview",
+      "examples": [],
+      "purpose": "Typskript mit Parametern ausführen und Geometrie als SVG zeigen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "script_preview"
+    },
+    {
+      "command": "segment.create",
+      "examples": [],
+      "purpose": "Teilstrecke zwischen zwei Knoten mit Länge, Querschnitt und ζ-Einbauten",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_planen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "segment_create"
+    },
+    {
+      "command": "segment.list",
+      "examples": [],
+      "purpose": "Teilstrecken mit Volumenstrom, Geschwindigkeit, Δp (aus gültigem CalcRun)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "segment_list"
+    },
+    {
+      "command": "segment.set_size",
+      "examples": [],
+      "purpose": "Querschnitt festlegen (sperrt automatische Dimensionierung)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "segment_set_size"
+    },
+    {
+      "command": "segment.split",
+      "examples": [],
+      "purpose": "Teilstrecke an Position teilen (neuer Knoten)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "segment_split"
+    },
+    {
+      "command": "segment.update",
+      "examples": [],
+      "purpose": "Länge, Querschnitt, Rauigkeit, Einbauten ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_planen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "segment_update"
+    },
+    {
+      "command": "server.connect",
+      "examples": [],
+      "purpose": "Mit Projektserver verbinden",
+      "level": "vorschlagen",
+      "side_effect": "Netz",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "server"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "server_connect"
+    },
+    {
+      "command": "server.publish_project",
+      "examples": [],
+      "purpose": "Lokales Projekt auf Server veröffentlichen",
+      "level": "verwalten",
+      "side_effect": "Netz",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [
+        "server"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "server_publish_project"
+    },
+    {
+      "command": "server.status",
+      "examples": [],
+      "purpose": "Verbindung, Version, angemeldete Nutzer",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "server"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "server_status"
+    },
+    {
+      "command": "session.close",
+      "examples": [],
+      "purpose": "Sitzung beenden; ein bestehender Taint gilt für neue Sitzungen desselben Zugangs bis zum Ablauf nach Z40 weiter",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "session_close"
+    },
+    {
+      "command": "session.events",
+      "examples": [],
+      "purpose": "Ereignisse seit Cursor abholen (Polling; Stand weitergerückt, Vorschlag entschieden, Auswahl)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "session_events"
+    },
+    {
+      "command": "session.export_script",
+      "examples": [],
+      "purpose": "Befehlsfolge einer Sitzung (`session_id`), eines Zeitraums oder eines Vorschlags als wiederabspielbares Skript (JSON) exportieren",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "session_export_script"
+    },
+    {
+      "command": "session.get_selection",
+      "examples": [],
+      "purpose": "Aktuelle Auswahl des Menschen in der UI als Liste von Kurz-IDs",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen",
+        "lueftung_planen",
+        "architektur",
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "session_get_selection"
+    },
+    {
+      "command": "session.highlight",
+      "examples": [],
+      "purpose": "Elemente in der UI hervorheben und Ausschnitt setzen (nur Anzeige, nichts gespeichert)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "session_highlight"
+    },
+    {
+      "command": "session.info",
+      "examples": [],
+      "purpose": "Sitzungskontext: `session_id`, Projekt, Stand, Stufe, Modus, Profil, Katalogversion, Taint mit Quellen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "session_info"
+    },
+    {
+      "command": "session.open",
+      "examples": [],
+      "purpose": "Sitzung öffnen; liefert `session_id` (Lebensdauer Z40). Taint und Ausführen-Policy hängen an der Sitzung (K09)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "session_open"
+    },
+    {
+      "command": "settings.ai_status",
+      "examples": [],
+      "purpose": "KI-Anbindung konfiguriert ja/nein (nie Schlüssel)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "settings_ai_status"
+    },
+    {
+      "command": "settings.get",
+      "examples": [],
+      "purpose": "Einstellungen lesen (Benutzer, Projekt, Büro)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "settings_get"
+    },
+    {
+      "command": "settings.set",
+      "examples": [],
+      "purpose": "Einstellung ändern (Projekt/Büro: verwalten)",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "settings_set"
+    },
+    {
+      "command": "sheet.add_revision",
+      "examples": [],
+      "purpose": "Planstand-Index setzen; Revisionswolken aus `history.diff` seit dem letzten Index erzeugen; veraltete Rechenwerte als Auffälligkeit melden",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "sheet_add_revision"
+    },
+    {
+      "command": "sheet.compare",
+      "examples": [],
+      "purpose": "Zwei Planstände vergleichen; Änderungen als Daten für Revisionswolken",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "sheet_compare"
+    },
+    {
+      "command": "sheet.create",
+      "examples": [],
+      "purpose": "Plan mit Rahmen und Plankopf anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "sheet_create"
+    },
+    {
+      "command": "sheet.create_set",
+      "examples": [],
+      "purpose": "Plansatz für Geschosse/Anlagen erzeugen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "sheet_create_set"
+    },
+    {
+      "command": "sheet.import_title_block",
+      "examples": [],
+      "purpose": "Plankopf aus DXF/DWG/PDF als Vorlage importieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "sheet_import_title_block"
+    },
+    {
+      "command": "sheet.list",
+      "examples": [],
+      "purpose": "Pläne mit Status und Revision",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "sheet_list"
+    },
+    {
+      "command": "sheet.place_view",
+      "examples": [],
+      "purpose": "Ansicht auf Plan platzieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "sheet_place_view"
+    },
+    {
+      "command": "sheet.preview",
+      "examples": [],
+      "purpose": "Plan als SVG-Vorschau",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "sheet_preview"
+    },
+    {
+      "command": "sheet.set_status",
+      "examples": [],
+      "purpose": "Planstatus setzen: nur «Entwurf» oder «zur Prüfung»; «freigegeben» entsteht nur über `signoff.create` (A21)",
+      "level": "uebernehmen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "sheet_set_status"
+    },
+    {
+      "command": "sheet.update",
+      "examples": [],
+      "purpose": "Plankopf, Format, Massstab ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "sheet_update"
+    },
+    {
+      "command": "signoff.create",
+      "examples": [],
+      "purpose": "Visum setzen auf CalcRun, Ausmass, LV, Plan oder Stand; nur Mensch; veraltet, sobald das Ziel veraltet (A21)",
+      "level": "uebernehmen",
+      "side_effect": "Projektdaten",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "signoff_create"
+    },
+    {
+      "command": "signoff.list",
+      "examples": [],
+      "purpose": "Visa mit Ziel, Person, Datum und Gültigkeit (gültig, veraltet, widerrufen)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "plan",
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "signoff_list"
+    },
+    {
+      "command": "signoff.revoke",
+      "examples": [],
+      "purpose": "Visum mit Begründung widerrufen; nur Mensch",
+      "level": "uebernehmen",
+      "side_effect": "Projektdaten",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "signoff_revoke"
+    },
+    {
+      "command": "silencer.select",
+      "examples": [],
+      "purpose": "Schalldämpfer nach Einfügungsdämpfung und Δp auswählen (Liste)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "lueftung_planen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "silencer_select"
+    },
+    {
+      "command": "slab.create",
+      "examples": [],
+      "purpose": "Decke/Boden aus Umriss oder Raumgrenzen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "slab_create"
+    },
+    {
+      "command": "slab.set_slope",
+      "examples": [],
+      "purpose": "Gefälle setzen (Promille oder Prozent)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "slab_set_slope"
+    },
+    {
+      "command": "slab.update",
+      "examples": [],
+      "purpose": "Deckenumriss, Typ oder Höhe ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "slab_update"
+    },
+    {
+      "command": "space.compute_areas",
+      "examples": [],
+      "purpose": "Flächen nach SIA 416 berechnen (HNF, NNF, VF, FF, KF)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "space_compute_areas"
+    },
+    {
+      "command": "space.create",
+      "examples": [],
+      "purpose": "Raum aus Begrenzung oder Punkt anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "space_create"
+    },
+    {
+      "command": "space.create_all",
+      "examples": [],
+      "purpose": "Räume aller geschlossenen Bereiche eines Geschosses anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "space_create_all"
+    },
+    {
+      "command": "space.create_separator",
+      "examples": [],
+      "purpose": "Raumtrennlinie ohne Wand anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "space_create_separator"
+    },
+    {
+      "command": "space.graph",
+      "examples": [],
+      "purpose": "Raumgraph als Text (Nachbarschaft, Türen, Fassaden, Zonen)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen",
+        "lueftung_planen",
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "space_graph"
+    },
+    {
+      "command": "space.import_from_reference",
+      "examples": [],
+      "purpose": "Räume aus IFC-Referenzmodell als eigene Räume übernehmen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "space_import_from_reference"
+    },
+    {
+      "command": "space.import_program",
+      "examples": [],
+      "purpose": "Raumprogramm/Raumbuch (Excel/CSV) einlesen und zuordnen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "space_import_program"
+    },
+    {
+      "command": "space.renumber",
+      "examples": [],
+      "purpose": "Fachliche Raumnummern nach Regel neu vergeben; Kennungen (Kurz-IDs) bleiben",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "space_renumber"
+    },
+    {
+      "command": "space.set_usage",
+      "examples": [],
+      "purpose": "Nutzung (SIA 2024 / 382/5) und Belegung setzen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen",
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "space_set_usage"
+    },
+    {
+      "command": "space.suggest_usage",
+      "examples": [],
+      "purpose": "Nutzung aus Raumname regelbasiert vorschlagen (Liste, kein Schreiben)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "space_suggest_usage"
+    },
+    {
+      "command": "space.update",
+      "examples": [],
+      "purpose": "Raumname, Nummer, Höhen, Personen ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "space_update"
+    },
+    {
+      "command": "space.vertical_profile",
+      "examples": [],
+      "purpose": "Höhenprofil je Raum: FBOK, UK Rohdecke, UK Unterzug, UK Abhangdecke, freie Höhe",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_planen",
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "space_vertical_profile"
+    },
+    {
+      "command": "stair.create",
+      "examples": [],
+      "purpose": "Treppe (gerade, gewendelt, Podest) zwischen Geschossen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "stair_create"
+    },
+    {
+      "command": "stair.update",
+      "examples": [],
+      "purpose": "Steigungsverhältnis, Breite, Lauf ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "stair_update"
+    },
+    {
+      "command": "support.export_diagnostics",
+      "examples": [],
+      "purpose": "Diagnosepaket (Version, Logs, Leistungsdaten, Audit-Auszug ohne Modellinhalte) als Datei ausgeben",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "support_export_diagnostics"
+    },
+    {
+      "command": "sync.join_realtime",
+      "examples": [],
+      "purpose": "Echtzeit-Sitzung (Loro) für Komponenten beitreten",
+      "level": "vorschlagen",
+      "side_effect": "Netz",
+      "job": false,
+      "milestone": "I4",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "sync_join_realtime"
+    },
+    {
+      "command": "sync.pull",
+      "examples": [],
+      "purpose": "Stände vom Server holen",
+      "level": "vorschlagen",
+      "side_effect": "Netz",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [
+        "server"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "sync_pull"
+    },
+    {
+      "command": "sync.push",
+      "examples": [],
+      "purpose": "Übernommene Stände an Server senden",
+      "level": "uebernehmen",
+      "side_effect": "Netz",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [
+        "server"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "sync_push"
+    },
+    {
+      "command": "sync.status",
+      "examples": [],
+      "purpose": "Abstand lokal/Server, ausstehende Stände",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "server"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "sync_status"
+    },
+    {
+      "command": "system.assign_elements",
+      "examples": [],
+      "purpose": "Elemente einem Teilsystem zuordnen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "system_assign_elements"
+    },
+    {
+      "command": "system.assign_spaces",
+      "examples": [],
+      "purpose": "Räume einem Teilsystem zuordnen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen",
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "system_assign_spaces"
+    },
+    {
+      "command": "system.create",
+      "examples": [],
+      "purpose": "Anlage anlegen (Lüftung, Heizung, Kälte, Sanitär)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_rechnen",
+        "lueftung_planen",
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "system_create"
+    },
+    {
+      "command": "system.create_subsystem",
+      "examples": [],
+      "purpose": "Teilsystem (ZUL/ABL/AUL/FOL/UML bzw. Vorlauf/Rücklauf) anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_rechnen",
+        "lueftung_planen",
+        "hlk"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "system_create_subsystem"
+    },
+    {
+      "command": "system.get",
+      "examples": [],
+      "purpose": "Anlage mit Teilsystemen, Gerät, Summen, CalcRun-Status",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "system_get"
+    },
+    {
+      "command": "system.list",
+      "examples": [],
+      "purpose": "Anlagen und Teilsysteme mit Kennwerten",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "system_list"
+    },
+    {
+      "command": "system.update",
+      "examples": [],
+      "purpose": "Name, Medium, Auslegungswerte ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "system_update"
+    },
+    {
+      "command": "takeoff.diff",
+      "examples": [],
+      "purpose": "Ausmass zwischen zwei Ständen vergleichen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "takeoff_diff"
+    },
+    {
+      "command": "takeoff.export",
+      "examples": [],
+      "purpose": "Ausmass als XLSX exportieren",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "takeoff_export"
+    },
+    {
+      "command": "takeoff.get_rules",
+      "examples": [],
+      "purpose": "Aktive Messregeln",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "takeoff_get_rules"
+    },
+    {
+      "command": "takeoff.list",
+      "examples": [],
+      "purpose": "Ausmasspositionen (paginiert, gruppiert)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "takeoff_list"
+    },
+    {
+      "command": "takeoff.run",
+      "examples": [],
+      "purpose": "Ausmass nach Messregeln erzeugen (Positionen mit Element-Bezug)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen",
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "takeoff_run"
+    },
+    {
+      "command": "takeoff.set_rules",
+      "examples": [],
+      "purpose": "Messregeln ändern (z. B. Formstück = 1 m)",
+      "level": "verwalten",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "takeoff_set_rules"
+    },
+    {
+      "command": "tender.calculate",
+      "examples": [],
+      "purpose": "Kalkulation (Material, Montage, Stundenansatz, Zuschläge) als CalcRun `kind: \"tender_calc\"` speichern (Dezimalarithmetik)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "tender_calculate"
+    },
+    {
+      "command": "tender.compute_discount",
+      "examples": [],
+      "purpose": "Abgebot (Rabatt, Skonto, Pauschalen) berechnen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "tender_compute_discount"
+    },
+    {
+      "command": "tender.create",
+      "examples": [],
+      "purpose": "Leistungsverzeichnis aus Ausmass anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "tender_create"
+    },
+    {
+      "command": "tender.draft_supplier_request",
+      "examples": [],
+      "purpose": "Lieferantenanfrage (Positionen, Mengen) als Entwurf erzeugen",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "tender_draft_supplier_request"
+    },
+    {
+      "command": "tender.export_sia451",
+      "examples": [],
+      "purpose": "LV im Format SIA 451 exportieren",
+      "level": "vorschlagen",
+      "side_effect": "Datei",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "tender_export_sia451"
+    },
+    {
+      "command": "tender.import_sia451",
+      "examples": [],
+      "purpose": "LV einlesen: SIA 451 ab I2, zusätzlich XLSX (`format`), PDF ab I3",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "tender_import_sia451"
+    },
+    {
+      "command": "tender.map_npk",
+      "examples": [],
+      "purpose": "Ausmasspositionen NPK-Positionen zuordnen (Vorschlag)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "tender_map_npk"
+    },
+    {
+      "command": "tender.offer.compare",
+      "examples": [],
+      "purpose": "Offerten vergleichen (Preisspiegel)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "tender_offer_compare"
+    },
+    {
+      "command": "tender.offer.import",
+      "examples": [],
+      "purpose": "Lieferantenofferte importieren: XLSX ab I2, PDF ab I3 (`untrusted`, Seitenbezug, Bestätigung)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "tender_offer_import"
+    },
+    {
+      "command": "tender.propose_prices",
+      "examples": [],
+      "purpose": "Einheitspreise aus Preisspiegel, Offerten und Regelsatz als Vorschlag mit Herkunft je Position; Übernahme nur durch den Menschen (F12, Z14)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "tender_propose_prices"
+    },
+    {
+      "command": "tender.set_prices",
+      "examples": [],
+      "purpose": "Einheitspreise und Faktoren setzen (nur Mensch, Preis 0 unzulässig)",
+      "level": "uebernehmen",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "tender_set_prices"
+    },
+    {
+      "command": "tender.update_quantities",
+      "examples": [],
+      "purpose": "Mengen im LV aus aktuellem Ausmass nachführen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [
+        "submission"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "tender_update_quantities"
+    },
+    {
+      "command": "terminal.place_in_space",
+      "examples": [],
+      "purpose": "Durchlässe im Raum nach Luftmenge und Raster verteilen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_planen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "terminal_place_in_space"
+    },
+    {
+      "command": "terminal.select_product",
+      "examples": [],
+      "purpose": "Produkt nach Volumenstrom, Wurfweite, Schall auswählen (Liste)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_planen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "terminal_select_product"
+    },
+    {
+      "command": "type.assign",
+      "examples": [],
+      "purpose": "Typ von Elementen wechseln",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "type_assign"
+    },
+    {
+      "command": "type.create",
+      "examples": [],
+      "purpose": "Neuen Typ anlegen (Parameter, Schichtaufbau, Starlark-Generator)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "type_create"
+    },
+    {
+      "command": "type.get",
+      "examples": [],
+      "purpose": "Typdefinition mit Parametern und Formeln (CEL)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "type_get"
+    },
+    {
+      "command": "type.list",
+      "examples": [],
+      "purpose": "Typen einer Kategorie",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "type_list"
+    },
+    {
+      "command": "type.purge_unused",
+      "examples": [],
+      "purpose": "Nicht verwendete Typen entfernen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "type_purge_unused"
+    },
+    {
+      "command": "type.update",
+      "examples": [],
+      "purpose": "Typparameter ändern (wirkt auf alle Exemplare)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "type_update"
+    },
+    {
+      "command": "variant.compare",
+      "examples": [],
+      "purpose": "Zwei Varianten vergleichen (Diff, Kennzahlen, CalcRuns)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_planen",
+        "submission",
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "variant_compare"
+    },
+    {
+      "command": "variant.create",
+      "examples": [],
+      "purpose": "Variante ab aktuellem Stand anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_planen",
+        "submission",
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "variant_create"
+    },
+    {
+      "command": "variant.delete",
+      "examples": [],
+      "purpose": "Variante löschen (Historie bleibt im Audit)",
+      "level": "uebernehmen",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "variant_delete"
+    },
+    {
+      "command": "variant.list",
+      "examples": [],
+      "purpose": "Varianten mit Basis, Autor, Abstand zur Hauptlinie",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "variant_list"
+    },
+    {
+      "command": "variant.merge",
+      "examples": [],
+      "purpose": "Variante in Hauptlinie zusammenführen",
+      "level": "uebernehmen",
+      "side_effect": "Modell",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "variant_merge"
+    },
+    {
+      "command": "variant.merge_preview",
+      "examples": [],
+      "purpose": "Merge-Ergebnis und Konflikte vorab berechnen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": true,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_planen"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "variant_merge_preview"
+    },
+    {
+      "command": "variant.resolve_conflict",
+      "examples": [],
+      "purpose": "Merge-Konflikt auf Feldebene auflösen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "variant_resolve_conflict"
+    },
+    {
+      "command": "variant.switch",
+      "examples": [],
+      "purpose": "Arbeitskontext der UI auf eine Variante wechseln (nur UI; Agenten geben `variant` als Parameter)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "variant_switch"
+    },
+    {
+      "command": "variant.update",
+      "examples": [],
+      "purpose": "Variante auf den aktuellen Stand der Hauptlinie nachziehen (Drei-Wege-Merge Hauptlinie → Variante)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "admin"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "variant_update"
+    },
+    {
+      "command": "vav.configure",
+      "examples": [],
+      "purpose": "Vmin/Vmax/Vnenn und Regelart setzen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "vav_configure"
+    },
+    {
+      "command": "vdi3805.import",
+      "examples": [],
+      "purpose": "VDI-3805-Produktdaten in die Bibliothek importieren",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "vdi3805_import"
+    },
+    {
+      "command": "view.apply_template",
+      "examples": [],
+      "purpose": "Ansichtsvorlage anwenden",
+      "level": "vorschlagen",
+      "side_effect": "Darstellung",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "view_apply_template"
+    },
+    {
+      "command": "view.create_3d",
+      "examples": [],
+      "purpose": "3D-Ansicht mit Kamera/Schnittbox anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "view_create_3d"
+    },
+    {
+      "command": "view.create_plan",
+      "examples": [],
+      "purpose": "Grundriss oder Deckenspiegel (kind) für Geschoss anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "view_create_plan"
+    },
+    {
+      "command": "view.create_section",
+      "examples": [],
+      "purpose": "Schnitt-Ansicht entlang Linie anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "view_create_section"
+    },
+    {
+      "command": "view.describe",
+      "examples": [],
+      "purpose": "Inhalt einer Ansicht (Kategorien, Filter, Massstab, Ausschnitt)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "view_describe"
+    },
+    {
+      "command": "view.list",
+      "examples": [],
+      "purpose": "Ansichten mit Typ, Massstab, Vorlage",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "view_list"
+    },
+    {
+      "command": "view.render_svg",
+      "examples": [],
+      "purpose": "2D-Ausschnitt als vereinfachtes SVG mit Kurz-IDs",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "core"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "view_render_svg"
+    },
+    {
+      "command": "view.render_text",
+      "examples": [],
+      "purpose": "Grundriss als Polygonliste (Text) mit Kurz-IDs",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "lueftung_rechnen",
+        "lueftung_planen",
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "view_render_text"
+    },
+    {
+      "command": "view.save_template",
+      "examples": [],
+      "purpose": "Ansichtseinstellungen als Vorlage speichern",
+      "level": "vorschlagen",
+      "side_effect": "Darstellung",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "view_save_template"
+    },
+    {
+      "command": "view.screenshot",
+      "examples": [],
+      "purpose": "PNG der Ansicht mit ID-Legende (nur ergänzend)",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "view_screenshot"
+    },
+    {
+      "command": "view.section_text",
+      "examples": [],
+      "purpose": "Schnitt entlang Linie als Polygonliste mit Höhenbändern",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "lueftung_planen",
+        "architektur",
+        "plan",
+        "platzieren"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "view_section_text"
+    },
+    {
+      "command": "view.set_filter",
+      "examples": [],
+      "purpose": "Ansichtsfilter (CEL) setzen",
+      "level": "vorschlagen",
+      "side_effect": "Darstellung",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "view_set_filter"
+    },
+    {
+      "command": "view.set_override",
+      "examples": [],
+      "purpose": "Darstellung je Kategorie/Filter überschreiben",
+      "level": "vorschlagen",
+      "side_effect": "Darstellung",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "view_set_override"
+    },
+    {
+      "command": "view.update",
+      "examples": [],
+      "purpose": "Massstab, Ausschnitt, Detaillierung ändern",
+      "level": "vorschlagen",
+      "side_effect": "Darstellung",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "plan"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "view_update"
+    },
+    {
+      "command": "wall.attach_top",
+      "examples": [],
+      "purpose": "Wandoberkante an Decke/Dach anschliessen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "wall_attach_top"
+    },
+    {
+      "command": "wall.create",
+      "examples": [],
+      "purpose": "Wand zwischen zwei Referenzen/Punkten mit Typ und Höhenbezug",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I1",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "wall_create"
+    },
+    {
+      "command": "wall.create_from_trace",
+      "examples": [],
+      "purpose": "Wände aus Referenzmodell oder Unterlage nachzeichnen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": true,
+      "milestone": "I3",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "wall_create_from_trace"
+    },
+    {
+      "command": "wall.create_polyline",
+      "examples": [],
+      "purpose": "Wandzug aus Punktfolge anlegen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "wall_create_polyline"
+    },
+    {
+      "command": "wall.free_segments",
+      "examples": [],
+      "purpose": "Freie Abschnitte für Öffnungen abfragen",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "wall_free_segments"
+    },
+    {
+      "command": "wall.join",
+      "examples": [],
+      "purpose": "Wände verbinden (Ecke, T-Stoss) oder Verbindung lösen (mode)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "wall_join"
+    },
+    {
+      "command": "wall.split",
+      "examples": [],
+      "purpose": "Wand an Position teilen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "wall_split"
+    },
+    {
+      "command": "wall.update",
+      "examples": [],
+      "purpose": "Wandgeometrie, Typ, Höhe oder Bezug ändern",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "wall_update"
+    },
+    {
+      "command": "zone.assign",
+      "examples": [],
+      "purpose": "Räume einer Zone zuordnen",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "zone_assign"
+    },
+    {
+      "command": "zone.create",
+      "examples": [],
+      "purpose": "Zone anlegen (Brandabschnitt, Wohnung, Lüftungszone)",
+      "level": "vorschlagen",
+      "side_effect": "Vorschlag",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [
+        "architektur"
+      ],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "zone_create"
+    },
+    {
+      "command": "zone.list",
+      "examples": [],
+      "purpose": "Zonen mit Räumen und Kennwerten",
+      "level": "lesen",
+      "side_effect": "keiner",
+      "job": false,
+      "milestone": "I2",
+      "profiles": [],
+      "implemented": false,
+      "version": null,
+      "input_schema": null,
+      "output_schema": null,
+      "mcp_name": "zone_list"
+    }
+  ]
+}

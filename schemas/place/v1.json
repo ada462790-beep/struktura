@@ -1,0 +1,544 @@
+{
+  "$id": "struktura://schema/place/v1",
+  "$defs": {
+    "Ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Referenz nach C 1.3"
+    },
+    "Length": {
+      "type": [
+        "string",
+        "number"
+      ],
+      "description": "Länge, Zahl = mm (A08)"
+    },
+    "PointRef": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Ref"
+        },
+        {
+          "type": "object",
+          "required": [
+            "snap"
+          ],
+          "properties": {
+            "snap": {
+              "type": "string",
+              "pattern": "^snp_"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "intersect"
+          ],
+          "properties": {
+            "intersect": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Ref"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "along",
+            "distance"
+          ],
+          "properties": {
+            "along": {
+              "$ref": "#/$defs/Ref"
+            },
+            "from": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "start",
+                    "end"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/PointRef"
+                }
+              ],
+              "default": "start"
+            },
+            "distance": {
+              "$ref": "#/$defs/Length"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "xyz"
+          ],
+          "properties": {
+            "xyz": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Length"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "crs": {
+              "enum": [
+                "project"
+              ],
+              "default": "project"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "base",
+            "offset"
+          ],
+          "properties": {
+            "base": {
+              "$ref": "#/$defs/PointRef"
+            },
+            "offset": {
+              "type": "object",
+              "properties": {
+                "dx": {
+                  "$ref": "#/$defs/Length"
+                },
+                "dy": {
+                  "$ref": "#/$defs/Length"
+                },
+                "dz": {
+                  "$ref": "#/$defs/Length"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ConnectorRef": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\.port\\[[^\\]]+\\]$|\\.achse\\.at\\[(mm|t)=[0-9.]+\\]$"
+        },
+        {
+          "type": "object",
+          "required": [
+            "along",
+            "distance"
+          ],
+          "properties": {
+            "along": {
+              "$ref": "#/$defs/Ref"
+            },
+            "from": {
+              "enum": [
+                "start",
+                "end"
+              ]
+            },
+            "distance": {
+              "$ref": "#/$defs/Length"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "HeightSpec": {
+      "type": "object",
+      "required": [
+        "edge",
+        "datum",
+        "offset"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "edge": {
+          "enum": [
+            "top",
+            "bottom",
+            "axis"
+          ]
+        },
+        "envelope": {
+          "enum": [
+            "body",
+            "insulation",
+            "mounting"
+          ],
+          "default": "body"
+        },
+        "datum": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ref"
+            },
+            {
+              "type": "object",
+              "required": [
+                "z"
+              ],
+              "properties": {
+                "z": {
+                  "$ref": "#/$defs/Length"
+                },
+                "crs": {
+                  "enum": [
+                    "project"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "offset": {
+          "$ref": "#/$defs/Length",
+          "description": "positiv = nach oben, von datum zur Kante"
+        }
+      }
+    },
+    "LateralSpec": {
+      "type": "object",
+      "required": [
+        "datum",
+        "distance"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "edge": {
+          "enum": [
+            "axis",
+            "side_near",
+            "side_far"
+          ],
+          "default": "side_near"
+        },
+        "datum": {
+          "$ref": "#/$defs/Ref"
+        },
+        "distance": {
+          "$ref": "#/$defs/Length"
+        }
+      }
+    },
+    "RoutePoint": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PointRef"
+        },
+        {
+          "type": "object",
+          "required": [
+            "connector"
+          ],
+          "properties": {
+            "connector": {
+              "$ref": "#/$defs/ConnectorRef"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "point",
+            "height"
+          ],
+          "properties": {
+            "point": {
+              "$ref": "#/$defs/PointRef"
+            },
+            "height": {
+              "$ref": "#/$defs/HeightSpec"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Route": {
+      "type": "object",
+      "required": [
+        "points"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RoutePoint"
+          },
+          "minItems": 2,
+          "maxItems": 200
+        },
+        "height": {
+          "$ref": "#/$defs/HeightSpec"
+        },
+        "lateral": {
+          "$ref": "#/$defs/LateralSpec"
+        }
+      }
+    },
+    "Placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "point"
+          ]
+        },
+        {
+          "required": [
+            "connector"
+          ]
+        },
+        {
+          "required": [
+            "insert_into"
+          ]
+        }
+      ],
+      "properties": {
+        "point": {
+          "$ref": "#/$defs/PointRef"
+        },
+        "connector": {
+          "$ref": "#/$defs/ConnectorRef"
+        },
+        "insert_into": {
+          "type": "object",
+          "required": [
+            "element",
+            "at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "element": {
+              "$ref": "#/$defs/Ref"
+            },
+            "at": {
+              "$ref": "#/$defs/PointRef"
+            },
+            "anchor": {
+              "enum": [
+                "center",
+                "port_a",
+                "port_b",
+                "install_reference"
+              ],
+              "default": "center"
+            }
+          }
+        },
+        "height": {
+          "$ref": "#/$defs/HeightSpec"
+        },
+        "lateral": {
+          "$ref": "#/$defs/LateralSpec"
+        },
+        "host": {
+          "$ref": "#/$defs/Ref"
+        },
+        "rotation": {
+          "$ref": "#/$defs/Angle"
+        },
+        "roll": {
+          "$ref": "#/$defs/Angle"
+        }
+      }
+    },
+    "Angle": {
+      "type": [
+        "string",
+        "number"
+      ],
+      "description": "Winkel, Zahl = °"
+    },
+    "SizeSpec": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "required": [
+            "key"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "custom": {
+              "type": "boolean",
+              "default": false
+            },
+            "reason": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        }
+      ]
+    },
+    "TypeRef": {
+      "type": "string",
+      "pattern": "^lib:"
+    },
+    "FittingPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "auto",
+            "none"
+          ],
+          "default": "auto"
+        },
+        "branch": {
+          "enum": [
+            "auto",
+            "tee",
+            "saddle",
+            "wye"
+          ],
+          "default": "auto"
+        },
+        "elbow": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "default": "type"
+            },
+            "make": {
+              "enum": [
+                "type",
+                "pressed",
+                "segmented"
+              ],
+              "default": "type"
+            }
+          }
+        },
+        "offset": {
+          "enum": [
+            "flattest",
+            "15°",
+            "30°",
+            "45°",
+            "60°",
+            "90°",
+            "offset_piece"
+          ],
+          "default": "flattest"
+        },
+        "connectors": {
+          "enum": [
+            "auto",
+            "none"
+          ],
+          "default": "auto"
+        },
+        "terminal_link": {
+          "enum": [
+            "fittings",
+            "flex"
+          ],
+          "default": "fittings"
+        },
+        "prefer_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TypeRef"
+          }
+        }
+      }
+    },
+    "InsulationSpec": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "const": "rule"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "thickness"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "$ref": "#/$defs/TypeRef"
+            },
+            "thickness": {
+              "$ref": "#/$defs/Length"
+            }
+          }
+        }
+      ]
+    },
+    "SlopeSpec": {
+      "type": "object",
+      "required": [
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "string",
+          "description": "\"1 %\" oder \"10 ‰\""
+        },
+        "anchor": {
+          "anyOf": [
+            {
+              "enum": [
+                "start",
+                "end"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ConnectorRef"
+            }
+          ],
+          "default": "start"
+        },
+        "direction": {
+          "enum": [
+            "flow",
+            "to_end",
+            "to_start",
+            "to_drain_point"
+          ]
+        }
+      }
+    }
+  }
+}
