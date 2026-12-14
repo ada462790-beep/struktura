@@ -15,3 +15,12 @@ stk-foundation = { workspace = true }
 stk-model = { workspace = true }
 stk-store = { workspace = true }
 stk-catalog = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+rusqlite = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+tempfile = "3"

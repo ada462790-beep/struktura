@@ -1,0 +1,468 @@
+//! Model Actor (B-4.10 Schritte 13–15): der einzige Schreiber. Er prüft Vorbedingungen (Schreib-
+//! und Lesemenge), wendet Ops an, bildet die Inverse und schreibt alles in einer Transaktion.
+//! Er rechnet nie: Ops kommen fertig vom Befehl.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+use std::sync::Arc;
+
+use rusqlite::params;
+use serde_json::json;
+use stk_foundation::canon;
+use stk_model::{Component, Entity, EntityId, Hash, Relation, ShortId, Snapshot, State};
+use stk_store::{AuditEntry, ChangesetRow, MAIN_VARIANT, Mode, Store, StoreError, WriteTx};
+
+use crate::changeset::{Author, AuthorKind, Changeset, Kind};
+use crate::ops::{self, Applied, ApplyError, Op};
+
+#[derive(Debug, thiserror::Error)]
+pub enum CoreError {
+    #[error(transparent)]
+    Apply(#[from] ApplyError),
+    #[error(transparent)]
+    Store(#[from] StoreError),
+    #[error("Basis-Stand {base} liegt nach dem Kopf {head}")]
+    BaseAfterHead { base: i64, head: i64 },
+    #[error("{0}")]
+    Permission(String),
+    #[error("nichts rückgängig zu machen")]
+    NothingToUndo,
+    #[error("gespeicherte Daten unlesbar: {0}")]
+    Corrupt(String),
+}
+
+impl CoreError {
+    /// Registercode (register/errors.toml).
+    pub fn code(&self) -> &'static str {
+        match self {
+            CoreError::Apply(e) => e.code(),
+            CoreError::Store(_) | CoreError::Corrupt(_) => "E_INTERNAL",
+            CoreError::BaseAfterHead { .. } => "E_VALIDATION",
+            CoreError::Permission(_) => "E_PERMISSION",
+            CoreError::NothingToUndo => "E_NOT_FOUND",
+        }
+    }
+}
+
+impl From<rusqlite::Error> for CoreError {
+    fn from(e: rusqlite::Error) -> Self {
+        CoreError::Store(StoreError::Sql(e))
+    }
+}
+
+impl From<canon::CanonError> for CoreError {
+    fn from(e: canon::CanonError) -> Self {
+        CoreError::Store(StoreError::Canon(e))
+    }
+}
+
+pub type Result<T> = std::result::Result<T, CoreError>;
+
+fn b(id: &EntityId) -> [u8; 16] {
+    *id.0.as_bytes()
+}
+
+fn id_from(bytes: &[u8]) -> Result<EntityId> {
+    uuid::Uuid::from_slice(bytes)
+        .map(EntityId)
+        .map_err(|e| CoreError::Corrupt(e.to_string()))
+}
+
+/// Der Model Actor über einer geöffneten Projektdatei (Hauptlinie `main`).
+#[derive(Debug)]
+pub struct Actor {
+    store: Store,
+    snap: Snapshot,
+}
+
+impl Actor {
+    pub fn create(path: &Path, project_id: &str, created_with: &str) -> Result<Self> {
+        let store = Store::create(path, project_id, created_with)?;
+        Ok(Actor {
+            store,
+            snap: Snapshot::default(),
+        })
+    }
+
+    /// Öffnet zum Schreiben und lädt den Arbeitsstand.
+    pub fn open(path: &Path) -> Result<Self> {
+        let store = Store::open(path, Mode::Write)?;
+        let snap = load_snapshot(&store)?;
+        Ok(Actor { store, snap })
+    }
+
+    /// Aktueller Stand (billig zu klonen; Lesende arbeiten darauf, B-4.10).
+    pub fn snapshot(&self) -> Snapshot {
+        self.snap.clone()
+    }
+
+    pub fn head(&self) -> i64 {
+        self.snap.rev
+    }
+
+    /// Übernimmt ein Changeset (B-4.10 Schritte 13–15). Liefert den neuen Stand.
+    /// `at` ist der Zeitstempel der Sitzung (Metadatum, keine Systemuhr im Kern).
+    pub fn accept(&mut self, cs: &Changeset, at: &str) -> Result<i64> {
+        if matches!(cs.kind, Kind::Undo | Kind::Redo) {
+            return Err(CoreError::Permission(
+                "Undo und Redo laufen über history.undo/history.redo".into(),
+            ));
+        }
+        self.commit(cs, at, None)
+    }
+
+    /// Macht das letzte (oder das genannte) eigene, noch nicht zurückgenommene Changeset des
+    /// Prinzipals rückgängig (B-4.13). Fremde Changesets: `E_PERMISSION`.
+    pub fn undo(
+        &mut self,
+        author: &Author,
+        target: Option<EntityId>,
+        new_id: EntityId,
+        at: &str,
+    ) -> Result<i64> {
+        let entries: Vec<(i64, Vec<u8>)> = {
+            let mut st = self.store.sql().prepare(
+                "SELECT pos, changeset FROM undo_stack WHERE principal = ?1 AND variant = ?2 AND undone = 0 ORDER BY pos DESC",
+            )?;
+            st.query_map(params![author.id, &MAIN_VARIANT[..]], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })?
+            .collect::<std::result::Result<_, _>>()?
+        };
+        let (pos, cs_bytes) = match target {
+            None => entries.first().cloned().ok_or(CoreError::NothingToUndo)?,
+            Some(t) => entries.iter().find(|(_, c)| c[..] == b(&t)[..]).cloned().ok_or_else(|| {
+                CoreError::Permission(format!(
+                    "Changeset {} ist nicht ein eigenes offenes Changeset von {}; fremde Arbeit nimmt history.revert als Vorschlag zurück",
+                    t.0, author.id
+                ))
+            })?,
+        };
+        let target_id = id_from(&cs_bytes)?;
+        let inverse: Option<Vec<u8>> = self.store.sql().query_row(
+            "SELECT inverse FROM changeset WHERE id = ?1",
+            [&cs_bytes],
+            |r| r.get(0),
+        )?;
+        let inverse: Vec<Op> = serde_json::from_slice(
+            &inverse.ok_or_else(|| CoreError::Corrupt("Inverse fehlt".into()))?,
+        )
+        .map_err(|e| CoreError::Corrupt(e.to_string()))?;
+        let cs = Changeset {
+            changeset_id: new_id,
+            kind: Kind::Undo,
+            base_revision: self.snap.rev,
+            author: author.clone(),
+            reason: None,
+            commands: json!([{"name": "history.undo", "input": {"changeset": target_id}}]),
+            ops: inverse,
+            reads: vec![],
+            undo_of: Some(target_id),
+        };
+        self.commit(&cs, at, Some(pos))
+    }
+
+    fn commit(&mut self, cs: &Changeset, at: &str, undo_pos: Option<i64>) -> Result<i64> {
+        let head = self.snap.rev;
+        if cs.base_revision > head {
+            return Err(CoreError::BaseAfterHead {
+                base: cs.base_revision,
+                head,
+            });
+        }
+        // Schritt 13: Vorbedingungen gegen den Kopf. Ist der Kopf weiter als base_revision, gelten
+        // dieselben Prüfungen (pre, pre_in, reads); eine Neuvalidierung der Ableitungen folgt mit
+        // dem Compute-Pool (Paket 9 ff.).
+        ops::check_reads(&self.snap.state, &cs.reads)?;
+        let applied = ops::apply(&self.snap.state, &cs.ops)?;
+        let rev = head + 1;
+        let row = ChangesetRow {
+            id: b(&cs.changeset_id),
+            short_id: None,
+            variant: MAIN_VARIANT,
+            kind: enum_str(&cs.kind),
+            state: "accepted".into(),
+            base_rev: cs.base_revision,
+            rev: Some(rev),
+            author_kind: enum_str(&cs.author.kind),
+            author: cs.author.id.clone(),
+            session: cs.author.session.clone(),
+            reason: cs.reason.clone(),
+            commands: String::from_utf8(canon::to_canonical_bytes(&cs.commands)?)
+                .unwrap_or_default(),
+            ops: canon::to_canonical_bytes(&cs.ops)?,
+            reads: if cs.reads.is_empty() {
+                None
+            } else {
+                Some(canon::to_canonical_bytes(&cs.reads)?)
+            },
+            inverse: Some(canon::to_canonical_bytes(&applied.inverse)?),
+            undo_of: cs.undo_of.as_ref().map(b),
+            created_at: at.to_string(),
+        };
+        let audit = AuditEntry {
+            at: at.to_string(),
+            principal: cs.author.id.clone(),
+            session: cs.author.session.clone(),
+            command: cs.command_label(),
+            changeset: Some(row.id.to_vec()),
+            detail: Some(format!("{{\"rev\":{rev},\"ops\":{}}}", cs.ops.len())),
+        };
+        let on_stack = !matches!(cs.kind, Kind::Undo | Kind::Redo | Kind::Calc);
+        let principal = cs.author.id.clone();
+        self.store.write(|tx: &WriteTx<'_>| {
+            tx.insert_changeset(&row)?;
+            persist(tx, &applied, rev).map_err(sql_err)?;
+            for (e, k) in &applied.touched {
+                tx.sql()
+                    .execute("INSERT OR IGNORE INTO changeset_touch(changeset, entity, key) VALUES (?1, ?2, ?3)", params![&row.id[..], &b(e)[..], k])
+                    .map_err(StoreError::Sql)?;
+            }
+            if on_stack {
+                push_undo(tx, &principal, &row.id).map_err(sql_err)?;
+            }
+            if let Some(pos) = undo_pos {
+                tx.sql()
+                    .execute(
+                        "UPDATE undo_stack SET undone = 1 WHERE principal = ?1 AND variant = ?2 AND pos = ?3",
+                        params![principal, &MAIN_VARIANT[..], pos],
+                    )
+                    .map_err(StoreError::Sql)?;
+            }
+            tx.append_audit(&audit)?;
+            tx.set_head_rev(&MAIN_VARIANT, rev)
+        })?;
+        // Schritt 15: neuen Stand publizieren (Arc-Tausch).
+        self.snap = Snapshot {
+            rev,
+            state: Arc::new(applied.state),
+        };
+        Ok(rev)
+    }
+}
+
+fn sql_err(e: rusqlite::Error) -> StoreError {
+    StoreError::Sql(e)
+}
+
+fn enum_str<T: serde::Serialize>(v: &T) -> String {
+    serde_json::to_value(v)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_string))
+        .unwrap_or_default()
+}
+
+/// Neues eigenes Changeset: oben auf den Stapel, zurückgenommene Einträge (Redo-Zweig) verwerfen.
+fn push_undo(tx: &WriteTx<'_>, principal: &str, cs: &[u8; 16]) -> rusqlite::Result<()> {
+    let c = tx.sql();
+    c.execute(
+        "DELETE FROM undo_stack WHERE principal = ?1 AND variant = ?2 AND undone = 1",
+        params![principal, &MAIN_VARIANT[..]],
+    )?;
+    let pos: i64 = c.query_row(
+        "SELECT COALESCE(MAX(pos), 0) + 1 FROM undo_stack WHERE principal = ?1 AND variant = ?2",
+        params![principal, &MAIN_VARIANT[..]],
+        |r| r.get(0),
+    )?;
+    c.execute(
+        "INSERT INTO undo_stack(principal, variant, pos, changeset, undone) VALUES (?1, ?2, ?3, ?4, 0)",
+        params![principal, &MAIN_VARIANT[..], pos, &cs[..]],
+    )?;
+    Ok(())
+}
+
+/// Arbeitsstand-Zeilen der berührten Entitäten und Beziehungen nachführen.
+fn persist(tx: &WriteTx<'_>, a: &Applied, rev: i64) -> rusqlite::Result<()> {
+    let c = tx.sql();
+    let ids: BTreeSet<EntityId> = a.touched.iter().map(|(e, _)| *e).collect();
+    for id in ids.iter().filter(|id| !a.state.entities.contains_key(id)) {
+        c.execute("DELETE FROM entity WHERE id = ?1", [&b(id)[..]])?;
+    }
+    for id in &ids {
+        let Some(e) = a.state.entity(id) else {
+            continue;
+        };
+        c.execute(
+            "INSERT INTO entity(id, short_id, category, name, ref_model, hash, in_hash, created_rev, modified_rev)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)
+             ON CONFLICT(id) DO UPDATE SET short_id = ?2, category = ?3, name = ?4, ref_model = ?5,
+               hash = ?6, in_hash = ?7, modified_rev = ?8",
+            params![
+                &b(id)[..],
+                e.short_id.map(|s| s.to_string()),
+                e.category,
+                e.name,
+                e.ref_model.as_ref().map(|r| b(r).to_vec()),
+                &e.hash().0[..],
+                &a.state.incoming_hash(id).0[..],
+                rev
+            ],
+        )?;
+        c.execute("DELETE FROM component WHERE entity = ?1", [&b(id)[..]])?;
+        for (k, comp) in &e.components {
+            let data = String::from_utf8(canon::to_canonical_bytes(&comp.data).unwrap_or_default())
+                .unwrap_or_default();
+            c.execute(
+                "INSERT INTO component(entity, key, version, data, hash) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![&b(id)[..], k, comp.v, data, &comp.hash(k).0[..]],
+            )?;
+        }
+    }
+    for rid in &a.touched_relations {
+        match a.state.relations.get(rid) {
+            None => {
+                c.execute("DELETE FROM relation WHERE id = ?1", [&b(rid)[..]])?;
+            }
+            Some(r) => {
+                let attrs = r.attrs.as_ref().map(|v| {
+                    String::from_utf8(canon::to_canonical_bytes(v).unwrap_or_default())
+                        .unwrap_or_default()
+                });
+                c.execute(
+                    "INSERT OR REPLACE INTO relation(id, rtype, src, src_part, dst, dst_part, attrs, ord, hash)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL, ?8)",
+                    params![&b(rid)[..], r.rtype, &b(&r.from)[..], r.from_part, &b(&r.to)[..], r.to_part, attrs, &r.hash().0[..]],
+                )?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Lädt den Arbeitsstand der Hauptlinie aus den Tabellen.
+pub fn load_snapshot(store: &Store) -> Result<Snapshot> {
+    let c = store.sql();
+    let rev = store.head_rev(&MAIN_VARIANT)?;
+    let mut comps: BTreeMap<EntityId, BTreeMap<String, Component>> = BTreeMap::new();
+    {
+        let mut st = c.prepare("SELECT entity, key, version, data FROM component")?;
+        let mut rows = st.query([])?;
+        while let Some(r) = rows.next()? {
+            let id = id_from(&r.get::<_, Vec<u8>>(0)?)?;
+            let data: String = r.get(3)?;
+            let data =
+                serde_json::from_str(&data).map_err(|e| CoreError::Corrupt(e.to_string()))?;
+            comps
+                .entry(id)
+                .or_default()
+                .insert(r.get(1)?, Component { v: r.get(2)?, data });
+        }
+    }
+    let mut state = State::default();
+    {
+        let mut st = c.prepare("SELECT id, short_id, category, name, ref_model FROM entity")?;
+        let mut rows = st.query([])?;
+        while let Some(r) = rows.next()? {
+            let id = id_from(&r.get::<_, Vec<u8>>(0)?)?;
+            let short_id = r
+                .get::<_, Option<String>>(1)?
+                .map(|s| {
+                    s.parse::<ShortId>()
+                        .map_err(|e| CoreError::Corrupt(e.to_string()))
+                })
+                .transpose()?;
+            let ref_model = r
+                .get::<_, Option<Vec<u8>>>(4)?
+                .map(|v| id_from(&v))
+                .transpose()?;
+            let e = Entity {
+                id,
+                short_id,
+                category: r.get(2)?,
+                name: r.get(3)?,
+                ref_model,
+                components: comps.remove(&id).unwrap_or_default(),
+            };
+            state.entities.insert(id, Arc::new(e));
+        }
+    }
+    {
+        let mut st =
+            c.prepare("SELECT id, rtype, src, src_part, dst, dst_part, attrs FROM relation")?;
+        let mut rows = st.query([])?;
+        while let Some(r) = rows.next()? {
+            let id = id_from(&r.get::<_, Vec<u8>>(0)?)?;
+            let attrs = r
+                .get::<_, Option<String>>(6)?
+                .map(|s| serde_json::from_str(&s).map_err(|e| CoreError::Corrupt(e.to_string())))
+                .transpose()?;
+            let rel = Relation {
+                id,
+                rtype: r.get(1)?,
+                from: id_from(&r.get::<_, Vec<u8>>(2)?)?,
+                from_part: r.get(3)?,
+                to: id_from(&r.get::<_, Vec<u8>>(4)?)?,
+                to_part: r.get(5)?,
+                attrs,
+            };
+            state.relations.insert(id, Arc::new(rel));
+        }
+    }
+    Ok(Snapshot {
+        rev,
+        state: Arc::new(state),
+    })
+}
+
+/// Ergebnis eines Replays (Ebene 1, B-4.15).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReplayReport {
+    pub revisions: i64,
+    /// Zustands-Hash aus dem Op-Log, ab leerem Zustand neu angewandt.
+    pub replayed: Hash,
+    /// Zustands-Hash des gespeicherten Arbeitsstands.
+    pub stored: Hash,
+}
+
+impl ReplayReport {
+    pub fn identical(&self) -> bool {
+        self.replayed == self.stored
+    }
+}
+
+/// Spielt das Op-Log der Hauptlinie ab Stand 0 neu ab und vergleicht mit dem Arbeitsstand.
+/// Öffnet nur lesend; ein laufender Schreiber stört nicht.
+pub fn replay(path: &Path) -> Result<ReplayReport> {
+    let store = Store::open(path, Mode::Read)?;
+    let stored = load_snapshot(&store)?;
+    let mut state = State::default();
+    let mut n = 0;
+    {
+        let mut st = store.sql().prepare(
+            "SELECT rev, ops FROM changeset WHERE variant = ?1 AND state = 'accepted' AND rev IS NOT NULL ORDER BY rev",
+        )?;
+        let mut rows = st.query([&MAIN_VARIANT[..]])?;
+        while let Some(r) = rows.next()? {
+            let rev: i64 = r.get(0)?;
+            if rev != n + 1 {
+                return Err(CoreError::Corrupt(format!(
+                    "Lücke im Op-Log vor Stand {rev}"
+                )));
+            }
+            let ops: Vec<Op> = serde_json::from_slice(&r.get::<_, Vec<u8>>(1)?)
+                .map_err(|e| CoreError::Corrupt(e.to_string()))?;
+            state = ops::apply(&state, &ops)?.state;
+            n = rev;
+        }
+    }
+    if n != stored.rev {
+        return Err(CoreError::Corrupt(format!(
+            "Op-Log endet bei {n}, Kopf ist {}",
+            stored.rev
+        )));
+    }
+    Ok(ReplayReport {
+        revisions: n,
+        replayed: state.state_hash(),
+        stored: stored.state.state_hash(),
+    })
+}
+
+/// Bequemer Autor für Tests und Systemvorgänge.
+pub fn system_author() -> Author {
+    Author {
+        kind: AuthorKind::System,
+        id: "system".into(),
+        session: None,
+    }
+}

@@ -17,3 +17,4 @@ workspace = true
 [dependencies]
 stk-adapters = { workspace = true }
 stk-foundation = { workspace = true }
+stk-core = { workspace = true }
