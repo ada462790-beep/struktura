@@ -1588,6 +1588,20 @@ Dieser Abschnitt ist die **einzige Quelle** für die Parameter der Platzierbefeh
 }
 ```
 
+**Gemeinsame Parameter und Entitätsreferenz** (Auftraggeber 14.12.2026: aus C §1.3/§1.4 übernommen, normativ; `schemas/common/write/v1.json`, `schemas/common/read/v1.json`, `schemas/ref/entity.json` müssen gleich sein):
+
+```json
+{"$id": "struktura://schema/common/write/v1", "type": "object", "properties": {"session_id": {"type": "string", "pattern": "^ses_"}, "proposal_id": {"type": "string", "pattern": "^VS-[0-9]{4,}$"}, "dry_run": {"type": "boolean", "default": false}, "idempotency_key": {"type": "string", "minLength": 1, "maxLength": 64}, "base_revision": {"type": "integer", "minimum": 0}, "reason": {"type": "string", "maxLength": 500}, "apply": {"type": "boolean", "default": false}, "variant": {"type": "string", "minLength": 1}}}
+```
+
+```json
+{"$id": "struktura://schema/common/read/v1", "type": "object", "properties": {"session_id": {"type": "string", "pattern": "^ses_"}, "at_revision": {"type": "integer", "minimum": 0}, "fields": {"type": "array", "items": {"type": "string"}}, "format": {"enum": ["concise", "detailed"], "default": "concise"}, "limit": {"type": "integer", "minimum": 1, "maximum": 500, "default": 50}, "cursor": {"type": "string"}}}
+```
+
+```json
+{"$id": "struktura://schema/ref/entity", "type": "string", "minLength": 1}
+```
+
 #### 6.0.3 Gemeinsame Ausgabe der Platzierbefehle
 
 `result` aller platzierenden Befehle enthält: `elements[]` (Kurz-IDs neuer bzw. geänderter Kanal-/Rohrelemente), `fittings[]` (`{id, kind, rule, type, size, article, angle?, radius?, auto: true|false}`, `rule` als Satz, z. B. «Richtungswechsel 90° → Bogen R = 1,0·d»), `connectors[]` (automatisch gesetzte Verbinder `{id, kind: "nipple" | "coupling" | "flange_pair" | "adapter" | "flex", article}`, `flex` = Flexschlauch nach `terminal_link` mit `length` und `bend_radius_min` bzw. Verbindungen ohne Element `{kind: "weld" | "press" | "push", count}`), `ports_open[]`, `heights[]` (`{element, edge, envelope, z, binding}` in mm ab Projektnull und als Satz), `lengths[]` (`{element, axis, cut, joints_estimated}`: Achslänge zwischen Bezugsebenen, Zuschnittlänge mit Einstecktiefen, geschätzte Stösse nach Lieferlänge, A13), `warnings[]` (C §4.1, darunter `W_CLASH`, `W_CLEARANCE` mit `envelope` und Gegenstück) und `notes[]`. Ist `dry_run: true`, ist die Ausgabe gleich, nur ohne gespeicherten Vorschlag.

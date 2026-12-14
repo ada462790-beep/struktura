@@ -129,6 +129,22 @@ fn place_schema_matches_c_6_0_2() {
     let in_c: Value = serde_json::from_str(&block).expect("JSON in C");
     let file: Value = serde_json::from_str(schema::PLACE_V1).expect("Datei");
     assert_eq!(in_c, file, "schemas/place/v1.json weicht von C §6.0.2 ab");
+    // Gemeinsame Parameter und Entitätsreferenz (Entscheid Auftraggeber 14.12.2026).
+    let blocks = json_blocks(&c_section("#### 6.0.2", "#### 6.0.3"));
+    for (file, text) in [
+        ("common/write/v1", schema::COMMON_WRITE_V1),
+        ("common/read/v1", schema::COMMON_READ_V1),
+        ("ref/entity", schema::REF_ENTITY),
+    ] {
+        let id = format!("struktura://schema/{file}");
+        let in_c: Value = blocks
+            .iter()
+            .filter_map(|b| serde_json::from_str::<Value>(b).ok())
+            .find(|v| v["$id"] == id.as_str())
+            .unwrap_or_else(|| panic!("{id} fehlt in C §6.0.2"));
+        let on_disk: Value = serde_json::from_str(text).expect("Datei");
+        assert_eq!(in_c, on_disk, "schemas/{file}.json weicht von C §6.0.2 ab");
+    }
 }
 
 #[test]
