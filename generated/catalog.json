@@ -3557,6 +3557,19 @@
               "next_cursor": null
             }
           }
+        },
+        {
+          "input": {
+            "filter": {
+              "category": "level"
+            },
+            "where": "e.name != 'EG'",
+            "fields": [
+              "/id",
+              "/name"
+            ]
+          },
+          "output": null
         }
       ],
       "purpose": "Entitäten per JSON-Filter + CEL-Ausdruck suchen (paginiert, Facetten)",
