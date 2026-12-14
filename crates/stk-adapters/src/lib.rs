@@ -5,6 +5,8 @@
 #[cfg(feature = "mcp")]
 pub mod mcp;
 
+pub mod fixture;
+
 /// Systemuhr: nur in Adaptern; der Kern bekommt die Uhr injiziert (Determinismus).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SystemClock;
