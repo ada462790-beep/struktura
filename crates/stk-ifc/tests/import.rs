@@ -169,6 +169,15 @@ fn reference_is_read_only_and_undo_removes_it() {
             json!("E_READ_ONLY_REFERENCE"),
             "{cmd}: {e}"
         );
+        // G4a-Befund (Paket 11): Kurz-ID statt UUID, Hinweis und Folgeaufruf für Agenten.
+        let msg = e["error"]["message"].as_str().expect("message");
+        assert!(msg.contains("-0001"), "{cmd}: Kurz-ID fehlt: {msg}");
+        assert!(e["error"]["hint"].is_string(), "{cmd}: hint fehlt: {e}");
+        assert_eq!(
+            e["error"]["suggested_calls"][0]["command"],
+            json!("model.get"),
+            "{cmd}: {e}"
+        );
     }
     s.call("history.undo", json!({}))
         .unwrap_or_else(|e| panic!("{e}"));

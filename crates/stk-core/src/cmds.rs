@@ -11,7 +11,7 @@ use stk_catalog::{CommandError, Context, ErrorCode, Execute, command};
 use stk_foundation::units;
 use stk_model::{Component, Entity, EntityId, ShortId, State};
 
-use crate::ops::{Op, apply, merge_patch, target_hash};
+use crate::ops::{ApplyError, Op, apply, merge_patch, target_hash};
 
 /// Was ein Befehl zum Planen braucht: Stand, neue IDs und Kurz-IDs.
 pub struct PlanCtx<'a> {
@@ -433,12 +433,7 @@ impl Plan for EntitySet {
                 }
             }
             state = apply(&state, &step)
-                .map_err(|e| {
-                    CommandError::new(
-                        ErrorCode::from_code(e.code()).unwrap_or(ErrorCode::E_INTERNAL),
-                        e.to_string(),
-                    )
-                })?
+                .map_err(|e| apply_error(&state, &e))?
                 .state;
             ops.extend(step);
         }
@@ -537,7 +532,7 @@ impl Plan for EntityDelete {
                 }
             }
             let after = apply(&state, &step)
-                .map_err(|e| CommandError::internal(&e.to_string()))?
+                .map_err(|e| apply_error(&state, &e))?
                 .state;
             let e = after
                 .entity(id)
@@ -548,12 +543,7 @@ impl Plan for EntityDelete {
                 pre_in: after.incoming_hash(id),
             });
             state = apply(&state, &step)
-                .map_err(|e| {
-                    CommandError::new(
-                        ErrorCode::from_code(e.code()).unwrap_or(ErrorCode::E_INTERNAL),
-                        e.to_string(),
-                    )
-                })?
+                .map_err(|e| apply_error(&state, &e))?
                 .state;
             ops.extend(step);
         }
@@ -613,4 +603,37 @@ impl Execute for HistoryUndo {
     fn execute(self, _: &Context) -> Result<Value, CommandError> {
         via_session()
     }
+}
+
+/// Fehler beim Anwenden eines Plan-Schritts als Befehlsfehler. Schreibschutz der Referenzschicht
+/// (A20) bekommt Kurz-ID, Hinweis und Folgeaufruf, damit ein Agent ohne Raten weiterkommt.
+pub(crate) fn apply_error(state: &State, e: &ApplyError) -> CommandError {
+    match e {
+        ApplyError::ReadOnlyReference { id, .. } => read_only_error(state, id),
+        _ => CommandError::new(
+            ErrorCode::from_code(e.code()).unwrap_or(ErrorCode::E_INTERNAL),
+            e.to_string(),
+        ),
+    }
+}
+
+/// `E_READ_ONLY_REFERENCE` für eine Entität der Referenzschicht (A20).
+pub(crate) fn read_only_error(state: &State, id: &EntityId) -> CommandError {
+    let label = state
+        .entity(id)
+        .and_then(|e| e.short_id)
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| id.0.to_string());
+    CommandError::new(
+        ErrorCode::E_READ_ONLY_REFERENCE,
+        format!(
+            "{label} gehört zur Referenzschicht (importiertes Fremdmodell) und ist schreibgeschützt"
+        ),
+    )
+    .field("/refs")
+    .hint(
+        "Die Referenz ändert nur das Quellmodell und ein Reimport. Eigene Angaben in einer \
+         eigenen Entität mit Beziehung refers_to ablegen.",
+    )
+    .suggest("model.get", json!({"refs": [label]}))
 }
