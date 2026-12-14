@@ -20,6 +20,8 @@ todo = "warn"
 unwrap_used = "warn"
 
 [workspace.dependencies]
+# CEL (A09, Paket 14): cel-rust, MIT; Parser über antlr4rust (BSD-3-Clause).
+cel = { version = "=0.16.1", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 blake3 = "1"

@@ -3,6 +3,7 @@
 //! Eingabefelder: Entwurf in `docs/tasks/10`, freigegeben vom Auftraggeber am 14.12.2026.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -303,14 +304,6 @@ fn level_of(st: &State, e: &Entity) -> Option<String> {
 
 impl Execute for ModelQuery {
     fn execute(self, ctx: &Context) -> Result<Value, CommandError> {
-        if self.where_cel.is_some() {
-            return Err(CommandError::new(
-                ErrorCode::E_VALIDATION,
-                "CEL-Ausdrücke (`where`) sind noch nicht verfügbar",
-            )
-            .field("/where")
-            .hint("Vorerst nur mit `filter` eingrenzen; CEL folgt mit Arbeitspaket 14."));
-        }
         let snap = &ctx.snapshot;
         let st = &snap.state;
         let f = self.filter.unwrap_or_default();
@@ -344,10 +337,9 @@ impl Execute for ModelQuery {
             Some("own") => Some(None),
             Some(r) => Some(Some(resolve(st, r, "/filter/ref_model")?)),
         };
-        let hits: Vec<&Entity> = st
+        let hits: Vec<&Arc<Entity>> = st
             .entities
             .values()
-            .map(AsRef::as_ref)
             .filter(|e| f.category.as_ref().is_none_or(|c| &e.category == c))
             .filter(|e| ids.as_ref().is_none_or(|v| v.contains(&e.id)))
             .filter(|e| level.is_none_or(|l| targets(st, &e.id, "contained_in").contains(&l)))
@@ -355,6 +347,30 @@ impl Execute for ModelQuery {
             .filter(|e| type_id.is_none_or(|t| targets(st, &e.id, "type_of").contains(&t)))
             .filter(|e| ref_model.is_none_or(|rm| e.ref_model == rm))
             .collect();
+        // CEL-Nachfilter (B-4.5): erst kompilieren und prüfen, dann je Entität auswerten.
+        let hits = match &self.where_cel {
+            None => hits,
+            Some(src) => {
+                let env = crate::cel::CelEnv::new(st.clone(), crate::cel::resolve_ref);
+                let prog = env.compile(src, crate::cel::QUERY_VARS, "/where")?;
+                let mut out = Vec::with_capacity(hits.len());
+                for e in hits {
+                    match env.eval_entity(&prog, e) {
+                        Ok(true) => out.push(e),
+                        Ok(false) => {}
+                        Err(m) => {
+                            return Err(CommandError::new(
+                                ErrorCode::E_VALIDATION,
+                                format!("`where` bei {}: {m}", short_or_uuid(e)),
+                            )
+                            .field("/where")
+                            .hint("Fehlende Komponenten mit has(e.komponente) abfangen oder mit filter.category eingrenzen."));
+                        }
+                    }
+                }
+                out
+            }
+        };
         // Deterministische Reihenfolge: Kategorie, Kurz-ID bzw. UUID.
         let mut hits = hits;
         hits.sort_by_key(|e| (e.category.clone(), e.short_id.map(|s| s.to_string()), e.id));
