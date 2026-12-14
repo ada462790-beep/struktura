@@ -10,6 +10,10 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Unsignierte Test-Approver-Policies erlauben (B-12.11; nie in Release-Builds).
+test-approver = []
+
 [dependencies]
 stk-foundation = { workspace = true }
 stk-model = { workspace = true }
@@ -19,6 +23,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 rusqlite = { workspace = true }
+schemars = { workspace = true }
 uuid = { workspace = true }
 
 [dev-dependencies]

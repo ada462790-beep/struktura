@@ -17,7 +17,7 @@ fn ctx() -> Context {
 
 #[test]
 fn contract_cases_one_and_two_pass_for_every_command() {
-    let cases = contract::run_all(&ctx());
+    let cases = contract::run_all_read(&ctx());
     assert!(cases.len() >= 8, "zu wenige Fälle: {}", cases.len());
     let failed: Vec<_> = cases.iter().filter(|c| c.outcome.is_err()).collect();
     assert!(failed.is_empty(), "{failed:#?}");
@@ -196,7 +196,7 @@ fn c_6_0_examples_validate_against_place_schema() {
 }
 
 #[test]
-fn catalog_json_is_valid_and_current() {
+fn catalog_json_is_valid() {
     let export = Catalog::export();
     assert_eq!(
         export["count"].as_u64(),
@@ -213,14 +213,6 @@ fn catalog_json_is_valid_and_current() {
                 .unwrap_or_else(|v| panic!("{}: {v:?}", c["command"]));
         }
     }
-    let path = root().join("generated/catalog.json");
-    let text = serde_json::to_string_pretty(&export).expect("json") + "\n";
-    if std::env::var_os("STK_REGEN").is_some() {
-        std::fs::write(&path, &text).expect("schreiben");
-    }
-    let on_disk = std::fs::read_to_string(&path).unwrap_or_default();
-    assert!(
-        on_disk == text,
-        "generated/catalog.json ist veraltet: `cargo xtask regen` ausführen"
-    );
+    // Aktualität von generated/catalog.json prüft apps/cli/tests/catalog_json.rs: nur dort sind
+    // alle Befehle (auch die schreibenden aus stk-core) gelinkt.
 }
