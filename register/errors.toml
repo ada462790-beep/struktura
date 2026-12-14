@@ -1,0 +1,382 @@
+# Fehler- und Warnungscodes (C §4, §4.1). Erstimport 14.12.2026.
+
+[[error]]
+code = "E_VALIDATION"
+meaning = "Eingabe verletzt das Schema (Pflichtfeld, Typ, Bereich); `field` als JSON-Pointer"
+retryable = "nein"
+hint = "gültiges Beispiel aus `catalog.describe`; `suggested_calls: catalog_describe`"
+
+[[error]]
+code = "E_UNIT"
+meaning = "Einheit fehlt, ist unbekannt oder passt nicht zur Grösse (`\"350 Pa\"` für Volumenstrom)"
+retryable = "nein"
+hint = "«Erwartet Volumenstrom, z. B. \"350 m3/h\"»"
+
+[[error]]
+code = "E_ENUM"
+meaning = "Wert nicht in erlaubter Liste"
+retryable = "nein"
+hint = "gültige Werte im `hint`"
+
+[[error]]
+code = "E_NOT_FOUND"
+meaning = "Referenz nicht auflösbar (Kurz-ID, Name, benanntes Teil)"
+retryable = "nein"
+hint = "`did_you_mean` (ähnliche Kurz-IDs/Namen); `model_resolve`"
+
+[[error]]
+code = "E_AMBIGUOUS_REF"
+meaning = "Referenz passt auf mehrere Entitäten"
+retryable = "nein"
+hint = "Kandidatenliste; mit Kurz-ID wiederholen"
+
+[[error]]
+code = "E_TYPE_NOT_FOUND"
+meaning = "Bauteil-/Produkttyp existiert nicht im Projekt"
+retryable = "nein"
+hint = "`type_list` bzw. `library_search` → `library_load`"
+
+[[error]]
+code = "E_STALE_REVISION"
+meaning = "`base_revision` ist überholt und betroffene Entitäten wurden geändert"
+retryable = "ja, nach Neulesen"
+hint = "Zusammenfassung der Änderungen seit Basis; `proposal_rebase` oder `model_get`"
+
+[[error]]
+code = "E_IDEMPOTENCY_REUSED"
+meaning = "gleicher `idempotency_key` mit anderer Eingabe"
+retryable = "nein"
+hint = "neuen Schlüssel verwenden"
+
+[[error]]
+code = "E_PROPOSAL_CLOSED"
+meaning = "Vorschlag ist bereits übernommen, verworfen oder zurückgezogen (`withdrawn`)"
+retryable = "nein"
+hint = "`proposal_show`; neuen Vorschlag öffnen"
+
+[[error]]
+code = "E_PROPOSAL_CONFLICT"
+meaning = "Vorschlag lässt sich nicht (mehr) auf den Stand anwenden"
+retryable = "ja, nach Rebase"
+hint = "`proposal_rebase`; Konflikte je Operation"
+
+[[error]]
+code = "E_MERGE_CONFLICT"
+meaning = "Drei-Wege-Merge einer Variante hat Feldkonflikte"
+retryable = "nein"
+hint = "`variant_merge_preview`, `variant_resolve_conflict`"
+
+[[error]]
+code = "E_CURSOR_STALE"
+meaning = "Cursor gehört zu einem älteren Stand"
+retryable = "ja"
+hint = "Fortsetzung auf neuem Stand per `suggested_calls`"
+
+[[error]]
+code = "E_PERMISSION"
+meaning = "Stufe des Zugangs reicht nicht"
+retryable = "nein"
+hint = "benötigte Stufe; `permission_describe`. Der Agent kann sich nicht selbst hochstufen."
+
+[[error]]
+code = "E_UI_ONLY"
+meaning = "Befehl steht nur dem Menschen in der Struktura-UI offen (1.8)"
+retryable = "nein"
+hint = "Mensch in der UI bitten; Vorschlag statt direkter Änderung"
+
+[[error]]
+code = "E_CONFIRMATION_REQUIRED"
+meaning = "Bestätigung in der Struktura-UI bzw. durch Policy nötig (Z14, K07); Envelope trägt `confirmation_id`"
+retryable = "ja, nach Bestätigung"
+hint = "`confirmation_status` mit `wait_s`; Gründe in `confirmation_reasons`"
+
+[[error]]
+code = "E_CONFIRMATION_REJECTED"
+meaning = "Mensch bzw. Policy hat die Bestätigung abgelehnt (`confirmation.deny`)"
+retryable = "nein"
+hint = "Kommentar des Menschen im `hint`; Vorschlag überarbeiten"
+
+[[error]]
+code = "E_UNTRUSTED_CONTEXT"
+meaning = "Export-/Netzbefehl nach Lesen fremder Inhalte in dieser Sitzung (K09, Z14 (e)); Envelope trägt `confirmation_id`"
+retryable = "ja, nach Bestätigung"
+hint = "`confirmation_status` mit `wait_s`"
+
+[[error]]
+code = "E_CONFIRMATION_EXPIRED"
+meaning = "Bestätigungsanfrage nach Z41 abgelaufen oder Parameter seither geändert"
+retryable = "nein"
+hint = "Aufruf wiederholen; neue Anfrage entsteht"
+
+[[error]]
+code = "E_SESSION_EXPIRED"
+meaning = "`session_id` unbekannt oder nach Z40 abgelaufen"
+retryable = "nein"
+hint = "`session_open`; ein Taint des Zugangs bleibt bestehen (K09)"
+
+[[error]]
+code = "E_MODULE_NOT_LICENSED"
+meaning = "Befehl gehört zu einem nicht lizenzierten Modul (B02)"
+retryable = "nein"
+hint = "Modulname; keine Umgehung"
+
+[[error]]
+code = "E_LOCKED"
+meaning = "Entität oder Datei ist durch anderen Nutzer/Prozess gesperrt (A19)"
+retryable = "ja, später"
+hint = "Sperrinhaber und seit wann; `lock_list`"
+
+[[error]]
+code = "E_CALC_STALE"
+meaning = "angeforderte Ergebnisse stammen aus veraltetem CalcRun (A10)"
+retryable = "ja, nach Neuberechnung"
+hint = "geänderte Eingaben; `calc_run` mit gleichen Parametern"
+
+[[error]]
+code = "E_CALC_INPUT_MISSING"
+meaning = "für die Berechnung fehlen Eingaben (Nutzung, Luftmenge, Querschnitt, ζ-Quelle)"
+retryable = "nein"
+hint = "Liste der Entitäten und Felder; z. B. `space_set_usage`"
+
+[[error]]
+code = "E_CALC_NO_CONVERGENCE"
+meaning = "Iteration (λ, Abgleich) konvergiert nicht"
+retryable = "nein"
+hint = "betroffene Teilstrecken; Netztopologie prüfen (`network_describe`)"
+
+[[error]]
+code = "E_OUT_OF_RANGE"
+meaning = "Kennlinie oder Tabellenwert müsste extrapoliert werden (F02, nie still)"
+retryable = "nein"
+hint = "gültiger Bereich und Quelle; anderes Produkt/Formstück wählen"
+
+[[error]]
+code = "E_NORM_VALUE_MISSING"
+meaning = "Normpaket enthält den benötigten Wert nicht (z. B. Büro-Werte nach R9 nicht erfasst)"
+retryable = "nein"
+hint = "Tabellennummer; `norm_export_template`"
+
+[[error]]
+code = "E_TOPOLOGY"
+meaning = "Netz oder Teilsystem ist nicht zusammenhängend, hat Zyklen oder offene Enden, wo keine erlaubt sind"
+retryable = "nein"
+hint = "Knoten/Teilstrecken im `hint`; `network_describe`"
+
+[[error]]
+code = "E_SPACE_NOT_CLOSED"
+meaning = "Raumbegrenzung ist nicht geschlossen"
+retryable = "nein"
+hint = "Lage der Lücke; `space_create_separator`"
+
+[[error]]
+code = "E_GEOMETRY_FAILED"
+meaning = "synchroner Generator, Boolean oder OCCT-Aufruf eines laufenden Befehls ist fehlgeschlagen (asynchrone Fehler: Befund `checker: \"geometry\"`, A24)"
+retryable = "nein"
+hint = "Ursache (degeneriert, Selbstschnitt) und Entität"
+
+[[error]]
+code = "E_READ_ONLY_REFERENCE"
+meaning = "Schreibversuch auf ein Objekt der Referenzschicht (A20)"
+retryable = "nein"
+hint = "eigene Entität mit Beziehung `refers_to` anlegen, z. B. `space_import_from_reference`"
+
+[[error]]
+code = "E_DEPENDENCY_CYCLE"
+meaning = "Beziehung oder Bindung würde einen Abhängigkeitszyklus erzeugen; Kette im `hint`, Beziehung in `field`"
+retryable = "nein"
+hint = "Bindung an anderer Stelle lösen"
+
+[[error]]
+code = "E_DOES_NOT_FIT"
+meaning = "Element passt nicht in Host oder Raum (Öffnung in Wand, Kanal in Hohlraum)"
+retryable = "nein"
+hint = "freier Bereich; `wall_free_segments` bzw. `space_vertical_profile`"
+
+[[error]]
+code = "E_ROUTE_NO_PATH"
+meaning = "Router findet keinen Weg unter den Randbedingungen"
+retryable = "nein"
+hint = "Engstelle mit Lage und Höhenband; Regeln lockern"
+
+[[error]]
+code = "E_PORT_INCOMPATIBLE"
+meaning = "Anschlüsse passen nicht (Form, Grösse, Medium, Verbindungsart, Richtung)"
+retryable = "nein"
+hint = "Übergangsformstück aus dem Katalog vorschlagen (`connector_check`, `fitting_select`, `fitting_insert`)"
+
+[[error]]
+code = "E_SIZE_NOT_IN_SERIES"
+meaning = "Dimension nicht in der Grössenreihe bzw. nicht im Raster (`size_mode: grid`) des gewählten Katalogtyps (A25) und nicht als Sondermass freigegeben"
+retryable = "nein"
+hint = "nächstgelegene Grössen im `hint`; `library_list_sizes`; Sondermass nur mit `size: {\"key\": …, \"custom\": true, \"reason\": …}` (§6.0)"
+
+[[error]]
+code = "E_NO_FITTING"
+meaning = "Für die Verbindung gibt es kein katalogkonformes Formstück (A23)"
+retryable = "nein"
+hint = "Alternativen (anderer Typ, Zwischenstück, andere Grösse) im `hint`; `fitting_select`"
+
+[[error]]
+code = "E_PRICE_INVALID"
+meaning = "Preis 0 ohne Positionsstatus `inbegriffen`, `nicht_offeriert`, `eventual` oder `regie`, oder fehlender Faktor (F06)"
+retryable = "nein"
+hint = "Positionsstatus setzen; Preise schlägt der Agent mit `tender_propose_prices` vor, übernommen werden sie durch den Menschen"
+
+[[error]]
+code = "E_IMPORT_FAILED"
+meaning = "Datei unlesbar, Schema nicht unterstützt oder Inhalt verletzt Grenzen"
+retryable = "nein"
+hint = "Zeile/Objekt; `ifc_inspect` bzw. `ifc_validate`"
+
+[[error]]
+code = "E_EXPORT_FAILED"
+meaning = "Export nicht möglich (Ziel nicht schreibbar, Profil ungültig)"
+retryable = "nein"
+hint = "Ursache und Pfad"
+
+[[error]]
+code = "E_WORKER_UNAVAILABLE"
+meaning = "Hilfsprozess (IFC-, OCCT-Worker) abgestürzt oder nicht gestartet"
+retryable = "ja"
+hint = "wird neu gestartet; Aufruf wiederholen"
+
+[[error]]
+code = "E_JOB_RUNNING"
+meaning = "`job.result` vor Abschluss"
+retryable = "ja"
+hint = "`job_status` mit `wait_s`"
+
+[[error]]
+code = "E_JOB_FAILED"
+meaning = "Job ist mit Fehler beendet; ursprünglicher Code in `cause`"
+retryable = "nein"
+hint = "wie `cause`"
+
+[[error]]
+code = "E_RESULT_TOO_LARGE"
+meaning = "Ergebnis überschreitet die Grenze auch mit Paginierung (z. B. ohne Filter)"
+retryable = "nein"
+hint = "Filter/`fields` setzen; `model_aggregate`"
+
+[[error]]
+code = "E_RATE_LIMITED"
+meaning = "zu viele Aufrufe; `retry_after_ms` im Envelope"
+retryable = "ja"
+hint = "nach Wartezeit wiederholen"
+
+[[error]]
+code = "E_NETWORK"
+meaning = "Server/Fremdsystem nicht erreichbar (Projektserver, BCF-API, Revit-Brücke)"
+retryable = "ja"
+hint = "später wiederholen; `server_status`"
+
+[[error]]
+code = "E_INTERNAL"
+meaning = "unerwarteter Fehler; `trace_id` im Envelope"
+retryable = "ja, einmal"
+hint = "Fehlerbericht mit `trace_id`"
+
+[[warning]]
+code = "W_PORT_FALLBACK"
+meaning = "Port konnte nicht aus dem Generator bestimmt werden, Ersatzlage verwendet"
+source = "S-GEO"
+
+[[warning]]
+code = "W_PORT_FLOW"
+meaning = "Strömungsrichtung am Port unklar"
+source = "S-GEO, S-LUE"
+
+[[warning]]
+code = "W_GEOM_MITER_CLIPPED"
+meaning = "Gehrung gekappt"
+source = "S-GEO"
+
+[[warning]]
+code = "W_GEOM_FALLBACK_MESH"
+meaning = "Mesh-Rückfall statt exakter Geometrie (Z33)"
+source = "S-GEO"
+
+[[warning]]
+code = "W_ZETA_ESTIMATED"
+meaning = "ζ-Wert geschätzt bzw. ausserhalb der Quelle interpoliert, Quelle im Rechenweg"
+source = "S-LUE"
+
+[[warning]]
+code = "W_VELOCITY_HIGH"
+meaning = "Geschwindigkeit über Richtwert"
+source = "S-LUE"
+
+[[warning]]
+code = "W_IFC_OBJECT_SKIPPED"
+meaning = "IFC-Objekt nicht übernommen (Zählung, Stichprobe)"
+source = "S-IO"
+
+[[warning]]
+code = "W_IFC_GEOMETRY_FALLBACK"
+meaning = "IFC-Geometrie nur vereinfacht übernommen"
+source = "S-IO"
+
+[[warning]]
+code = "W_IFC_UNIT_SUSPECT"
+meaning = "Einheitenfaktor unplausibel; `unit_scale` prüfen"
+source = "S-IO"
+
+[[warning]]
+code = "W_IFC_IGNORED_CLASS"
+meaning = "IFC-Klasse ohne Abbildung ignoriert"
+source = "S-IO"
+
+[[warning]]
+code = "W_IFC_NO_SPACES"
+meaning = "Datei enthält keine Räume"
+source = "S-IO"
+
+[[warning]]
+code = "W_EXPORT_CALC_STALE"
+meaning = "Export ohne Werte aus veralteten CalcRuns"
+source = "S-IO"
+
+[[warning]]
+code = "W_PROPOSAL_FRAGMENTED"
+meaning = "Prinzipal hat mehr als drei offene Ein-Befehl-Vorschläge; `proposal_create` verwenden"
+source = "S-KERN"
+
+[[warning]]
+code = "W_CLASH"
+meaning = "Kollision des neuen/geänderten Elements mit Referenzschicht oder eigenem Element (Gegenstück und Lage; A26)"
+source = "S-GEO"
+
+[[warning]]
+code = "W_CLEARANCE"
+meaning = "Mindestabstand nach `clearance_rules` unterschritten (Ist/Soll, Gegenstück)"
+source = "S-GEO"
+
+[[warning]]
+code = "W_SLOPE_BELOW_MIN"
+meaning = "Rohrgefälle unter dem Mindestgefälle des Regelsatzes (F15)"
+source = "S-HLK"
+
+[[warning]]
+code = "W_SIZE_OFF_SERIES"
+meaning = "Sondermass ausserhalb der Grössenreihe verwendet (A25, Z45)"
+source = "S-LUE"
+
+[[warning]]
+code = "W_STRAIGHT_RUN"
+meaning = "Geradstrecke vor bzw. nach Volumenstromregler, Messstelle oder Durchlass kürzer als `straight_runs` des Regelsatzes (Ist/Soll, B-8.7.4)"
+source = "S-LUE"
+
+[[warning]]
+code = "W_FLEX_LENGTH"
+meaning = "Flexschlauch länger als `max_length` des Typs bzw. der Büroregel (A12, A25)"
+source = "S-LUE"
+
+[[warning]]
+code = "W_DEPRECATED"
+meaning = "Aufgerufener Befehl oder Parameter ist `deprecated`; `replaced_by` nennt den Nachfolger (1.1)"
+source = "S-KI"
+
+[[warning]]
+code = "W_FITTING_ADJUSTED"
+meaning = "Formstückwinkel nachgeführt: freies Folgeende um höchstens `fitting_angle_snap` gedreht bzw. Winkelspiel `angular_play` der Verbindung genutzt (B-7.3.5, B-7.7)"
+source = "S-GEO"
