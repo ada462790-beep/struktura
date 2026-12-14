@@ -5,6 +5,8 @@
 //! Zustand und einem Changeset einen neuen Zustand. Werte sind `Arc`, damit ein neuer Stand die
 //! unveränderten Entitäten teilt.
 
+pub mod mesh;
+
 use std::collections::BTreeMap;
 use std::sync::Arc;
 

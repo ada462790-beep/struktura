@@ -177,56 +177,12 @@ pub fn derived_id(ref_model: &EntityId, global_id: &str) -> EntityId {
     EntityId(uuid::Builder::from_custom_bytes(b).into_uuid())
 }
 
-/// Mesh als Blob: `STKMESH1`, Anzahl Ecken und Dreiecke (u32 LE), Ecken (i64 LE, 0,01 mm),
-/// Indizes (u32 LE).
+/// Mesh als Blob (Format in [`stk_model::mesh`]).
 pub fn mesh_blob(m: &Mesh) -> Blob {
-    let mut d = Vec::with_capacity(16 + m.v.len() * 8 + m.f.len() * 4);
-    d.extend_from_slice(b"STKMESH1");
-    d.extend_from_slice(&((m.v.len() / 3) as u32).to_le_bytes());
-    d.extend_from_slice(&((m.f.len() / 3) as u32).to_le_bytes());
-    for x in &m.v {
-        d.extend_from_slice(&x.to_le_bytes());
-    }
-    for i in &m.f {
-        d.extend_from_slice(&i.to_le_bytes());
-    }
-    Blob::new("application/x-stk-mesh", d)
+    Blob::new(stk_model::mesh::MIME, stk_model::mesh::encode(&m.v, &m.f))
 }
 
-/// Ecken in 0,01 mm und Dreiecke eines Mesh-Blobs.
-pub type MeshData = (Vec<[i64; 3]>, Vec<[u32; 3]>);
-
-/// Liest einen Mesh-Blob zurück (Ecken in 0,01 mm, Dreiecke).
-pub fn mesh_from_blob(d: &[u8]) -> Option<MeshData> {
-    if d.len() < 16 || &d[..8] != b"STKMESH1" {
-        return None;
-    }
-    let nv = u32::from_le_bytes(d[8..12].try_into().ok()?) as usize;
-    let nt = u32::from_le_bytes(d[12..16].try_into().ok()?) as usize;
-    if d.len() != 16 + nv * 24 + nt * 12 {
-        return None;
-    }
-    let mut v = Vec::with_capacity(nv);
-    let mut o = 16;
-    for _ in 0..nv {
-        let mut p = [0i64; 3];
-        for c in &mut p {
-            *c = i64::from_le_bytes(d[o..o + 8].try_into().ok()?);
-            o += 8;
-        }
-        v.push(p);
-    }
-    let mut t = Vec::with_capacity(nt);
-    for _ in 0..nt {
-        let mut p = [0u32; 3];
-        for c in &mut p {
-            *c = u32::from_le_bytes(d[o..o + 4].try_into().ok()?);
-            o += 4;
-        }
-        t.push(p);
-    }
-    Some((v, t))
-}
+pub use stk_model::mesh::{MeshData, decode as mesh_from_blob};
 
 /// Länge in 0,01 mm als String nach A08.
 fn mm(v: i64) -> String {
