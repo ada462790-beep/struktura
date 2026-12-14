@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 20,
+  "implemented": 21,
   "commands": [
     {
       "command": "ahu.check",
@@ -2736,7 +2736,39 @@
     },
     {
       "command": "ifc.inspect",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "path": "ifc/ifc4-wall-with-opening-and-window.ifc"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "header": {
+                "schema": "IFC4",
+                "file_size": 12492
+              },
+              "counts": {
+                "IfcWall": 1,
+                "IfcWindow": 1
+              },
+              "levels": [
+                {
+                  "ifc_name": "Default Building Storey",
+                  "elevation": "0 mm"
+                }
+              ],
+              "unit_scale": 0.001
+            }
+          }
+        },
+        {
+          "input": {
+            "path": "ifc/ifc2x3-building-hvac.ifc"
+          },
+          "output": null
+        }
+      ],
       "purpose": "IFC-Datei lesen ohne Import (Schema, Statistik, Geschosse, Psets)",
       "level": "lesen",
       "side_effect": "keiner",
@@ -2745,10 +2777,37 @@
       "profiles": [
         "interop"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "IfcInspect",
+        "description": "IFC-Datei lesen ohne Import (Schema, Statistik, Geschosse, Psets).",
+        "type": "object",
+        "properties": {
+          "path": {
+            "description": "Pfad in einem freigegebenen Projektordner (relativ zum Projektordner oder absolut).",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "$id": "struktura://command/ifc.inspect/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/ifc.inspect/v1/output"
+      },
       "mcp_name": "ifc_inspect"
     },
     {

@@ -7,6 +7,9 @@ use std::path::PathBuf;
 fn catalog_json_is_current() {
     // Bezug auf stk-core, damit dessen Befehle gelinkt und registriert sind.
     assert_eq!(stk_core::cmds::order_from_name("EG"), Some(0));
+    // Ebenso die Befehle aus stk-ifc (über die Adapter, `ifc.inspect`).
+    let _attach: fn(&mut stk_core::Session<stk_adapters::SystemClock>) =
+        stk_adapters::attach_workers::<stk_adapters::SystemClock>;
     let export = stk_catalog::Catalog::export();
     assert!(
         export["implemented"].as_u64().unwrap_or(0) >= 8,
