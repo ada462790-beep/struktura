@@ -1,0 +1,3558 @@
+# Einzige Befehlsquelle (A28). Erstimport aus C v2.2 am 14.12.2026 per
+# scripts/import_register_from_c.py. Änderungen nur mit Freigabe des Auftraggebers (CODEOWNERS).
+# Felder: name, purpose, level (lesen|vorschlagen|uebernehmen|verwalten), side_effect, job, milestone, profiles.
+
+[[command]]
+name = "session.info"
+purpose = "Sitzungskontext: `session_id`, Projekt, Stand, Stufe, Modus, Profil, Katalogversion, Taint mit Quellen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "session.events"
+purpose = "Ereignisse seit Cursor abholen (Polling; Stand weitergerückt, Vorschlag entschieden, Auswahl)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["core"]
+
+[[command]]
+name = "session.get_selection"
+purpose = "Aktuelle Auswahl des Menschen in der UI als Liste von Kurz-IDs"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen", "lueftung_planen", "architektur", "plan"]
+
+[[command]]
+name = "session.export_script"
+purpose = "Befehlsfolge einer Sitzung (`session_id`), eines Zeitraums oder eines Vorschlags als wiederabspielbares Skript (JSON) exportieren"
+level = "vorschlagen"
+side_effect = "Datei"
+job = false
+milestone = "I3"
+profiles = ["admin"]
+
+[[command]]
+name = "session.open"
+purpose = "Sitzung öffnen; liefert `session_id` (Lebensdauer Z40). Taint und Ausführen-Policy hängen an der Sitzung (K09)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = []
+
+[[command]]
+name = "session.close"
+purpose = "Sitzung beenden; ein bestehender Taint gilt für neue Sitzungen desselben Zugangs bis zum Ablauf nach Z40 weiter"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "session.highlight"
+purpose = "Elemente in der UI hervorheben und Ausschnitt setzen (nur Anzeige, nichts gespeichert)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["core"]
+
+[[command]]
+name = "catalog.search"
+purpose = "Befehle per Volltext/Synonym suchen, liefert Top-k mit Eingabeschema"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "catalog.describe"
+purpose = "Vollständige Beschreibung eines Befehls (Schema, Beispiele, Fehler, verwandte Befehle)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "catalog.list_profile"
+purpose = "Befehle eines Tool-Profils auflisten"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "command.execute"
+purpose = "Beliebigen Katalogbefehl per Name ausführen (Fallback ausserhalb des Profils); wirksam sind Stufe, Seiteneffekt und Bestätigungsregel des Zielbefehls"
+level = "lesen"
+side_effect = "wie Zielbefehl"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "command.batch"
+purpose = "Mehrere Befehle in einem Aufruf ausführen, Ergebnis ist ein gemeinsamer Vorschlag"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "job.status"
+purpose = "Fortschritt eines Jobs (Phase, erledigt/gesamt, ETA)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "job.result"
+purpose = "Ergebnis eines abgeschlossenen Jobs (gleiche Hülle wie synchroner Aufruf)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "job.cancel"
+purpose = "Job abbrechen; Teilergebnisse werden verworfen, ein bereits bestehender Vorschlag bleibt unverändert"
+level = "vorschlagen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["core"]
+
+[[command]]
+name = "project.create"
+purpose = "Neues Projekt (.stk) mit Vorlage, Einheiten und Normpaket anlegen; neue Datei im freigegebenen Projektordner gilt nicht als Export (Z14)"
+level = "vorschlagen"
+side_effect = "Datei"
+job = false
+milestone = "I1"
+profiles = ["architektur", "admin"]
+
+[[command]]
+name = "project.open"
+purpose = "Projektdatei öffnen und Dateisperre setzen; über MCP nur headless (stdio), sonst gehört das Projekt zum Zugang"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["admin"]
+
+[[command]]
+name = "project.get"
+purpose = "Projektdaten (Name, Adresse, Normpakete, Einheiten, Koordinatensystem)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "project.update"
+purpose = "Projektdaten ändern (Name, Adresse, Bauherr, Projektnummer)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "project.set_georeference"
+purpose = "Georeferenz (LV95, Höhe, Projektnord) setzen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "project.import_terrain"
+purpose = "Gelände aus swisstopo-/DTM-Datei als Referenz importieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "project.create_phase"
+purpose = "Bauphase anlegen (Bestand, Abbruch, Neu)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "project.compact"
+purpose = "Op-Log verdichten und Schnappschuss schreiben (Dateigrösse)"
+level = "verwalten"
+side_effect = "Modell"
+job = true
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "project.duplicate"
+purpose = "Projekt als neue Identität kopieren: neue Projekt-ID und UUIDs, Kurz-IDs bleiben, alte ID in der Herkunft (A07)"
+level = "verwalten"
+side_effect = "Datei"
+job = true
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "model.summary"
+purpose = "Deterministische Textzusammenfassung je Projekt, Geschoss oder Anlage"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "model.query"
+purpose = "Entitäten per JSON-Filter + CEL-Ausdruck suchen (paginiert, Facetten)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "model.get"
+purpose = "Eine oder mehrere Entitäten mit gewählten Komponenten lesen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "model.resolve"
+purpose = "Referenz (Kurz-ID, Name, benanntes Teil) prüfen und kanonisch zurückgeben"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "model.aggregate"
+purpose = "Gruppieren und summieren (z. B. Länge je Geschoss und Anlage)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "model.dependencies"
+purpose = "Abhängigkeiten einer Entität (Host, Beziehungen, abgeleitete Geometrie, CalcRuns)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "model.validate"
+purpose = "Datenkonsistenz prüfen (verwaiste Beziehungen, Schemaverletzungen)"
+level = "lesen"
+side_effect = "keiner"
+job = true
+milestone = "I1"
+profiles = ["admin"]
+
+[[command]]
+name = "model.measure"
+purpose = "Abstand, Länge, Fläche oder lichte Höhe zwischen Referenzen messen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["lueftung_planen", "architektur", "platzieren"]
+
+[[command]]
+name = "model.snap_points"
+purpose = "Fangkandidaten um eine Position oder entlang einer Linie: Achsen, Wandflächen/-achsen, UK/OK Decken (`uk`, `uk_min`), Unterzüge, Abhangdecken, Öffnungen der Referenzschicht und eigener Bauteile, Ports und Achsen platzierter Elemente; je Kandidat `snap_id` und kanonische Referenz (A13, A26, §6.0.8), gleich für UI und Agent"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "entity.set"
+purpose = "Felder/Komponentenwerte einer oder mehrerer Entitäten ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "entity.delete"
+purpose = "Entitäten löschen (Abhängige werden im Diff ausgewiesen)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "entity.move"
+purpose = "Entitäten verschieben (Versatz oder Referenz)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["architektur", "platzieren"]
+
+[[command]]
+name = "entity.copy"
+purpose = "Entitäten kopieren (mit neuen Kurz-IDs)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "entity.transform"
+purpose = "Entitäten drehen oder spiegeln (Achse/Punkt)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "entity.set_pinned"
+purpose = "Entitäten fixieren oder Fixierung aufheben (Aufheben: uebernehmen)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "entity.set_phase"
+purpose = "Bauphase einer Entität setzen (Bestand/Abbruch/Neu)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "entity.align"
+purpose = "Elemente an Referenz ausrichten: parallel, bündig (`flush`) oder mit Abstand (`offset_from`), z. B. Kanal-OK 50 mm unter UK Rohdecke, Achse 300 mm vor Wand; Parameter `height`/`lateral` nach §6.0 (A26)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "component.list_types"
+purpose = "Verfügbare Komponenten-Typen mit JSON-Schema"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "component.add"
+purpose = "Komponente an Entität anfügen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "component.remove"
+purpose = "Komponente von Entität entfernen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "relation.list"
+purpose = "Beziehungen einer Entität (Host, enthält, verbunden, versorgt)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "relation.create"
+purpose = "Beziehung anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "relation.delete"
+purpose = "Beziehung entfernen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "proposal.create"
+purpose = "Leeren, benannten Vorschlag öffnen (optional `scope`, `links.bcf_topics`); Folgebefehle mit proposal_id bündeln"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "proposal.list"
+purpose = "Offene und entschiedene Vorschläge (Autor, Status, Umfang)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "proposal.show"
+purpose = "Vorschlag mit Diff-Zusammenfassung, Freigabe-Einheiten (`units[]`, `group_by`), Prüfresultaten und Bestätigungsgründen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "proposal.diff"
+purpose = "Detaillierter Diff (Feldebene, Rotstift-Daten) eines Vorschlags"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "proposal.check"
+purpose = "Vorschlag gegen Basis prüfen (Regeln, Kollision, IDS) ohne zu übernehmen; liefert `anomalies[]` mit Risiko"
+level = "lesen"
+side_effect = "keiner"
+job = true
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "proposal.status"
+purpose = "Status eines Vorschlags inkl. `confirmation_id`; Long-Poll bis 30 s (Abkürzung zu `confirmation.status`)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "proposal.accept"
+purpose = "Vorschlag ganz übernehmen (ein Undo-Schritt)"
+level = "uebernehmen"
+side_effect = "Modell"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "proposal.accept_partial"
+purpose = "Ausgewählte Operationen, Entitäten oder Freigabe-Einheiten übernehmen; der übernommene Teil erhält `split_from`"
+level = "uebernehmen"
+side_effect = "Modell"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "proposal.reject"
+purpose = "Vorschlag verwerfen (mit Begründung); eigene Vorschläge zieht ein Agent mit `proposal.withdraw` zurück"
+level = "uebernehmen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = []
+
+[[command]]
+name = "proposal.rebase"
+purpose = "Vorschlag auf aktuellen Stand neu abspielen; Konflikte einzeln melden"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "proposal.withdraw"
+purpose = "Eigenen offenen Vorschlag zurückziehen (Zustand `withdrawn`); Rückweg des Agenten in I1 neben `history.undo` für eigene übernommene Changesets (A05)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "proposal.undo_last"
+purpose = "Letzte Befehlsgruppe aus einem eigenen offenen Vorschlag entfernen (Rückgängig im Arbeitsvorschlag)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "proposal.acknowledge"
+purpose = "Auffälligkeit eines Vorschlags als gesehen abhaken (Audit); nur Mensch"
+level = "uebernehmen"
+side_effect = "Projektdaten"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "proposal.comment"
+purpose = "Kommentar an einen Vorschlag oder eine Freigabe-Einheit"
+level = "vorschlagen"
+side_effect = "Projektdaten"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "proposal.request_review"
+purpose = "Vorschlag einer Person zur Prüfung vorlegen (über Projektserver, A19)"
+level = "vorschlagen"
+side_effect = "Projektdaten"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "variant.create"
+purpose = "Variante ab aktuellem Stand anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_planen", "submission", "admin"]
+
+[[command]]
+name = "variant.list"
+purpose = "Varianten mit Basis, Autor, Abstand zur Hauptlinie"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "variant.switch"
+purpose = "Arbeitskontext der UI auf eine Variante wechseln (nur UI; Agenten geben `variant` als Parameter)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "variant.compare"
+purpose = "Zwei Varianten vergleichen (Diff, Kennzahlen, CalcRuns)"
+level = "lesen"
+side_effect = "keiner"
+job = true
+milestone = "I2"
+profiles = ["lueftung_planen", "submission", "admin"]
+
+[[command]]
+name = "variant.merge_preview"
+purpose = "Merge-Ergebnis und Konflikte vorab berechnen"
+level = "lesen"
+side_effect = "keiner"
+job = true
+milestone = "I2"
+profiles = ["lueftung_planen"]
+
+[[command]]
+name = "variant.resolve_conflict"
+purpose = "Merge-Konflikt auf Feldebene auflösen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "variant.merge"
+purpose = "Variante in Hauptlinie zusammenführen"
+level = "uebernehmen"
+side_effect = "Modell"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "variant.delete"
+purpose = "Variante löschen (Historie bleibt im Audit)"
+level = "uebernehmen"
+side_effect = "Modell"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "variant.update"
+purpose = "Variante auf den aktuellen Stand der Hauptlinie nachziehen (Drei-Wege-Merge Hauptlinie → Variante)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "history.undo"
+purpose = "Letztes eigenes übernommenes Changeset rückgängig machen (inverses Changeset); Agenten nur eigene mit `changeset`; keine stille Kaskade (A05)"
+level = "uebernehmen"
+side_effect = "Modell"
+job = false
+milestone = "I1"
+profiles = ["admin"]
+
+[[command]]
+name = "history.redo"
+purpose = "Rückgängig gemachtes Changeset wiederherstellen"
+level = "uebernehmen"
+side_effect = "Modell"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "history.log"
+purpose = "Stände mit Autor, Begründung, Umfang (paginiert)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "history.diff"
+purpose = "Diff zwischen zwei Ständen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "history.revert"
+purpose = "Stand rückgängig machen als neuer Vorschlag"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["core"]
+
+[[command]]
+name = "history.set_label"
+purpose = "Stand benennen; benannte Stände sind vor Kompaktierung geschützt"
+level = "vorschlagen"
+side_effect = "Projektdaten"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "level.create"
+purpose = "Geschoss(e) mit Höhe und Bezug (FBOK/RBOK) anlegen, optional Stapel mit Regelhöhe"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["architektur"]
+
+[[command]]
+name = "level.list"
+purpose = "Geschosse mit Höhen und Bezügen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["architektur"]
+
+[[command]]
+name = "level.update"
+purpose = "Geschosshöhe, Name oder Bezug ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "grid.create"
+purpose = "Achse oder Achsraster (kind: axis, rect, radial) anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "grid.list"
+purpose = "Achsen mit Lage und Beschriftung"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "grid.update"
+purpose = "Achsabstände oder Beschriftung ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "grid.detect_from_reference"
+purpose = "Achsen aus IFC-Referenz oder DXF-Unterlage erkennen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "wall.create"
+purpose = "Wand zwischen zwei Referenzen/Punkten mit Typ und Höhenbezug"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["architektur"]
+
+[[command]]
+name = "wall.create_polyline"
+purpose = "Wandzug aus Punktfolge anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "wall.create_from_trace"
+purpose = "Wände aus Referenzmodell oder Unterlage nachzeichnen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "wall.update"
+purpose = "Wandgeometrie, Typ, Höhe oder Bezug ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "wall.join"
+purpose = "Wände verbinden (Ecke, T-Stoss) oder Verbindung lösen (mode)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "wall.split"
+purpose = "Wand an Position teilen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "wall.attach_top"
+purpose = "Wandoberkante an Decke/Dach anschliessen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "wall.free_segments"
+purpose = "Freie Abschnitte für Öffnungen abfragen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "slab.create"
+purpose = "Decke/Boden aus Umriss oder Raumgrenzen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "slab.update"
+purpose = "Deckenumriss, Typ oder Höhe ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "slab.set_slope"
+purpose = "Gefälle setzen (Promille oder Prozent)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "ceiling.create"
+purpose = "Abgehängte Decke mit Höhe in Räumen anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "roof.create"
+purpose = "Dach aus Grundriss (Flach-, Pult-, Satteldach)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["architektur"]
+
+[[command]]
+name = "roof.update"
+purpose = "Dachneigung, Typ oder Traufe ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "opening.place"
+purpose = "Tür/Fenster/Aussparung in Host (Wand, Decke, Dach) platzieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "opening.update"
+purpose = "Grösse, Typ, Brüstung oder Anschlag ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "opening.list_in_host"
+purpose = "Öffnungen eines Hosts mit Position"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "column.create"
+purpose = "Stütze an Referenz oder an allen Schnittpunkten einer Achsauswahl"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "beam.create"
+purpose = "Träger zwischen Referenzen anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "space.create"
+purpose = "Raum aus Begrenzung oder Punkt anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["architektur"]
+
+[[command]]
+name = "space.create_all"
+purpose = "Räume aller geschlossenen Bereiche eines Geschosses anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "space.import_from_reference"
+purpose = "Räume aus IFC-Referenzmodell als eigene Räume übernehmen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "space.import_program"
+purpose = "Raumprogramm/Raumbuch (Excel/CSV) einlesen und zuordnen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "space.update"
+purpose = "Raumname, Nummer, Höhen, Personen ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "space.set_usage"
+purpose = "Nutzung (SIA 2024 / 382/5) und Belegung setzen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen", "hlk"]
+
+[[command]]
+name = "space.suggest_usage"
+purpose = "Nutzung aus Raumname regelbasiert vorschlagen (Liste, kein Schreiben)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "space.compute_areas"
+purpose = "Flächen nach SIA 416 berechnen (HNF, NNF, VF, FF, KF)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "space.graph"
+purpose = "Raumgraph als Text (Nachbarschaft, Türen, Fassaden, Zonen)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen", "lueftung_planen", "architektur"]
+
+[[command]]
+name = "space.vertical_profile"
+purpose = "Höhenprofil je Raum: FBOK, UK Rohdecke, UK Unterzug, UK Abhangdecke, freie Höhe"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["lueftung_planen", "hlk"]
+
+[[command]]
+name = "space.create_separator"
+purpose = "Raumtrennlinie ohne Wand anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "space.renumber"
+purpose = "Fachliche Raumnummern nach Regel neu vergeben; Kennungen (Kurz-IDs) bleiben"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "zone.create"
+purpose = "Zone anlegen (Brandabschnitt, Wohnung, Lüftungszone)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "zone.assign"
+purpose = "Räume einer Zone zuordnen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "zone.list"
+purpose = "Zonen mit Räumen und Kennwerten"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "stair.create"
+purpose = "Treppe (gerade, gewendelt, Podest) zwischen Geschossen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["architektur"]
+
+[[command]]
+name = "stair.update"
+purpose = "Steigungsverhältnis, Breite, Lauf ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "ref_model.list"
+purpose = "Verknüpfte Referenzmodelle mit Quelle, Datum, Stand"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["interop"]
+
+[[command]]
+name = "ref_model.get"
+purpose = "Referenzmodell-Details (Geschosse, Statistik, Pset-Übersicht)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "ref_model.reload"
+purpose = "Neue Fassung einlesen und Änderungen als Bericht liefern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = ["interop"]
+
+[[command]]
+name = "ref_model.diff"
+purpose = "Unterschiede zwischen zwei Fassungen eines Referenzmodells"
+level = "lesen"
+side_effect = "keiner"
+job = true
+milestone = "I2"
+profiles = ["lueftung_planen", "interop"]
+
+[[command]]
+name = "ref_model.align"
+purpose = "Referenzmodell lagerichtig ausrichten (Versatz, Drehung, Georeferenz)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["interop"]
+
+[[command]]
+name = "ref_model.map_levels"
+purpose = "Referenz-Geschosse eigenen Geschossen zuordnen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["interop"]
+
+[[command]]
+name = "ref_model.set_visibility"
+purpose = "Sichtbarkeit/Filter des Referenzmodells in Ansichten"
+level = "vorschlagen"
+side_effect = "Darstellung"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "ref_model.adopt"
+purpose = "Referenzobjekte als eigene, bearbeitbare Entitäten übernehmen (neue GlobalId)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = ["interop"]
+
+[[command]]
+name = "ref_model.remove"
+purpose = "Referenzmodell entfernen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "ref_model.export_results"
+purpose = "Ergebnisse zu Referenzobjekten als Tabelle (XLSX/CSV) und BCF mit Fremd-GlobalId als Schlüssel; nie als IFC (A07, A20)"
+level = "vorschlagen"
+side_effect = "Datei"
+job = true
+milestone = "I2"
+profiles = ["interop"]
+
+[[command]]
+name = "ref_model.assign_property"
+purpose = "Eigene Zuordnung eines Merkmals (z. B. Feuerwiderstand, Brandabschnitt) zu Referenzentitäten nach Filter (Wandtyp, Geschoss, Pset-Wert) als eigene Entitäten mit `refers_to` vorschlagen (A20, F07)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["interop"]
+
+[[command]]
+name = "view.create_plan"
+purpose = "Grundriss oder Deckenspiegel (kind) für Geschoss anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["plan"]
+
+[[command]]
+name = "view.create_section"
+purpose = "Schnitt-Ansicht entlang Linie anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "view.create_3d"
+purpose = "3D-Ansicht mit Kamera/Schnittbox anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "view.list"
+purpose = "Ansichten mit Typ, Massstab, Vorlage"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "view.describe"
+purpose = "Inhalt einer Ansicht (Kategorien, Filter, Massstab, Ausschnitt)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "view.update"
+purpose = "Massstab, Ausschnitt, Detaillierung ändern"
+level = "vorschlagen"
+side_effect = "Darstellung"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "view.apply_template"
+purpose = "Ansichtsvorlage anwenden"
+level = "vorschlagen"
+side_effect = "Darstellung"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "view.set_filter"
+purpose = "Ansichtsfilter (CEL) setzen"
+level = "vorschlagen"
+side_effect = "Darstellung"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "view.set_override"
+purpose = "Darstellung je Kategorie/Filter überschreiben"
+level = "vorschlagen"
+side_effect = "Darstellung"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "view.render_svg"
+purpose = "2D-Ausschnitt als vereinfachtes SVG mit Kurz-IDs"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "view.render_text"
+purpose = "Grundriss als Polygonliste (Text) mit Kurz-IDs"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen", "lueftung_planen", "architektur"]
+
+[[command]]
+name = "view.section_text"
+purpose = "Schnitt entlang Linie als Polygonliste mit Höhenbändern"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["lueftung_planen", "architektur", "plan", "platzieren"]
+
+[[command]]
+name = "view.screenshot"
+purpose = "PNG der Ansicht mit ID-Legende (nur ergänzend)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "view.save_template"
+purpose = "Ansichtseinstellungen als Vorlage speichern"
+level = "vorschlagen"
+side_effect = "Darstellung"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "sheet.create"
+purpose = "Plan mit Rahmen und Plankopf anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "sheet.create_set"
+purpose = "Plansatz für Geschosse/Anlagen erzeugen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I3"
+profiles = ["plan"]
+
+[[command]]
+name = "sheet.place_view"
+purpose = "Ansicht auf Plan platzieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "sheet.update"
+purpose = "Plankopf, Format, Massstab ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "sheet.set_status"
+purpose = "Planstatus setzen: nur «Entwurf» oder «zur Prüfung»; «freigegeben» entsteht nur über `signoff.create` (A21)"
+level = "uebernehmen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["plan"]
+
+[[command]]
+name = "sheet.add_revision"
+purpose = "Planstand-Index setzen; Revisionswolken aus `history.diff` seit dem letzten Index erzeugen; veraltete Rechenwerte als Auffälligkeit melden"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["plan"]
+
+[[command]]
+name = "sheet.list"
+purpose = "Pläne mit Status und Revision"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "sheet.preview"
+purpose = "Plan als SVG-Vorschau"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "sheet.compare"
+purpose = "Zwei Planstände vergleichen; Änderungen als Daten für Revisionswolken"
+level = "lesen"
+side_effect = "keiner"
+job = true
+milestone = "I3"
+profiles = ["plan"]
+
+[[command]]
+name = "sheet.import_title_block"
+purpose = "Plankopf aus DXF/DWG/PDF als Vorlage importieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "annotation.tag"
+purpose = "Element beschriften (Etikett mit Vorlage)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "annotation.tag_all"
+purpose = "Alle Elemente einer Kategorie in Ansicht beschriften"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "annotation.place"
+purpose = "Freitext oder Symbol (Nordpfeil, Schnittmarke, Höhenkote) platzieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "annotation.arrange"
+purpose = "Überlappende Beschriftungen automatisch anordnen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["plan"]
+
+[[command]]
+name = "annotation.check_overlaps"
+purpose = "Überlappungen von Beschriftungen melden"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I3"
+profiles = ["plan"]
+
+[[command]]
+name = "dimension.create"
+purpose = "Masslinie zwischen Referenzen anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "dimension.create_auto"
+purpose = "Automatische Bemassung (Achsen, Öffnungen, Wände)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["plan"]
+
+[[command]]
+name = "schedule.create"
+purpose = "Liste (Raumliste, Klappenliste, Durchlassliste) definieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["plan", "submission"]
+
+[[command]]
+name = "schedule.update"
+purpose = "Spalten, Filter, Sortierung ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "schedule.get_rows"
+purpose = "Listeninhalt lesen (paginiert)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["plan"]
+
+[[command]]
+name = "schedule.edit_cells"
+purpose = "Werte in Liste ändern (schreibt in Entitäten)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "schedule.export"
+purpose = "Liste als XLSX/CSV exportieren"
+level = "vorschlagen"
+side_effect = "Datei"
+job = false
+milestone = "I2"
+profiles = ["plan", "submission"]
+
+[[command]]
+name = "schedule.import"
+purpose = "Tabelle aus XLSX/CSV zurücklesen; Änderungen als Vorschlag"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "type.list"
+purpose = "Typen einer Kategorie"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "type.get"
+purpose = "Typdefinition mit Parametern und Formeln (CEL)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "type.create"
+purpose = "Neuen Typ anlegen (Parameter, Schichtaufbau, Starlark-Generator)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "type.update"
+purpose = "Typparameter ändern (wirkt auf alle Exemplare)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "type.assign"
+purpose = "Typ von Elementen wechseln"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "type.purge_unused"
+purpose = "Nicht verwendete Typen entfernen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "library.search"
+purpose = "Katalogtypen suchen (Kategorie, Hersteller, Produktlinie, Artikelnummer, Kennwerte, Medium, Dimension; A25)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["submission", "platzieren"]
+
+[[command]]
+name = "library.get"
+purpose = "Katalogtyp lesen: Grössenreihe bzw. Raster (`size_mode`), Winkelreihe (`angle_mode`), Port-Schablone (Medium, Form, Dimension, Verbindungsart, Geschlecht, Einstecktiefe, Flanschüberstand), Biegeradien, Montage-/Wartungsfreiräume, Masse, Artikelnummern, Rechenwerte mit Quelle (A25)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "library.load"
+purpose = "Katalogtyp (versioniert) aus der Bürobibliothek ins Projekt laden; ein Katalog-Update ändert Bauteile nie still, sondern als Vorschlag (A25)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "library.import_bmecat"
+purpose = "Herstellerkatalog BMEcat importieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I3"
+profiles = ["interop"]
+
+[[command]]
+name = "library.publish_type"
+purpose = "Projekttyp in Bürobibliothek veröffentlichen"
+level = "verwalten"
+side_effect = "Modell"
+job = false
+milestone = "I3"
+profiles = ["admin"]
+
+[[command]]
+name = "library.import"
+purpose = "Bauteilkatalog im Struktura-Katalogformat (JSON/CSV: Typen, Grössenreihen, Port-Schablonen, Hersteller, Artikelnummern, Quelle) in die Bürobibliothek importieren; Herstellerdaten `untrusted` bis zur Bestätigung (A25)"
+level = "verwalten"
+side_effect = "Modell"
+job = true
+milestone = "I1"
+profiles = ["admin"]
+
+[[command]]
+name = "library.list_sizes"
+purpose = "Grössenreihe eines Katalogtyps lesen (Nennmasse, Aussen-/Innenmasse, Längen, Radien, Artikelnummern), gefiltert nach Bereich oder Anschlussdimension"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "classification.assign"
+purpose = "Klassifikationscode (eBKP-H, BKP) zuweisen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["interop", "submission"]
+
+[[command]]
+name = "classification.suggest"
+purpose = "Code regelbasiert vorschlagen (Liste, kein Schreiben)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["submission"]
+
+[[command]]
+name = "classification.check"
+purpose = "Fehlende/inkonsistente Codes melden"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "system.create"
+purpose = "Anlage anlegen (Lüftung, Heizung, Kälte, Sanitär)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["lueftung_rechnen", "lueftung_planen", "hlk"]
+
+[[command]]
+name = "system.create_subsystem"
+purpose = "Teilsystem (ZUL/ABL/AUL/FOL/UML bzw. Vorlauf/Rücklauf) anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["lueftung_rechnen", "lueftung_planen", "hlk"]
+
+[[command]]
+name = "system.list"
+purpose = "Anlagen und Teilsysteme mit Kennwerten"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "system.get"
+purpose = "Anlage mit Teilsystemen, Gerät, Summen, CalcRun-Status"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "system.update"
+purpose = "Name, Medium, Auslegungswerte ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "system.assign_spaces"
+purpose = "Räume einem Teilsystem zuordnen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen", "hlk"]
+
+[[command]]
+name = "system.assign_elements"
+purpose = "Elemente einem Teilsystem zuordnen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "network.describe"
+purpose = "Netz als Text: Baum Gerät → Teilstrecken → Endpunkte mit Volumenströmen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["lueftung_rechnen", "lueftung_planen", "hlk", "platzieren"]
+
+[[command]]
+name = "network.trace"
+purpose = "Pfad zwischen zwei Knoten bzw. stromauf/stromab"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen", "lueftung_planen"]
+
+[[command]]
+name = "network.open_ends"
+purpose = "Offene Enden und nicht angeschlossene Endpunkte"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["lueftung_rechnen", "platzieren"]
+
+[[command]]
+name = "network.rebuild_topology"
+purpose = "Netzgraph aus Elementen neu aufbauen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["lueftung_planen", "platzieren"]
+
+[[command]]
+name = "network.reconstruct"
+purpose = "Netz aus IFC-Geometrie (Revit/Nova-Export) rekonstruieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = ["lueftung_planen", "interop"]
+
+[[command]]
+name = "network.critical_path"
+purpose = "Ungünstigsten Strang (höchster Druckverlust) bestimmen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "node.create"
+purpose = "Knoten anlegen (Verzweigung, Endpunkt, Geräteanschluss, Verteilkasten `manifold`)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_planen"]
+
+[[command]]
+name = "node.update"
+purpose = "Knotenart, Lage oder zugeordnetes Element ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "node.place_manifold"
+purpose = "Verteilkasten (Schalldämpfer-Verteiler mit n Stutzen, Produkt mit Kennlinie je Stutzen) als Knoten platzieren (F13)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_planen"]
+
+[[command]]
+name = "segment.create"
+purpose = "Teilstrecke zwischen zwei Knoten mit Länge, Querschnitt und ζ-Einbauten"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_planen"]
+
+[[command]]
+name = "segment.update"
+purpose = "Länge, Querschnitt, Rauigkeit, Einbauten ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_planen"]
+
+[[command]]
+name = "segment.split"
+purpose = "Teilstrecke an Position teilen (neuer Knoten)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "segment.set_size"
+purpose = "Querschnitt festlegen (sperrt automatische Dimensionierung)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "segment.list"
+purpose = "Teilstrecken mit Volumenstrom, Geschwindigkeit, Δp (aus gültigem CalcRun)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = []
+
+[[command]]
+name = "duct.route"
+purpose = "Kanalstrang automatisch von Quelle zu Zielen führen (Baum); `mode: \"cast_in\"` führt Einlegerohre in der Rohdecke (`embedded_in`, F13)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = ["lueftung_planen"]
+
+[[command]]
+name = "duct.create"
+purpose = "Kanalstück rund/eckig mit Katalogtyp und Grösse aus der Grössenreihe zwischen zwei Punkten/Anschlüssen anlegen; Höhenbezug `height`, Dämmung `insulation`, Verbinder nach A13; Abstand/Kollision live auf der Montagehülle im `dry_run` (A26, F16; Schema §6.0.4)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["lueftung_planen", "platzieren"]
+
+[[command]]
+name = "duct.create_polyline"
+purpose = "Kanalzug aus `route` (Punkte, Anschlüsse, Höhen- und Seitenbezug) anlegen; Bögen, Reduktionen, Übergänge, Etagen und Verbinder nach Formstück-Automatik (A23), Grösse aus der Grössenreihe, Dämmung als Parameter (Schema §6.0.4)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "duct.update"
+purpose = "Kanalachse, Höhenbezug, Seitenbezug, Verdrehung (`roll`), Dämmung, Lage oder Typ ändern; verbundene Formstücke und Verbinder werden nachgeführt (§6.0)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "duct.resize"
+purpose = "Querschnitt aus der Grössenreihe ändern; Formstücke (Reduktion/Übergang) werden nach Formstück-Automatik angepasst (A23)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["lueftung_planen", "platzieren"]
+
+[[command]]
+name = "duct.offset"
+purpose = "Kanalabschnitt in Höhe/Seite versetzen (mit Etagenbogen)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "duct.place_access_openings"
+purpose = "Revisionsöffnungen nach Hygiene-Regelpaket setzen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "fitting.insert"
+purpose = "Formstück oder Verbinder aus Katalog gezielt einfügen (Bogen, Etagenstück, T-Stück, Sattel, Hosenstück, Kreuzstück, Reduktion, Übergang, Nippel, Muffe, Endkappe, Revisionsöffnung, Verbindungsart-Adapter, Flexschlauch), Platzierung oder Treiberport (A23, Schema §6.0.7)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["lueftung_planen", "platzieren"]
+
+[[command]]
+name = "fitting.auto_insert"
+purpose = "Fehlende Formstücke an Knickpunkten, Abzweigen und Querschnittswechseln nach Formstück-Automatik ergänzen (A23); ohne passendes Katalogteil `E_NO_FITTING`"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "fitting.update"
+purpose = "Formstück-Parameter ändern (Radius/Segmente, Winkel, Länge Übergang, Abzweigart T/Sattel/Hosenstück) innerhalb der Katalogvarianten bzw. der Herstellergrenzen bei `angle_mode`/`size_mode` stetig (A25)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "fitting.select"
+purpose = "Passende Formstück-Typen und -Grössen aus dem Katalog für eine Anschlusssituation (zwei Ports oder Port + Richtung) liefern (Liste, kein Schreiben)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "terminal.place_in_space"
+purpose = "Durchlässe im Raum nach Luftmenge und Raster verteilen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_planen"]
+
+[[command]]
+name = "terminal.select_product"
+purpose = "Produkt nach Volumenstrom, Wurfweite, Schall auswählen (Liste)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["lueftung_planen"]
+
+[[command]]
+name = "part.place"
+purpose = "Bauteil aus dem Katalog (`category`, Typ, Grösse) über `placement` in einen Zug einsetzen (`insert_into`: teilt das Element, verbindet Ports, setzt Verbinder) oder an Anschluss, Fangpunkt bzw. Host setzen; Brandschutzklappe mit `install_reference` in der Wandebene; Auslegungswerte in `design`; Abstand/Kollision und Geradstrecken live (A26, Schema §6.0.5)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "part.update"
+purpose = "Typ, Grösse, Lage, Drehung oder Auslegungswerte eines Bauteils ändern; Ports und angrenzende Elemente werden nachgeführt"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "fire_damper.place_auto"
+purpose = "Klappen an allen Durchdringungen von Brandabschnitten vorschlagen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "fire_damper.list"
+purpose = "Klappenliste: Pflicht/Vorhanden/Fehlt je Durchdringung"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "silencer.select"
+purpose = "Schalldämpfer nach Einfügungsdämpfung und Δp auswählen (Liste)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I3"
+profiles = ["lueftung_planen"]
+
+[[command]]
+name = "vav.configure"
+purpose = "Vmin/Vmax/Vnenn und Regelart setzen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "ahu.place"
+purpose = "Lüftungsgerät platzieren und mit Teilsystemen verbinden"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_planen"]
+
+[[command]]
+name = "ahu.import_design"
+purpose = "Herstellerauslegung (PDF/Excel/Datenblatt) als strukturierte Werte übernehmen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "ahu.check"
+purpose = "Gerät gegen Netz prüfen (Pressung, Volumenstrom, SFP-Grenzwert)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "airflow.compute"
+purpose = "Luftmengen je Raum nach Normpaket berechnen (erzeugt CalcRun)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "airflow.set_override"
+purpose = "Luftmenge eines Raums manuell festlegen (mit Begründung)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "airflow.balance"
+purpose = "Zu-/Abluft je Zone/Wohnung bilanzieren und Überström vorschlagen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "airflow.check"
+purpose = "Luftmengen auf Plausibilität und Normgrenzen prüfen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "airflow.list"
+purpose = "Raumluftmengen mit Quelle (Norm/manuell) und CalcRun"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "calc.run"
+purpose = "Berechnung starten; Art über `kind` (Untertabelle 3.47a mit Meilenstein je Wert); vor dem Meilenstein `E_ENUM` mit Hinweis"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I1"
+profiles = ["lueftung_rechnen", "lueftung_planen", "hlk", "platzieren"]
+
+[[command]]
+name = "calc.get"
+purpose = "Ergebnisse eines CalcRuns (paginiert, je Teilstrecke/Raum)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["lueftung_rechnen", "lueftung_planen", "hlk"]
+
+[[command]]
+name = "calc.explain"
+purpose = "Rechenweg für ein Element/Ergebnis (Formeln, Werte, Quellen, Normstand)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["lueftung_rechnen", "hlk", "platzieren"]
+
+[[command]]
+name = "calc.status"
+purpose = "Gültig/veraltet je CalcRun inkl. geänderter Eingaben"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "calc.list"
+purpose = "CalcRuns eines Projekts/Systems"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "calc.compare"
+purpose = "Zwei CalcRuns vergleichen (Abweichungen)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "calc.apply"
+purpose = "Ergebnisse (Dimensionen, Einstellwerte) als Vorschlag ins Modell schreiben"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen", "hlk"]
+
+[[command]]
+name = "calc.report"
+purpose = "Rechenprotokoll als PDF/XLSX ausgeben"
+level = "vorschlagen"
+side_effect = "Datei"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "check.run"
+purpose = "Prüfung starten; Art über `checker` (Untertabelle 3.48a); Prüflauf `PF-…` mit Hinweisen `HW-…`, übernommen wie ein CalcRun (Z14)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "check.list_findings"
+purpose = "Hinweise/Fehler (HW) eines Prüflaufs, paginiert"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "check.explain"
+purpose = "Hinweis erklären (Regel, Werte, Fundstelle, Korrekturvorschläge)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "check.set_finding_status"
+purpose = "Hinweis als akzeptiert/irrelevant markieren (mit Begründung)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "check.list_rules"
+purpose = "Aktive Regelsätze und Regeln"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "check.create_rule"
+purpose = "Büroregel (CEL) als Entwurf anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["admin"]
+
+[[command]]
+name = "check.export_report"
+purpose = "Prüfbericht als PDF/BCF ausgeben"
+level = "vorschlagen"
+side_effect = "Datei"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen"]
+
+[[command]]
+name = "penetration.generate"
+purpose = "Durchbrüche aus Kollisionen TGA × Tragwerk/Wand vorschlagen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I3"
+profiles = ["lueftung_planen"]
+
+[[command]]
+name = "penetration.list"
+purpose = "Durchbrüche mit Status, Grösse, Bauteil"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I3"
+profiles = ["lueftung_planen"]
+
+[[command]]
+name = "penetration.update"
+purpose = "Grösse, Lage, Status eines Durchbruchs ändern"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "penetration.sync"
+purpose = "Durchbrüche nach Modelländerung prüfen; Anpassungen als Vorschlag, nie still"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I3"
+profiles = ["lueftung_planen"]
+
+[[command]]
+name = "penetration.export_list"
+purpose = "Durchbruchliste als XLSX/PDF"
+level = "vorschlagen"
+side_effect = "Datei"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "schematic.generate"
+purpose = "Strangschema aus Netzgraph erzeugen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "schematic.check"
+purpose = "Schema gegen Modell abgleichen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "takeoff.run"
+purpose = "Ausmass nach Messregeln erzeugen (Positionen mit Element-Bezug)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen", "submission"]
+
+[[command]]
+name = "takeoff.list"
+purpose = "Ausmasspositionen (paginiert, gruppiert)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["submission"]
+
+[[command]]
+name = "takeoff.get_rules"
+purpose = "Aktive Messregeln"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["submission"]
+
+[[command]]
+name = "takeoff.set_rules"
+purpose = "Messregeln ändern (z. B. Formstück = 1 m)"
+level = "verwalten"
+side_effect = "Modell"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "takeoff.diff"
+purpose = "Ausmass zwischen zwei Ständen vergleichen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["submission"]
+
+[[command]]
+name = "takeoff.export"
+purpose = "Ausmass als XLSX exportieren"
+level = "vorschlagen"
+side_effect = "Datei"
+job = false
+milestone = "I2"
+profiles = ["submission"]
+
+[[command]]
+name = "tender.create"
+purpose = "Leistungsverzeichnis aus Ausmass anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["submission"]
+
+[[command]]
+name = "tender.map_npk"
+purpose = "Ausmasspositionen NPK-Positionen zuordnen (Vorschlag)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["submission"]
+
+[[command]]
+name = "tender.update_quantities"
+purpose = "Mengen im LV aus aktuellem Ausmass nachführen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["submission"]
+
+[[command]]
+name = "tender.import_sia451"
+purpose = "LV einlesen: SIA 451 ab I2, zusätzlich XLSX (`format`), PDF ab I3"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["submission"]
+
+[[command]]
+name = "tender.export_sia451"
+purpose = "LV im Format SIA 451 exportieren"
+level = "vorschlagen"
+side_effect = "Datei"
+job = false
+milestone = "I2"
+profiles = ["submission"]
+
+[[command]]
+name = "tender.draft_supplier_request"
+purpose = "Lieferantenanfrage (Positionen, Mengen) als Entwurf erzeugen"
+level = "vorschlagen"
+side_effect = "Datei"
+job = false
+milestone = "I3"
+profiles = ["submission"]
+
+[[command]]
+name = "tender.offer.import"
+purpose = "Lieferantenofferte importieren: XLSX ab I2, PDF ab I3 (`untrusted`, Seitenbezug, Bestätigung)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["submission"]
+
+[[command]]
+name = "tender.offer.compare"
+purpose = "Offerten vergleichen (Preisspiegel)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["submission"]
+
+[[command]]
+name = "tender.set_prices"
+purpose = "Einheitspreise und Faktoren setzen (nur Mensch, Preis 0 unzulässig)"
+level = "uebernehmen"
+side_effect = "Modell"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "tender.calculate"
+purpose = "Kalkulation (Material, Montage, Stundenansatz, Zuschläge) als CalcRun `kind: \"tender_calc\"` speichern (Dezimalarithmetik)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["submission"]
+
+[[command]]
+name = "tender.compute_discount"
+purpose = "Abgebot (Rabatt, Skonto, Pauschalen) berechnen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I3"
+profiles = ["submission"]
+
+[[command]]
+name = "tender.propose_prices"
+purpose = "Einheitspreise aus Preisspiegel, Offerten und Regelsatz als Vorschlag mit Herkunft je Position; Übernahme nur durch den Menschen (F12, Z14)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = ["submission"]
+
+[[command]]
+name = "commissioning.plan"
+purpose = "Messstellen und Messprogramm aus Netz ableiten"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["submission"]
+
+[[command]]
+name = "commissioning.measurement.record"
+purpose = "Messwert erfassen, append-only als eigene Entität; Grössen nach `MeasQuantity` (Volumenstrom, Druck, Schall, P_el, Luftzustand, Funktionsprüfung BSK, Hygiene)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["submission"]
+
+[[command]]
+name = "commissioning.compare"
+purpose = "Soll/Ist-Vergleich mit Toleranzen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I3"
+profiles = ["submission"]
+
+[[command]]
+name = "commissioning.leakage.record"
+purpose = "Dichtheitsprüfung erfassen und Klasse bewerten"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["submission"]
+
+[[command]]
+name = "commissioning.apply_actuals"
+purpose = "Istwerte (Einstellungen) als Vorschlag ins Modell"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["submission"]
+
+[[command]]
+name = "commissioning.export_protocol"
+purpose = "Protokoll nach EN 12599 als PDF"
+level = "vorschlagen"
+side_effect = "Datei"
+job = false
+milestone = "I3"
+profiles = ["submission"]
+
+[[command]]
+name = "pipe.route"
+purpose = "Rohrstrang automatisch führen (Routing-Solver FS2, mit Gefälle und Mindestabständen)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = ["hlk"]
+
+[[command]]
+name = "pipe.create"
+purpose = "Rohrstück mit Katalogtyp, Werkstoff und DN aus der Grössenreihe zwischen zwei Punkten/Anschlüssen anlegen; Höhenbezug, optional Gefälle und Dämmung (A26, F15, F16; Schema §6.0.4)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["hlk", "platzieren"]
+
+[[command]]
+name = "pipe.update"
+purpose = "Nennweite, Werkstoff, Lage, Höhenbezug oder Dämmung ändern; Formstücke und Verbinder werden nachgeführt (§6.0)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["hlk", "platzieren"]
+
+[[command]]
+name = "pipe.create_polyline"
+purpose = "Rohrzug aus `route` anlegen; Bögen (bei `bendable` gebogen statt Formstück), Reduktionen und Verbinder nach Formstück-Automatik, optional Gefälle `slope` und Dämmung (Schema §6.0.4)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["platzieren", "hlk"]
+
+[[command]]
+name = "pipe.set_slope"
+purpose = "Gefälle eines Rohrzugs in ‰ oder % mit festem Bezugspunkt und Richtung setzen; Höhen der Folgeelemente werden abgeleitet, Mindestgefälle nach Regelsatz (`W_SLOPE_BELOW_MIN`, F15)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["platzieren", "hlk"]
+
+[[command]]
+name = "heating.place_radiator"
+purpose = "Heizkörper im Raum platzieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["hlk"]
+
+[[command]]
+name = "heating.place_floor_loop"
+purpose = "Fussbodenheizkreis im Raum erzeugen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["hlk"]
+
+[[command]]
+name = "heating.place_generator"
+purpose = "Wärmeerzeuger platzieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = ["hlk"]
+
+[[command]]
+name = "heating.select_emitter"
+purpose = "Heizkörper/Kreis nach Heizlast auswählen (Liste)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I3"
+profiles = ["hlk"]
+
+[[command]]
+name = "plumbing.place_fixture"
+purpose = "Sanitärapparat platzieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I4"
+profiles = ["hlk"]
+
+[[command]]
+name = "plumbing.route_drainage"
+purpose = "Abwasserleitung mit Gefälle führen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I4"
+profiles = ["hlk"]
+
+[[command]]
+name = "cooling.place_unit"
+purpose = "Kälteerzeuger/Rückkühler platzieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I4"
+profiles = ["hlk"]
+
+[[command]]
+name = "cooling.place_emitter"
+purpose = "Kühldecke/Umluftkühler platzieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I4"
+profiles = ["hlk"]
+
+[[command]]
+name = "cooling.select_emitter"
+purpose = "Kühlelement nach Kühllast auswählen (Liste)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I4"
+profiles = []
+
+[[command]]
+name = "electrical.reserve_space"
+purpose = "Platzreserve/Trasse für Elektro anlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I4"
+profiles = ["hlk"]
+
+[[command]]
+name = "electrical.place_tray"
+purpose = "Kabeltrasse platzieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I4"
+profiles = ["hlk"]
+
+[[command]]
+name = "electrical.place_equipment"
+purpose = "Elektro-Element (Verteilung, Anschlusspunkt) platzieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I4"
+profiles = []
+
+[[command]]
+name = "electrical.list_connections"
+purpose = "Elektroanschlüsse der TGA-Geräte (Leistung, Lage)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I4"
+profiles = []
+
+[[command]]
+name = "ifc.import"
+purpose = "IFC-Datei als schreibgeschützte Referenzschicht (`mode: \"reference\"`, A20) oder als eigene Entitäten importieren; Option `unit_scale`, Bericht `report.entries[]`"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I1"
+profiles = ["lueftung_rechnen", "interop"]
+
+[[command]]
+name = "ifc.export"
+purpose = "Modell als IFC4 ADD2 TC1 (RV) oder IFC4.3 ADD2 mit Exportprofil exportieren; nie fremde GlobalIds als eigene (A07)"
+level = "vorschlagen"
+side_effect = "Datei"
+job = true
+milestone = "I1"
+profiles = ["lueftung_rechnen", "interop"]
+
+[[command]]
+name = "ifc.inspect"
+purpose = "IFC-Datei lesen ohne Import (Schema, Statistik, Geschosse, Psets)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["interop"]
+
+[[command]]
+name = "ifc.validate"
+purpose = "IFC-Datei schema- und regelkonform prüfen"
+level = "lesen"
+side_effect = "keiner"
+job = true
+milestone = "I2"
+profiles = ["interop"]
+
+[[command]]
+name = "ifc.diff"
+purpose = "Zwei IFC-Dateien vergleichen (GlobalId-basiert)"
+level = "lesen"
+side_effect = "keiner"
+job = true
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "ifc.list_profiles"
+purpose = "Exportprofile (Revit, Archicad, Nova, Koordination)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "ids.load"
+purpose = "IDS-Datei ins Projekt laden"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["interop"]
+
+[[command]]
+name = "ids.list"
+purpose = "Geladene IDS mit Spezifikationen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "ids.create"
+purpose = "IDS aus Projektanforderungen erzeugen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "ids.audit"
+purpose = "IDS-Datei selbst auf Fehler prüfen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "bcf.import"
+purpose = "BCF-Datei einlesen (Themen als untrusted)"
+level = "vorschlagen"
+side_effect = "Projektdaten"
+job = false
+milestone = "I2"
+profiles = ["interop"]
+
+[[command]]
+name = "bcf.export"
+purpose = "Themen als BCF-Datei exportieren"
+level = "vorschlagen"
+side_effect = "Datei"
+job = false
+milestone = "I2"
+profiles = ["interop"]
+
+[[command]]
+name = "bcf.topic.list"
+purpose = "BCF-Themen auflisten"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["interop"]
+
+[[command]]
+name = "bcf.topic.get"
+purpose = "BCF-Thema mit Kommentaren und Viewpoints"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "bcf.topic.create"
+purpose = "BCF-Thema anlegen (z. B. aus Prüfhinweis)"
+level = "vorschlagen"
+side_effect = "Projektdaten"
+job = false
+milestone = "I2"
+profiles = ["lueftung_rechnen", "interop"]
+
+[[command]]
+name = "bcf.topic.update"
+purpose = "Status, Zuständigkeit, Frist ändern"
+level = "vorschlagen"
+side_effect = "Projektdaten"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "bcf.comment.add"
+purpose = "Kommentar zu Thema hinzufügen"
+level = "vorschlagen"
+side_effect = "Projektdaten"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "bcf.viewpoint.apply"
+purpose = "Viewpoint in Ansicht anwenden"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "bcf.sync"
+purpose = "Themen mit BCF-API-Server abgleichen"
+level = "vorschlagen"
+side_effect = "Netz"
+job = true
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "bcf.project.get"
+purpose = "BCF-Projekteinstellungen und Status-Abbildung lesen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["interop"]
+
+[[command]]
+name = "dxf.import"
+purpose = "DXF als Unterlage importieren (Layer-Zuordnung)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["interop"]
+
+[[command]]
+name = "dxf.export"
+purpose = "Ansicht/Plan als DXF exportieren"
+level = "vorschlagen"
+side_effect = "Datei"
+job = false
+milestone = "I2"
+profiles = ["plan", "interop"]
+
+[[command]]
+name = "dwg.import"
+purpose = "DWG als Unterlage importieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "dwg.export"
+purpose = "Ansicht/Plan als DWG exportieren"
+level = "vorschlagen"
+side_effect = "Datei"
+job = true
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "pdf.export"
+purpose = "Plan, Plansatz oder Ansicht als PDF ausgeben"
+level = "vorschlagen"
+side_effect = "Datei"
+job = true
+milestone = "I1"
+profiles = ["plan", "interop"]
+
+[[command]]
+name = "pdf.import_underlay"
+purpose = "PDF- oder Rasterbild (PNG/JPG/TIFF) als Unterlage importieren; Raster mit Entzerrung `rectify` (4 Punktpaare)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = ["interop"]
+
+[[command]]
+name = "pdf.vectorize"
+purpose = "PDF-Unterlage in Linien vektorisieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "vdi3805.import"
+purpose = "VDI-3805-Produktdaten in die Bibliothek importieren"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "gbxml.export"
+purpose = "Räume/Hülle als gbXML für Energiesimulation exportieren"
+level = "vorschlagen"
+side_effect = "Datei"
+job = true
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "gbxml.import"
+purpose = "gbXML-Ergebnisse (Lasten je Raum) einlesen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I4"
+profiles = []
+
+[[command]]
+name = "revit_bridge.status"
+purpose = "Verbindung zum Revit-Plugin und letzter Abgleich"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "revit_bridge.pull"
+purpose = "Änderungen aus Revit als Vorschlag holen"
+level = "vorschlagen"
+side_effect = "Netz"
+job = true
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "revit_bridge.push"
+purpose = "Übernommene Stände an Revit senden"
+level = "uebernehmen"
+side_effect = "Netz"
+job = true
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "datasheet.digitize"
+purpose = "Datenblatt (PDF/Bild) in strukturierte Kennwerte zerlegen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = ["interop"]
+
+[[command]]
+name = "datasheet.get"
+purpose = "Extrahierte Werte mit Seitenbezug und Konfidenz"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "datasheet.confirm"
+purpose = "Geprüfte Werte als Bibliothekstyp übernehmen"
+level = "uebernehmen"
+side_effect = "Modell"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "norm.list"
+purpose = "Verfügbare Normpakete mit Version und Lizenzstatus"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "norm.describe"
+purpose = "Inhalt eines Normpakets (Tabellen, Kennwerte, Quellen)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "norm.activate"
+purpose = "Normpaket für Projekt aktivieren (CalcRuns werden veraltet)"
+level = "verwalten"
+side_effect = "Modell"
+job = false
+milestone = "I1"
+profiles = ["admin"]
+
+[[command]]
+name = "norm.export_template"
+purpose = "Erfassungsvorlage mit Tabellennummern ausgeben (R9)"
+level = "vorschlagen"
+side_effect = "Datei"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "norm.import_values"
+purpose = "Büro-Werte aus Erfassungsvorlage einlesen"
+level = "verwalten"
+side_effect = "Modell"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "norm.diff"
+purpose = "Zwei Normpaket-Versionen vergleichen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "assistant.start"
+purpose = "Assistent-Sitzung mit Modus und Skill starten"
+level = "vorschlagen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "assistant.send"
+purpose = "Nachricht an Assistenten (Agent-Loop als Job)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "assistant.status"
+purpose = "Zustand der Assistent-Sitzung (Schritte, offene Vorschläge, Kosten)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "assistant.list_skills"
+purpose = "Verfügbare Skills mit Beschreibung"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "assistant.get_skill"
+purpose = "Skill-Inhalt (SKILL.md) lesen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "assistant.set_mode"
+purpose = "Modus Fragen/Vorschlagen/Ausführen setzen (nur Mensch in UI)"
+level = "verwalten"
+side_effect = "Modell"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "assistant.usage"
+purpose = "Verbrauch des Kontingents (Token, CHF) je Zeitraum und Nutzer"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "assistant.set_budget"
+purpose = "Budgetgrenze des Kontingents setzen; nur Mensch"
+level = "verwalten"
+side_effect = "Modell"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "permission.describe"
+purpose = "Eigene Stufe, Modus, Policy und Bestätigungsregeln"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = []
+
+[[command]]
+name = "permission.list_tokens"
+purpose = "KI-Zugänge (Name, Stufe, Projekte, Ablauf)"
+level = "verwalten"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "permission.create_token"
+purpose = "KI-Zugang erzeugen (nur Mensch in UI)"
+level = "verwalten"
+side_effect = "Modell"
+job = false
+milestone = "I1"
+profiles = []
+
+[[command]]
+name = "permission.revoke_token"
+purpose = "KI-Zugang widerrufen"
+level = "verwalten"
+side_effect = "Modell"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "permission.set_policy"
+purpose = "Policy (Ausführen-Grenzen, Schwellen) setzen; signiert"
+level = "verwalten"
+side_effect = "Modell"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "permission.reset_taint"
+purpose = "Taint einer Sitzung bzw. eines Zugangs zurücksetzen; nur Mensch, mit Audit (K09)"
+level = "verwalten"
+side_effect = "Modell"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "audit.query"
+purpose = "Audit-Einträge filtern (Autor, Befehl, Zeitraum)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "audit.verify"
+purpose = "Integrität der Audit-Kette prüfen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["admin"]
+
+[[command]]
+name = "audit.export"
+purpose = "Audit-Log exportieren"
+level = "verwalten"
+side_effect = "Datei"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "settings.get"
+purpose = "Einstellungen lesen (Benutzer, Projekt, Büro)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "settings.set"
+purpose = "Einstellung ändern (Projekt/Büro: verwalten)"
+level = "verwalten"
+side_effect = "Modell"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "settings.ai_status"
+purpose = "KI-Anbindung konfiguriert ja/nein (nie Schlüssel)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "server.status"
+purpose = "Verbindung, Version, angemeldete Nutzer"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I3"
+profiles = ["server"]
+
+[[command]]
+name = "server.connect"
+purpose = "Mit Projektserver verbinden"
+level = "vorschlagen"
+side_effect = "Netz"
+job = false
+milestone = "I3"
+profiles = ["server"]
+
+[[command]]
+name = "server.publish_project"
+purpose = "Lokales Projekt auf Server veröffentlichen"
+level = "verwalten"
+side_effect = "Netz"
+job = true
+milestone = "I3"
+profiles = ["server"]
+
+[[command]]
+name = "lock.acquire"
+purpose = "Elementsperre anfordern (Agenten nur weich)"
+level = "vorschlagen"
+side_effect = "Netz"
+job = false
+milestone = "I3"
+profiles = ["server"]
+
+[[command]]
+name = "lock.release"
+purpose = "Eigene Sperre freigeben"
+level = "vorschlagen"
+side_effect = "Netz"
+job = false
+milestone = "I3"
+profiles = ["server"]
+
+[[command]]
+name = "lock.list"
+purpose = "Sperren im Projekt"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I3"
+profiles = ["server"]
+
+[[command]]
+name = "lock.force_release"
+purpose = "Fremde Sperre aufheben"
+level = "verwalten"
+side_effect = "Netz"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "sync.status"
+purpose = "Abstand lokal/Server, ausstehende Stände"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I3"
+profiles = ["server"]
+
+[[command]]
+name = "sync.pull"
+purpose = "Stände vom Server holen"
+level = "vorschlagen"
+side_effect = "Netz"
+job = true
+milestone = "I3"
+profiles = ["server"]
+
+[[command]]
+name = "sync.push"
+purpose = "Übernommene Stände an Server senden"
+level = "uebernehmen"
+side_effect = "Netz"
+job = true
+milestone = "I3"
+profiles = ["server"]
+
+[[command]]
+name = "sync.join_realtime"
+purpose = "Echtzeit-Sitzung (Loro) für Komponenten beitreten"
+level = "vorschlagen"
+side_effect = "Netz"
+job = false
+milestone = "I4"
+profiles = []
+
+[[command]]
+name = "plugin.list"
+purpose = "Installierte Plugins mit Befehlen und Rechten"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I4"
+profiles = ["admin"]
+
+[[command]]
+name = "plugin.request_install"
+purpose = "Installation bei Mensch beantragen"
+level = "vorschlagen"
+side_effect = "keiner"
+job = false
+milestone = "I4"
+profiles = []
+
+[[command]]
+name = "plugin.install"
+purpose = "Signiertes Plugin installieren (nur Mensch)"
+level = "verwalten"
+side_effect = "Modell"
+job = false
+milestone = "I4"
+profiles = []
+
+[[command]]
+name = "plugin.set_enabled"
+purpose = "Plugin aktivieren/deaktivieren"
+level = "verwalten"
+side_effect = "Modell"
+job = false
+milestone = "I4"
+profiles = []
+
+[[command]]
+name = "script.check"
+purpose = "Starlark-Typskript prüfen (Syntax, Determinismus, Grenzen)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["architektur"]
+
+[[command]]
+name = "script.preview"
+purpose = "Typskript mit Parametern ausführen und Geometrie als SVG zeigen"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "script.describe_api"
+purpose = "Verfügbare Starlark-Funktionen und Generatoren"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = []
+
+[[command]]
+name = "confirmation.list"
+purpose = "Offene Bestätigungsanfragen `BS-…` (Vorschlag, Export, Netz) mit Gründen; Posteingang der UI"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = []
+
+[[command]]
+name = "confirmation.status"
+purpose = "Status einer Bestätigungsanfrage inkl. Export-Handle (`pending`, `granted`, `denied`, `expired`; Export `running`/`done`/`failed` mit Pfad und `job_id`); Long-Poll ≤ 30 s"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["core"]
+
+[[command]]
+name = "confirmation.grant"
+purpose = "Anfrage bestätigen, gebunden an `ops_hash` bzw. Hash der Export-Parameter; nur Mensch in der UI oder signierte Policy als Policy-Approver (K07)"
+level = "uebernehmen"
+side_effect = "wie Ziel"
+job = false
+milestone = "I1"
+profiles = []
+
+[[command]]
+name = "confirmation.deny"
+purpose = "Anfrage ablehnen mit Kommentar; nur Mensch in der UI oder signierte Policy"
+level = "uebernehmen"
+side_effect = "Projektdaten"
+job = false
+milestone = "I1"
+profiles = []
+
+[[command]]
+name = "signoff.create"
+purpose = "Visum setzen auf CalcRun, Ausmass, LV, Plan oder Stand; nur Mensch; veraltet, sobald das Ziel veraltet (A21)"
+level = "uebernehmen"
+side_effect = "Projektdaten"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "signoff.list"
+purpose = "Visa mit Ziel, Person, Datum und Gültigkeit (gültig, veraltet, widerrufen)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I3"
+profiles = ["plan", "admin"]
+
+[[command]]
+name = "signoff.revoke"
+purpose = "Visum mit Begründung widerrufen; nur Mensch"
+level = "uebernehmen"
+side_effect = "Projektdaten"
+job = false
+milestone = "I3"
+profiles = []
+
+[[command]]
+name = "support.export_diagnostics"
+purpose = "Diagnosepaket (Version, Logs, Leistungsdaten, Audit-Auszug ohne Modellinhalte) als Datei ausgeben"
+level = "vorschlagen"
+side_effect = "Datei"
+job = true
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "license.status"
+purpose = "Aktive Module, Nutzer- und Floating-Plätze, Ablauf, letzte Online-Prüfung"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I2"
+profiles = ["admin"]
+
+[[command]]
+name = "fabrication.segment"
+purpose = "Kanalstränge nach Werkstattregeln in Fertigungslängen teilen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I4"
+profiles = ["submission"]
+
+[[command]]
+name = "fabrication.number"
+purpose = "Teilenummern für die Fertigung vergeben"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I4"
+profiles = ["submission"]
+
+[[command]]
+name = "fabrication.export"
+purpose = "Fertigungsdaten (Teileliste, Abwicklungen) exportieren"
+level = "vorschlagen"
+side_effect = "Datei"
+job = true
+milestone = "I4"
+profiles = ["submission"]
+
+[[command]]
+name = "connector.list"
+purpose = "Ports einer oder mehrerer Entitäten mit Medium, Form, Dimension, Verbindungsart, Richtung, Lage und Status (offen/verbunden mit)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "connector.check"
+purpose = "Zwei Ports auf Verträglichkeit prüfen (Medium, Form, Dimension, Verbindungsart, Geschlecht, Richtung, Lage); liefert nötige Formstücke und Verbinder aus dem Katalog oder den Grund der Unverträglichkeit (A13)"
+level = "lesen"
+side_effect = "keiner"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "connector.connect"
+purpose = "Zwei Ports bzw. Port und Abzweigstelle verbinden (`connects`, Schema §6.0.6); höchstens L-/Z-Verbindung (≤ 2 Bögen in einer Ebene) oder Flexschlauch, sonst `E_DOES_NOT_FIT` mit `duct_create_polyline`; Verbinder (Nippel, Muffe, Flanschpaar) nach Verbindungsart (A13); Sattel teilt nie; unverträglich → `E_PORT_INCOMPATIBLE`, ohne Katalogteil → `E_NO_FITTING`"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "connector.disconnect"
+purpose = "Verbindung zweier Ports lösen; automatisch gesetzte Formstücke werden auf Wunsch (`remove_fittings`) mit entfernt"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I1"
+profiles = ["platzieren"]
+
+[[command]]
+name = "insulation.apply"
+purpose = "Dämmung nach Regelsatz `insulation_rules` oder ausdrücklich (Typ, Dicke) auf eine Auswahl, ein Teilsystem oder ein Geschoss setzen, medienneutral für Kanal, Rohr, Formstück und Bauteil; Diff mit Kollisionsfolgen auf der Montagehülle"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = ["hlk"]
+
+[[command]]
+name = "hanger.place_auto"
+purpose = "Aufhängungen (Gewindestange mit Traverse, Rohrschelle, Konsole, Wandhalter) nach Regelsatz `support_rules` (Abstand je Typ, Grösse und Werkstoff, Abstand zu Formstücken und Bauteilen, Befestigungsgrund) entlang ausgewählter Züge als Elemente vorschlagen"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = true
+milestone = "I2"
+profiles = ["hlk"]
+
+[[command]]
+name = "hanger.place"
+purpose = "Einzelne Aufhängung oder Befestigung aus dem Katalog an einer Stelle eines Zugs setzen (Befestigungspunkt an Decke, Unterzug oder Wand der Referenzschicht)"
+level = "vorschlagen"
+side_effect = "Vorschlag"
+job = false
+milestone = "I2"
+profiles = []

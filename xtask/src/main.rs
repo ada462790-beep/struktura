@@ -1,9 +1,13 @@
 //! `cargo xtask <befehl>` – Entwicklerwerkzeuge (D-2, D-6).
 //!
 //! - `check-fast`: fmt, clippy, Tests (Hook vor jedem Commit).
+//! - `regen [--check]`: Register lesen, prüfen, `generated/` erzeugen bzw. gegen C vergleichen (A28).
 //! - `layercheck`: erlaubte Abhängigkeitsrichtung der Crates (D-2) über `cargo metadata`.
 
+mod register;
+
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
 /// Erlaubte interne Abhängigkeiten je Crate (D-2). Alles andere ist ein Fehler.
@@ -64,8 +68,9 @@ fn main() -> ExitCode {
     match args.first().map(String::as_str) {
         Some("check-fast") => check_fast(),
         Some("layercheck") => layercheck(),
+        Some("regen") => regen(args.iter().any(|a| a == "--check")),
         _ => {
-            eprintln!("Verwendung: cargo xtask <check-fast|layercheck>");
+            eprintln!("Verwendung: cargo xtask <check-fast|layercheck|regen [--check]>");
             ExitCode::from(2)
         }
     }
@@ -94,7 +99,8 @@ fn check_fast() -> ExitCode {
             ],
         )
         && run("cargo", &["test", "--workspace", "--quiet"])
-        && layercheck() == ExitCode::SUCCESS;
+        && layercheck() == ExitCode::SUCCESS
+        && regen(true) == ExitCode::SUCCESS;
     if ok {
         ExitCode::SUCCESS
     } else {
@@ -150,5 +156,22 @@ fn layercheck() -> ExitCode {
             eprintln!("layercheck: {e}");
         }
         ExitCode::FAILURE
+    }
+}
+
+fn repo_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .map(PathBuf::from)
+        .unwrap_or_default()
+}
+
+fn regen(check: bool) -> ExitCode {
+    match register::run(&repo_root(), check) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("regen: {e}");
+            ExitCode::FAILURE
+        }
     }
 }

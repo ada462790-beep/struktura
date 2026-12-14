@@ -20,5 +20,7 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Tests
         run: cargo test --workspace --locked
+      - name: Register (A28) – generated/ aktuell und gleich C
+        run: cargo xtask regen --check
       - name: Layercheck (D-2)
         run: cargo xtask layercheck
