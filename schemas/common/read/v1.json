@@ -1,0 +1,36 @@
+{
+  "$id": "struktura://schema/common/read/v1",
+  "type": "object",
+  "properties": {
+    "session_id": {
+      "type": "string",
+      "pattern": "^ses_"
+    },
+    "at_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "format": {
+      "enum": [
+        "concise",
+        "detailed"
+      ],
+      "default": "concise"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500,
+      "default": 50
+    },
+    "cursor": {
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "$id": "struktura://schema/ref/entity",
+  "type": "string",
+  "minLength": 1
+}

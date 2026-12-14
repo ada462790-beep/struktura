@@ -301,6 +301,25 @@ pub fn run(root: &Path, check: bool) -> Result<(), String> {
     } else {
         fs::write(&md_path, &md).map_err(|e| e.to_string())?;
         fs::write(&json_path, &json_s).map_err(|e| e.to_string())?;
+        // catalog.json braucht die implementierten Befehle (Schemas): über die CLI erzeugen.
+        // Die Prüfung auf Aktualität macht der Test `stk-catalog::catalog_json_is_valid_and_current`.
+        let status = std::process::Command::new(env!("CARGO"))
+            .current_dir(root)
+            .args([
+                "run",
+                "--quiet",
+                "--package",
+                "struktura-cli",
+                "--",
+                "catalog",
+                "export",
+                "generated/catalog.json",
+            ])
+            .status()
+            .map_err(|e| e.to_string())?;
+        if !status.success() {
+            mismatches.push("generated/catalog.json konnte nicht erzeugt werden".to_string());
+        }
     }
     for p in problems.iter().chain(mismatches.iter()) {
         eprintln!("regen: {p}");
