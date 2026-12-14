@@ -1,0 +1,22 @@
+[package]
+name = "stk-adapters"
+description = "MCP-, RPC- und Tauri-Adapter (nur Uebersetzung, keine Fachlogik)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+stk-foundation = { workspace = true }
+stk-model = { workspace = true }
+stk-core = { workspace = true }
+stk-catalog = { workspace = true }
+stk-place = { workspace = true }
+stk-ifc = { workspace = true }
+stk-calc = { workspace = true }
+stk-library = { workspace = true }
+stk-geom = { workspace = true }

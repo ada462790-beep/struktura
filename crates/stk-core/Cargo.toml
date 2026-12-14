@@ -1,0 +1,17 @@
+[package]
+name = "stk-core"
+description = "Changeset, History, Model Actor, Sitzung, Policy, Audit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+stk-foundation = { workspace = true }
+stk-model = { workspace = true }
+stk-store = { workspace = true }
+stk-catalog = { workspace = true }

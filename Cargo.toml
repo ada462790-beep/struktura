@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/cli", "xtask"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.97"
+license = "LicenseRef-Proprietary"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "deny"
+todo = "warn"
+unwrap_used = "warn"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+blake3 = "1"
+uuid = { version = "1", features = ["v7", "serde"] }
+thiserror = "2"
+proptest = "1"
+stk-foundation = { path = "crates/stk-foundation" }
+stk-model = { path = "crates/stk-model" }
+stk-store = { path = "crates/stk-store" }
+stk-core = { path = "crates/stk-core" }
+stk-catalog = { path = "crates/stk-catalog" }
+stk-catalog-macros = { path = "crates/stk-catalog-macros" }
+stk-geom = { path = "crates/stk-geom" }
+stk-place = { path = "crates/stk-place" }
+stk-library = { path = "crates/stk-library" }
+stk-ifc = { path = "crates/stk-ifc" }
+stk-calc = { path = "crates/stk-calc" }
+stk-adapters = { path = "crates/stk-adapters" }

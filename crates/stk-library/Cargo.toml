@@ -1,0 +1,16 @@
+[package]
+name = "stk-library"
+description = "Bauteilkatalog (A25), Buerobibliothek, Groessenreihen"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+stk-foundation = { workspace = true }
+stk-model = { workspace = true }
+stk-core = { workspace = true }

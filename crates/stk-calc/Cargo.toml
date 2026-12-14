@@ -1,0 +1,16 @@
+[package]
+name = "stk-calc"
+description = "Rechenkern (Druckverlust, Rechenweg)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+stk-foundation = { workspace = true }
+stk-model = { workspace = true }
+stk-core = { workspace = true }

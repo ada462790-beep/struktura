@@ -1,0 +1,15 @@
+[package]
+name = "stk-catalog"
+description = "Befehlskatalog-Laufzeit, Registry, Envelope, Fehler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+stk-foundation = { workspace = true }
+stk-model = { workspace = true }

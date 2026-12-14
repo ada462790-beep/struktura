@@ -1,0 +1,16 @@
+[package]
+name = "stk-catalog-macros"
+description = "proc-macro #[command]; prueft gegen register/commands.toml beim Build (A28)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+proc-macro = true
+
+[lints]
+workspace = true
+
+[dependencies]
