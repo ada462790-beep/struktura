@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 21,
+  "implemented": 24,
   "commands": [
     {
       "command": "ahu.check",
@@ -3196,7 +3196,31 @@
     },
     {
       "command": "library.get",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "type": "lib:test.rund.bogen"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "type": "lib:test.rund.bogen",
+              "category": "fitting",
+              "fitting_kind": "bend",
+              "angle_mode": {
+                "mode": "series",
+                "angles": [
+                  15,
+                  30,
+                  45,
+                  60,
+                  90
+                ]
+              }
+            }
+          }
+        }
+      ],
       "purpose": "Katalogtyp lesen: Grössenreihe bzw. Raster (`size_mode`), Winkelreihe (`angle_mode`), Port-Schablone (Medium, Form, Dimension, Verbindungsart, Geschlecht, Einstecktiefe, Flanschüberstand), Biegeradien, Montage-/Wartungsfreiräume, Masse, Artikelnummern, Rechenwerte mit Quelle (A25)",
       "level": "lesen",
       "side_effect": "keiner",
@@ -3205,10 +3229,36 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "LibraryGet",
+        "description": "Katalogtyp lesen (A25): Reihe bzw. Raster, Winkel, Port-Schablonen, Einbaudaten, Herkunft.",
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "`TypeRef` `\"lib:<schlüssel>\"` aus `library.search` (C §6.0).",
+            "type": "string",
+            "pattern": "^lib:"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "$id": "struktura://command/library.get/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/library.get/v1/output"
+      },
       "mcp_name": "library_get"
     },
     {
@@ -3247,7 +3297,46 @@
     },
     {
       "command": "library.list_sizes",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "type": "lib:test.rund.rohr",
+            "range": {
+              "from": "160",
+              "to": "250"
+            }
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "type": "lib:test.rund.rohr",
+              "total": 3,
+              "returned": 3,
+              "sizes": [
+                {
+                  "key": "160"
+                },
+                {
+                  "key": "200"
+                },
+                {
+                  "key": "250"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "input": {
+            "type": "lib:test.eckig.kanal",
+            "range": {
+              "from": "400",
+              "to": "450"
+            }
+          },
+          "output": null
+        }
+      ],
       "purpose": "Grössenreihe eines Katalogtyps lesen (Nennmasse, Aussen-/Innenmasse, Längen, Radien, Artikelnummern), gefiltert nach Bereich oder Anschlussdimension",
       "level": "lesen",
       "side_effect": "keiner",
@@ -3256,10 +3345,76 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "LibraryListSizes",
+        "description": "Grössenreihe eines Katalogtyps lesen, gefiltert nach Bereich oder Anschlussdimension.",
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "`TypeRef` `\"lib:<schlüssel>\"`.",
+            "type": "string",
+            "pattern": "^lib:"
+          },
+          "range": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SizeRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "connects_to": {
+            "description": "Nur Grössen, die an diese Dimension passen, z. B. `\"Ø160\"` oder `\"400x200\"`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "$defs": {
+          "SizeRange": {
+            "description": "Bereich der Nennmasse für `library.list_sizes`.",
+            "type": "object",
+            "properties": {
+              "from": {
+                "description": "Untergrenze, z. B. `\"160\"` oder `\"160 mm\"`.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "to": {
+                "description": "Obergrenze.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "$id": "struktura://command/library.list_sizes/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/library.list_sizes/v1/output"
+      },
       "mcp_name": "library_list_sizes"
     },
     {
@@ -3298,7 +3453,38 @@
     },
     {
       "command": "library.search",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "category": "duct",
+            "shape": "round",
+            "dimension": "Ø250"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "total": 1,
+              "returned": 1,
+              "hits": [
+                {
+                  "type": "lib:test.rund.rohr",
+                  "fittings": [
+                    "lib:test.rund.bogen",
+                    "lib:test.rund.nippel"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "input": {
+            "query": "bogen",
+            "manufacturer": "Test"
+          },
+          "output": null
+        }
+      ],
       "purpose": "Katalogtypen suchen (Kategorie, Hersteller, Produktlinie, Artikelnummer, Kennwerte, Medium, Dimension; A25)",
       "level": "lesen",
       "side_effect": "keiner",
@@ -3308,10 +3494,78 @@
         "submission",
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "LibrarySearch",
+        "description": "Katalogtypen suchen (Kategorie, Hersteller, Produktlinie, Artikelnummer, Kennwerte, Medium, Dimension; A25).",
+        "type": "object",
+        "properties": {
+          "query": {
+            "description": "Freitext über Name, Produktlinie und Schlüssel (alle Wörter müssen vorkommen).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "category": {
+            "description": "Kategorie der Exemplare, z. B. `duct`, `fitting`, `connector`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shape": {
+            "description": "`round`, `rect` oder `dn`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "manufacturer": {
+            "description": "Hersteller oder `Norm`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "medium": {
+            "description": "Medium, z. B. `Luft`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dimension": {
+            "description": "Anschlussdimension, z. B. `Ø250` oder `400x200`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "article_number": {
+            "description": "Artikelnummer einer Grösse.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "$id": "struktura://command/library.search/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/library.search/v1/output"
+      },
       "mcp_name": "library_search"
     },
     {

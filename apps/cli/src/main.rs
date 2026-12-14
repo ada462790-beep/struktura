@@ -12,6 +12,8 @@ const USAGE: &str = "Aufruf:
   struktura new <datei.stk>                         neue Projektdatei
   struktura call <datei.stk> <befehl> '<json>' [--as human:<id> | agent:<id>:<stufe>] [--approver-policy <datei>]
                                                     Befehl über die Sitzung ausführen (gleicher Weg wie MCP)
+  struktura library import [--library <datei.stklib>] <katalog.json>…   Kataloge (Format v0) in die Bürobibliothek
+  struktura library lint <katalog.json>…            Katalogformat v0 prüfen (Schema-Lint)
   struktura mcp --project <datei.stk> [--token-file <datei>] [--http 127.0.0.1:<port>] [--approver-policy <datei>]
                                                     MCP-Server (stdio; mit --http Streamable HTTP, Token Pflicht)";
 
@@ -43,6 +45,19 @@ fn main() -> ExitCode {
         ["new", file] => new_project(Path::new(file)),
         ["call", file, cmd, json, rest @ ..] => call(Path::new(file), cmd, json, rest),
         ["mcp", rest @ ..] => mcp(rest),
+        ["library", "import", rest @ ..] => {
+            let (lib, files): (Option<&Path>, Vec<&Path>) = match rest {
+                ["--library", l, files @ ..] => {
+                    (Some(Path::new(*l)), files.iter().map(Path::new).collect())
+                }
+                files => (None, files.iter().map(Path::new).collect()),
+            };
+            report(stk_adapters::library_import(lib, &files))
+        }
+        ["library", "lint", files @ ..] => {
+            let files: Vec<&Path> = files.iter().map(Path::new).collect();
+            report(stk_adapters::library_lint(&files))
+        }
         _ => {
             eprintln!("{USAGE}");
             ExitCode::from(2)
@@ -286,6 +301,19 @@ fn mcp(rest: &[&str]) -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("E_INTERNAL: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn report(r: Result<String, String>) -> ExitCode {
+    match r {
+        Ok(s) => {
+            print!("{s}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprint!("{e}");
             ExitCode::from(1)
         }
     }
