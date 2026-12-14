@@ -39,3 +39,6 @@ eingecheckt werden sie erst nach Freigabe durch den Auftraggeber (`fixtures/gold
 - Golden-Hashes nicht eingecheckt (Freigabe); CI-Schritt `cargo xtask golden` folgt mit ihnen.
 
 **Prüfen**: `cargo xtask golden`, `cargo test -p stk-adapters --test fixture`.
+
+**Entscheid 14.12.2026 (Auftraggeber):** Leitbeispiel über IFC-Referenz (`ifc.import`, Modus
+`reference`, C §6.6). Das baut Paket 13; danach kommt das Leitbeispiel-IFC in `fx-katalog`/`fx-mini`.
