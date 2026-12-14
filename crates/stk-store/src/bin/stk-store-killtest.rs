@@ -41,6 +41,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ops,
                 reads: None,
                 inverse: None,
+                undo_of: None,
                 created_at: "2026-12-14T00:00:00Z".into(),
             })?;
             tx.set_head_rev(&MAIN_VARIANT, rev)?;
