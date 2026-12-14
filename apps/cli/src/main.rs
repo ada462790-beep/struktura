@@ -11,7 +11,9 @@ const USAGE: &str = "Aufruf:
   struktura catalog export <datei>                  catalog.json schreiben
   struktura new <datei.stk>                         neue Projektdatei
   struktura call <datei.stk> <befehl> '<json>' [--as human:<id> | agent:<id>:<stufe>] [--approver-policy <datei>]
-                                                    Befehl über die Sitzung ausführen (gleicher Weg wie MCP)";
+                                                    Befehl über die Sitzung ausführen (gleicher Weg wie MCP)
+  struktura mcp --project <datei.stk> [--token-file <datei>] [--http 127.0.0.1:<port>] [--approver-policy <datei>]
+                                                    MCP-Server (stdio; mit --http Streamable HTTP, Token Pflicht)";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -40,6 +42,7 @@ fn main() -> ExitCode {
         ["catalog", "export", file] => export(Path::new(file)),
         ["new", file] => new_project(Path::new(file)),
         ["call", file, cmd, json, rest @ ..] => call(Path::new(file), cmd, json, rest),
+        ["mcp", rest @ ..] => mcp(rest),
         _ => {
             eprintln!("{USAGE}");
             ExitCode::from(2)
@@ -96,23 +99,7 @@ fn export(path: &Path) -> ExitCode {
     }
 }
 
-/// Systemuhr: nur hier im Adapter; der Kern bekommt sie injiziert.
-#[derive(Debug, Clone, Copy)]
-struct SystemClock;
-
-impl stk_foundation::id::Clock for SystemClock {
-    fn now_ms(&mut self) -> u64 {
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis() as u64)
-            .unwrap_or(0)
-    }
-}
-
-fn seed() -> u64 {
-    use stk_foundation::id::Clock;
-    SystemClock.now_ms() ^ u64::from(std::process::id()).rotate_left(32)
-}
+use stk_adapters::{SystemClock, seed};
 
 fn new_project(path: &Path) -> ExitCode {
     match stk_core::Actor::create(
@@ -194,4 +181,110 @@ fn call(path: &Path, cmd: &str, json: &str, rest: &[&str]) -> ExitCode {
     };
     println!("{}", serde_json::to_string_pretty(&env).unwrap_or_default());
     code
+}
+
+fn load_policy(f: &str) -> Result<stk_core::approver::ApproverPolicy, ExitCode> {
+    let text = std::fs::read_to_string(f).map_err(|e| {
+        eprintln!("Policy: {e}");
+        ExitCode::from(2)
+    })?;
+    stk_core::approver::ApproverPolicy::load(&text, stk_core::approver::Trust::current()).map_err(
+        |e| {
+            eprintln!("E_PERMISSION: {e}");
+            ExitCode::from(1)
+        },
+    )
+}
+
+/// MCP-Server (B-5.3.1): headless über stdio, oder Streamable HTTP auf Loopback mit Token.
+/// Auf stdout spricht nur das Protokoll; Meldungen gehen nach stderr.
+fn mcp(rest: &[&str]) -> ExitCode {
+    use stk_adapters::mcp::{Access, StrukturaMcp, serve_http, serve_stdio};
+    let (mut project, mut token_file, mut http, mut policy) = (None, None, None, None);
+    let mut it = rest.iter();
+    while let Some(flag) = it.next() {
+        match (*flag, it.next()) {
+            ("--project", Some(v)) => project = Some(*v),
+            ("--token-file", Some(v)) => token_file = Some(*v),
+            ("--http", Some(v)) => http = Some(*v),
+            ("--approver-policy", Some(v)) => policy = Some(*v),
+            _ => {
+                eprintln!("{USAGE}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(project) = project else {
+        eprintln!("--project <datei.stk> fehlt");
+        return ExitCode::from(2);
+    };
+    let access = match token_file {
+        None => Access::anonymous(),
+        Some(f) => match std::fs::read_to_string(f)
+            .map_err(|e| e.to_string())
+            .and_then(|t| Access::from_token_file(&t))
+        {
+            Ok(a) => a,
+            Err(e) => {
+                eprintln!("E_PERMISSION: {e}");
+                return ExitCode::from(1);
+            }
+        },
+    };
+    let approver = match policy.map(load_policy).transpose() {
+        Ok(p) => p,
+        Err(code) => return code,
+    };
+    let actor = match stk_core::Actor::open(Path::new(project)) {
+        Ok(a) => a,
+        Err(e) => {
+            eprintln!("{}: {e}", e.code());
+            return ExitCode::from(1);
+        }
+    };
+    let session = stk_core::Session::new(
+        actor,
+        SystemClock,
+        seed(),
+        access.principal.clone(),
+        approver,
+    );
+    let server = match StrukturaMcp::new(session, &access) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("E_VALIDATION: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let rt = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(rt) => rt,
+        Err(e) => {
+            eprintln!("E_INTERNAL: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    let result = rt.block_on(async move {
+        match http {
+            None => serve_stdio(server).await,
+            Some(addr) => {
+                let Some(token) = access.token.clone() else {
+                    return Err("HTTP braucht --token-file (Bearer-Token, B-5.3.1)".to_string());
+                };
+                let addr = addr.parse().map_err(|e| format!("--http {addr}: {e}"))?;
+                let (bound, handle) = serve_http(server, addr, token).await?;
+                eprintln!("struktura mcp: http://{bound}/mcp");
+                handle.await.map_err(|e| e.to_string())
+            }
+        }
+    });
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("E_INTERNAL: {e}");
+            ExitCode::from(1)
+        }
+    }
 }

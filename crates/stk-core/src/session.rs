@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde_json::{Value, json};
-use stk_catalog::{Catalog, CommandError, Context, ErrorCode, register, schema};
+use stk_catalog::{Catalog, CommandEntry, CommandError, Context, ErrorCode, register, schema};
 use stk_foundation::id::{Clock, EntityId, IdGenerator, ShortId};
 use stk_model::{Hash, State};
 
@@ -71,6 +71,26 @@ impl Principal {
 /// Gültigkeit eines Idempotenz-Schlüssels (Z13): 24 h.
 const IDEMPOTENCY_MS: u64 = 24 * 3600 * 1000;
 
+/// Lesende Befehle, deren Antwort Zustand der Sitzung oder der Vorschläge braucht.
+const SESSION_READS: &[&str] = &[
+    "session.info",
+    "job.status",
+    "job.result",
+    "proposal.list",
+    "proposal.show",
+    "proposal.status",
+];
+
+/// Titel eines Vorschlags: aus `proposal.create`, sonst der erste Befehl.
+fn proposal_title(commands: &Value) -> String {
+    let first = &commands[0];
+    if first["name"] == json!("proposal.create") {
+        first["input"]["title"].as_str().unwrap_or("").to_string()
+    } else {
+        first["name"].as_str().unwrap_or("").to_string()
+    }
+}
+
 /// Zeitstempel als RFC 3339 (UTC) aus Millisekunden seit 1970 (nur Metadaten).
 pub fn rfc3339(ms: u64) -> String {
     let secs = ms / 1000;
@@ -100,6 +120,10 @@ pub struct Session<C: Clock + Clone> {
     ids: IdGenerator<C>,
     pub principal: Principal,
     approver: Option<ApproverPolicy>,
+    /// Arbeitssitzung `ses_…` (K09, C §1.8); steht im Audit jedes Changesets.
+    pub session_id: String,
+    /// Profile des Zugangs (K02), für `session.info` und `catalog.search`.
+    pub profiles: Vec<String>,
 }
 
 impl<C: Clock + Clone> std::fmt::Debug for Session<C> {
@@ -128,13 +152,18 @@ impl<C: Clock + Clone> Session<C> {
         principal: Principal,
         approver: Option<ApproverPolicy>,
     ) -> Self {
-        let ids = IdGenerator::new(clock.clone(), seed);
+        let mut ids = IdGenerator::new(clock.clone(), seed);
+        let session_id = format!("ses_{}", ids.next_id().0.simple());
+        let mut principal = principal;
+        principal.author.session = Some(session_id.clone());
         Session {
             actor,
             clock,
             ids,
             principal,
             approver,
+            session_id,
+            profiles: vec!["core".into()],
         }
     }
 
@@ -208,30 +237,50 @@ impl<C: Clock + Clone> Session<C> {
                 "Den Menschen bitten, die Änderung zu übernehmen, oder einen Vorschlag erstellen.",
             ));
         }
+        if let Some(sid) = input.get("session_id").and_then(Value::as_str)
+            && sid != self.session_id
+        {
+            return Err(CommandError::new(
+                ErrorCode::E_SESSION_EXPIRED,
+                format!("Sitzung «{sid}» ist unbekannt oder abgelaufen"),
+            )
+            .field("/session_id")
+            .hint("Ohne session_id gilt die Sitzung dieser Verbindung (session_info)."));
+        }
+        if entry.side_effect == "keiner"
+            && let Some(r) = input.get("at_revision").and_then(Value::as_i64)
+            && r != self.actor.head()
+        {
+            return Err(CommandError::new(
+                ErrorCode::E_VALIDATION,
+                format!("Historisches Lesen (at_revision {r}) ist noch nicht verfügbar"),
+            )
+            .field("/at_revision")
+            .hint("Ohne at_revision lesen (aktueller Stand)."));
+        }
+        if entry.name == "command.execute" {
+            Self::validate(entry, &input)?;
+            return self.command_execute(&input);
+        }
+        if SESSION_READS.contains(&entry.name) {
+            Self::validate(entry, &input)?;
+            return self.session_read(entry.name, &input);
+        }
         if entry.side_effect == "keiner" {
-            let ctx = Context::new(self.actor.snapshot());
+            let mut ctx = Context::new(self.actor.snapshot());
+            ctx.profile = self
+                .profiles
+                .first()
+                .cloned()
+                .unwrap_or_else(|| "core".into());
             return stk_catalog::run(entry, &ctx, input).map_err(|env| {
-                serde_json::from_value::<Value>(env["error"].clone())
-                    .ok()
-                    .and_then(|e| {
-                        e["code"]
-                            .as_str()
-                            .and_then(ErrorCode::from_code)
-                            .map(|c| (c, e))
-                    })
-                    .map(|(c, e)| CommandError::new(c, e["message"].as_str().unwrap_or("")))
-                    .unwrap_or_else(|| CommandError::internal("Lesebefehl"))
+                CommandError::from_envelope(&env).unwrap_or_else(|| {
+                    CommandError::internal("Lesebefehl ohne gültigen Fehlercode")
+                })
             });
         }
         // Schritt 2: Schema.
-        if let Err(v) = schema::validate(&(entry.input_schema)(), &input) {
-            let first = v.into_iter().next().unwrap_or(schema::Violation {
-                pointer: String::new(),
-                message: "ungültig".into(),
-            });
-            return Err(CommandError::validation(&first.pointer, &first.message)
-                .suggest("catalog.describe", json!({"command": entry.name})));
-        }
+        Self::validate(entry, &input)?;
         // Schritt 3: Idempotenz (Z13).
         let key = input
             .get("idempotency_key")
@@ -252,6 +301,7 @@ impl<C: Clock + Clone> Session<C> {
         let env = match entry.name {
             "proposal.accept" => self.proposal_accept(&input)?,
             "proposal.withdraw" => self.proposal_withdraw(&input)?,
+            "proposal.create" => self.proposal_create(&input)?,
             "history.undo" => self.history_undo(&input)?,
             _ => self.write_command(entry.name, entry.version, input)?,
         };
@@ -261,6 +311,249 @@ impl<C: Clock + Clone> Session<C> {
             self.idempotent_store(&k, &input_hash, &env)?;
         }
         Ok(env)
+    }
+
+    /// `command.execute` (B-5.5.4): Validierung, Stufe, Policy, Bestätigung und Audit sind die
+    /// des Zielbefehls; die Hülle ist die des Zielbefehls.
+    fn command_execute(&mut self, input: &Value) -> Result<Value, CommandError> {
+        let target = input["command"].as_str().unwrap_or_default().to_string();
+        if target == "command.execute" || target == "command_execute" {
+            return Err(CommandError::validation(
+                "/command",
+                "command.execute ruft sich nicht selbst auf",
+            ));
+        }
+        let mut inner = input["input"].clone();
+        if let (Value::Object(m), Some(sid)) = (&mut inner, input.get("session_id")) {
+            m.entry("session_id").or_insert_with(|| sid.clone());
+        }
+        self.call_inner(&target, inner).map_err(|mut e| {
+            if e.field.as_deref().is_some_and(|f| !f.starts_with("/input")) {
+                e.field = e.field.map(|f| format!("/input{f}"));
+            }
+            e
+        })
+    }
+
+    fn proposal_row(&self, sid: &str, field: &str) -> Result<crate::actor::Proposal, CommandError> {
+        self.actor.proposal(sid).map_err(core_err)?.ok_or_else(|| {
+            CommandError::new(
+                ErrorCode::E_NOT_FOUND,
+                format!("Vorschlag {sid} gibt es nicht"),
+            )
+            .field(field)
+            .suggest("proposal.list", json!({}))
+        })
+    }
+
+    fn counts(ops: &[Op]) -> Value {
+        let created = ops
+            .iter()
+            .filter(|o| matches!(o, Op::Create { .. }))
+            .count();
+        let deleted = ops
+            .iter()
+            .filter(|o| matches!(o, Op::Delete { .. }))
+            .count();
+        let mut modified: Vec<EntityId> = ops
+            .iter()
+            .filter(|o| !matches!(o, Op::Create { .. } | Op::Delete { .. }))
+            .filter_map(op_entity)
+            .collect();
+        modified.sort();
+        modified.dedup();
+        json!({"created": created, "modified": modified.len(), "deleted": deleted})
+    }
+
+    fn read_env(&self, command: &str, result: Value) -> Value {
+        json!({
+            "ok": true, "command": command, "command_version": 1,
+            "revision": {"variant": "main", "base": self.actor.head(), "after": null},
+            "result": result, "warnings": [], "notes": [], "next": [], "untrusted": []
+        })
+    }
+
+    fn session_read(&mut self, name: &str, input: &Value) -> Result<Value, CommandError> {
+        let result = match name {
+            "session.info" => json!({
+                "session_id": self.session_id,
+                "project": self.actor.store().sql()
+                    .query_row("SELECT value FROM meta WHERE key = 'project_id'", [], |r| r.get::<_, String>(0))
+                    .ok(),
+                "revision": self.actor.head(),
+                "principal": self.principal.author.id,
+                "level": self.principal.level,
+                "mode": match self.principal.mode { Mode::Vorschlagen => "vorschlagen", Mode::Ausfuehren => "ausfuehren" },
+                "profile": self.profiles,
+                "catalog_version": stk_catalog::mcp::catalog_version(),
+                "tainted": false,
+                "taint_sources": [],
+            }),
+            "job.status" | "job.result" => {
+                let id = input["job_id"].as_str().unwrap_or_default();
+                return Err(CommandError::new(
+                    ErrorCode::E_NOT_FOUND,
+                    format!("Job «{id}» gibt es nicht"),
+                )
+                .field("/job_id")
+                .hint("Job-Handles nennt die Antwort eines Befehls mit «Job ja» unter job_id."));
+            }
+            "proposal.show" => {
+                let sid = input["proposal"].as_str().unwrap_or_default();
+                let p = self.proposal_row(sid, "/proposal")?;
+                json!({
+                    "id": p.short_id,
+                    "title": proposal_title(&p.changeset.commands),
+                    "status": p.state,
+                    "author": p.changeset.author.id,
+                    "author_kind": p.changeset.author.kind,
+                    "base_revision": p.changeset.base_revision,
+                    "revision_after": p.revision,
+                    "reason": p.changeset.reason,
+                    "commands": p.changeset.commands,
+                    "diff": Self::counts(&p.changeset.ops),
+                    "ops": p.changeset.ops.len(),
+                    "confirmation_id": null,
+                    "confirmation_reasons": [],
+                })
+            }
+            "proposal.status" => {
+                let sid = input["proposal"].as_str().unwrap_or_default();
+                let p = self.proposal_row(sid, "/proposal")?;
+                json!({"proposal": p.short_id, "status": p.state, "confirmation_id": null, "revision_after": p.revision})
+            }
+            "proposal.list" => {
+                let status = input.get("status").and_then(Value::as_str);
+                let author = input.get("author").and_then(Value::as_str);
+                let sids: Vec<String> = {
+                    let mut st = self
+                        .actor
+                        .store()
+                        .sql()
+                        .prepare("SELECT short_id FROM changeset WHERE short_id IS NOT NULL ORDER BY short_id")
+                        .map_err(|e| CommandError::internal(&e.to_string()))?;
+                    st.query_map([], |r| r.get(0))
+                        .and_then(|it| it.collect())
+                        .map_err(|e| CommandError::internal(&e.to_string()))?
+                };
+                let mut items = Vec::new();
+                for sid in sids {
+                    let p = self.proposal_row(&sid, "")?;
+                    if status.is_some_and(|s| s != p.state)
+                        || author.is_some_and(|a| a != p.changeset.author.id)
+                    {
+                        continue;
+                    }
+                    let c = Self::counts(&p.changeset.ops);
+                    items.push(json!({
+                        "id": p.short_id, "title": proposal_title(&p.changeset.commands),
+                        "author": p.changeset.author.id, "status": p.state,
+                        "created": c["created"], "modified": c["modified"], "deleted": c["deleted"],
+                    }));
+                }
+                let total = items.len();
+                let head = self.actor.head();
+                let limit = input
+                    .get("limit")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(50)
+                    .clamp(1, 500) as usize;
+                let offset = match input.get("cursor").and_then(Value::as_str) {
+                    None => 0,
+                    Some(c) => c
+                        .strip_prefix(&format!("p{head}-"))
+                        .and_then(|o| o.parse::<usize>().ok())
+                        .ok_or_else(|| {
+                            CommandError::new(
+                                ErrorCode::E_CURSOR_STALE,
+                                "Cursor gilt nicht für den aktuellen Stand",
+                            )
+                            .field("/cursor")
+                            .hint("Liste ohne cursor neu abfragen.")
+                        })?,
+                };
+                let page: Vec<Value> = items.into_iter().skip(offset).take(limit).collect();
+                let next = (offset + page.len() < total)
+                    .then(|| format!("p{head}-{}", offset + page.len()));
+                json!({"total": total, "returned": page.len(), "items": page, "next_cursor": next})
+            }
+            other => {
+                return Err(CommandError::internal(&format!(
+                    "keine Sitzungsantwort für {other}"
+                )));
+            }
+        };
+        Ok(self.read_env(name, result))
+    }
+
+    /// Leeren, benannten Vorschlag öffnen (K11: zuerst `proposal_create`, dann `proposal_id`).
+    fn proposal_create(&mut self, input: &Value) -> Result<Value, CommandError> {
+        let mut own = input.clone();
+        if let Value::Object(m) = &mut own {
+            for k in stk_catalog::envelope::COMMON_KEYS {
+                m.remove(*k);
+            }
+        }
+        let head = self.actor.head();
+        if input.get("dry_run") == Some(&json!(true)) {
+            return Ok(json!({
+                "ok": true, "dry_run": true, "command": "proposal.create", "command_version": 1,
+                "revision": {"variant": "main", "base": head, "after": null},
+                "proposal": null, "result": {"title": own["title"]},
+                "diff": {"created": 0, "modified": 0, "deleted": 0, "summary": "leerer Vorschlag"},
+                "warnings": [], "notes": [], "next": [], "untrusted": []
+            }));
+        }
+        if input.get("apply") == Some(&json!(true)) {
+            return Err(CommandError::validation(
+                "/apply",
+                "ein leerer Vorschlag wird nicht übernommen",
+            )
+            .hint("Befehle mit proposal_id anfügen, dann proposal_accept."));
+        }
+        let (_, at) = self.now();
+        let sid = self.actor.next_short_id("VS", true).map_err(core_err)?;
+        let cs = Changeset {
+            changeset_id: self.ids.next_id(),
+            kind: Kind::Proposal,
+            base_revision: head,
+            author: self.principal.author.clone(),
+            reason: input
+                .get("reason")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+            commands: json!([{"name": "proposal.create", "version": 1, "input": own}]),
+            ops: vec![],
+            reads: vec![],
+            undo_of: None,
+        };
+        self.actor
+            .store_proposal(&cs, &sid, &at)
+            .map_err(core_err)?;
+        Ok(json!({
+            "ok": true, "command": "proposal.create", "command_version": 1,
+            "revision": {"variant": "main", "base": head, "after": null},
+            "proposal": {"id": sid.to_string(), "status": "pending", "requires_confirmation": false, "confirmation_id": null, "confirmation_reasons": []},
+            "result": {"proposal": sid.to_string(), "title": own["title"]},
+            "diff": {"created": 0, "modified": 0, "deleted": 0, "summary": "leerer Vorschlag"},
+            "warnings": [], "notes": [], "next": [], "untrusted": []
+        }))
+    }
+
+    fn validate(entry: &CommandEntry, input: &Value) -> Result<(), CommandError> {
+        if let Err(v) = schema::validate(&(entry.input_schema)(), input) {
+            let first = v.into_iter().next().unwrap_or(schema::Violation {
+                pointer: String::new(),
+                message: "ungültig".into(),
+            });
+            return Err(CommandError::validation(&first.pointer, &first.message)
+                .hint(format!(
+                    "Gültige Beispiele liefert catalog_describe für «{}».",
+                    entry.name
+                ))
+                .suggest("catalog.describe", json!({"command": entry.name})));
+        }
+        Ok(())
     }
 
     fn idempotent_lookup(

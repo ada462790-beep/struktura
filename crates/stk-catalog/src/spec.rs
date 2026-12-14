@@ -34,6 +34,9 @@ pub struct Context {
     pub snapshot: Snapshot,
     /// Werkzeugprofil des Zugangs (C §5), bestimmt `mcp_name` in Suchtreffern.
     pub profile: String,
+    /// Gemeinsame Parameter des Aufrufs (C §1.4: `fields`, `format`, `limit`, `cursor` …).
+    /// Der Kern behandelt sie; Befehle lesen sie hier statt aus der eigenen Eingabe.
+    pub common: serde_json::Map<String, Value>,
 }
 
 impl Context {
@@ -41,6 +44,7 @@ impl Context {
         Context {
             snapshot,
             profile: "core".into(),
+            common: serde_json::Map::new(),
         }
     }
 

@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 8,
+  "implemented": 20,
   "commands": [
     {
       "command": "ahu.check",
@@ -1143,7 +1143,31 @@
     },
     {
       "command": "command.execute",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "command": "model.get",
+            "input": {
+              "refs": [
+                "GE-0001"
+              ]
+            }
+          },
+          "output": {
+            "ok": true,
+            "command": "model.get",
+            "result": {
+              "items": [
+                {
+                  "id": "GE-0001",
+                  "category": "level",
+                  "name": "EG"
+                }
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Beliebigen Katalogbefehl per Name ausführen (Fallback ausserhalb des Profils); wirksam sind Stufe, Seiteneffekt und Bestätigungsregel des Zielbefehls",
       "level": "lesen",
       "side_effect": "wie Zielbefehl",
@@ -1152,10 +1176,42 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "CommandExecute",
+        "description": "Beliebigen Katalogbefehl per Name ausführen (B-5.5.4).",
+        "type": "object",
+        "properties": {
+          "command": {
+            "description": "Kanonischer Befehlsname, z. B. `model.get`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "description": "Eingabe des Zielbefehls.",
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "command",
+          "input"
+        ],
+        "$id": "struktura://command/command.execute/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/command.execute/v1/output"
+      },
       "mcp_name": "command_execute"
     },
     {
@@ -2763,7 +2819,19 @@
     },
     {
       "command": "job.result",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "job_id": "job_unbekannt"
+          },
+          "output": {
+            "ok": false,
+            "error": {
+              "code": "E_NOT_FOUND"
+            }
+          }
+        }
+      ],
       "purpose": "Ergebnis eines abgeschlossenen Jobs (gleiche Hülle wie synchroner Aufruf)",
       "level": "lesen",
       "side_effect": "keiner",
@@ -2772,15 +2840,53 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "JobResult",
+        "description": "Ergebnis eines abgeschlossenen Jobs (C §1.7).",
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "pattern": "^job_"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "$id": "struktura://command/job.result/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/job.result/v1/output"
+      },
       "mcp_name": "job_result"
     },
     {
       "command": "job.status",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "job_id": "job_unbekannt",
+            "wait_s": 0
+          },
+          "output": {
+            "ok": false,
+            "error": {
+              "code": "E_NOT_FOUND"
+            }
+          }
+        }
+      ],
       "purpose": "Fortschritt eines Jobs (Phase, erledigt/gesamt, ETA)",
       "level": "lesen",
       "side_effect": "keiner",
@@ -2789,10 +2895,44 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "JobStatus",
+        "description": "Fortschritt eines Jobs (C §1.7).",
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "pattern": "^job_"
+          },
+          "wait_s": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint32",
+            "minimum": 0,
+            "maximum": 30
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "$id": "struktura://command/job.status/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/job.status/v1/output"
+      },
       "mcp_name": "job_status"
     },
     {
@@ -3230,7 +3370,43 @@
     },
     {
       "command": "model.get",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "refs": [
+              "GE-0001"
+            ],
+            "fields": [
+              "/id",
+              "/name",
+              "/level/order"
+            ]
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "items": [
+                {
+                  "id": "GE-0001",
+                  "name": "EG",
+                  "level": {
+                    "order": 0
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "input": {
+            "refs": [
+              "level:EG"
+            ],
+            "format": "detailed"
+          },
+          "output": null
+        }
+      ],
       "purpose": "Eine oder mehrere Entitäten mit gewählten Komponenten lesen",
       "level": "lesen",
       "side_effect": "keiner",
@@ -3239,10 +3415,40 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ModelGet",
+        "description": "Eine oder mehrere Entitäten mit gewählten Komponenten lesen.",
+        "type": "object",
+        "properties": {
+          "refs": {
+            "description": "Referenzen nach C §1.3 (Kurz-ID oder `kategorie:name`).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 500
+          }
+        },
+        "required": [
+          "refs"
+        ],
+        "$id": "struktura://command/model.get/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/model.get/v1/output"
+      },
       "mcp_name": "model_get"
     },
     {
@@ -3266,7 +3472,34 @@
     },
     {
       "command": "model.query",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "filter": {
+              "category": "level"
+            },
+            "fields": [
+              "/id",
+              "/name"
+            ],
+            "limit": 20
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "total": 1,
+              "returned": 1,
+              "items": [
+                {
+                  "id": "GE-0001",
+                  "name": "EG"
+                }
+              ],
+              "next_cursor": null
+            }
+          }
+        }
+      ],
       "purpose": "Entitäten per JSON-Filter + CEL-Ausdruck suchen (paginiert, Facetten)",
       "level": "lesen",
       "side_effect": "keiner",
@@ -3275,15 +3508,124 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ModelQuery",
+        "description": "Entitäten per JSON-Filter (und ab Paket 14 CEL) suchen, paginiert mit Facetten (C §1.6).",
+        "type": "object",
+        "properties": {
+          "filter": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/QueryFilter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "where": {
+            "description": "CEL-Nachfilter (B-4); Name `where` nach Entscheid 14.12.2026.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "$defs": {
+          "QueryFilter": {
+            "description": "Vorfilter (indiziert) nach B-4 «Abfrage».",
+            "type": "object",
+            "properties": {
+              "category": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ids": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "level": {
+                "description": "Geschoss-Referenz; Zugehörigkeit nur über `contained_in` (A22).",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "system": {
+                "description": "Anlage oder Teilsystem; Zugehörigkeit über `part_of` (A22), auch mittelbar.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "description": "Typ; Zuordnung nur über `type_of` (A22).",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ref_model": {
+                "description": "Referenzmodell oder `\"own\"` für eigene Entitäten (A20).",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "$id": "struktura://command/model.query/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/model.query/v1/output"
+      },
       "mcp_name": "model_query"
     },
     {
       "command": "model.resolve",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "ref": "level:EG"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "canonical": "GE-0001",
+              "short_id": "GE-0001",
+              "category": "level",
+              "name": "EG",
+              "part": null
+            }
+          }
+        },
+        {
+          "input": {
+            "ref": "GE-0001.fbok"
+          },
+          "output": null
+        }
+      ],
       "purpose": "Referenz (Kurz-ID, Name, benanntes Teil) prüfen und kanonisch zurückgeben",
       "level": "lesen",
       "side_effect": "keiner",
@@ -3292,10 +3634,35 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ModelResolve",
+        "description": "Referenz prüfen und kanonisch zurückgeben.",
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "$id": "struktura://command/model.resolve/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/model.resolve/v1/output"
+      },
       "mcp_name": "model_resolve"
     },
     {
@@ -3317,7 +3684,25 @@
     },
     {
       "command": "model.summary",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "scope": "project"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "text": "Projekt: 1 Entitäten, 0 Beziehungen\nGeschosse: GE-0001 EG ±0.00\nInhalt: level 1\nStand 1"
+            }
+          }
+        },
+        {
+          "input": {
+            "scope": "level:EG"
+          },
+          "output": null
+        }
+      ],
       "purpose": "Deterministische Textzusammenfassung je Projekt, Geschoss oder Anlage",
       "level": "lesen",
       "side_effect": "keiner",
@@ -3326,10 +3711,35 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ModelSummary",
+        "description": "Deterministische Textzusammenfassung je Projekt oder Geschoss (B-5.8.2).",
+        "type": "object",
+        "properties": {
+          "scope": {
+            "description": "`\"project\"` oder eine Geschoss-Referenz wie `level:3.OG` oder `GE-0003`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope"
+        ],
+        "$id": "struktura://command/model.summary/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/model.summary/v1/output"
+      },
       "mcp_name": "model_summary"
     },
     {
@@ -4373,7 +4783,25 @@
     },
     {
       "command": "proposal.create",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "title": "Geschosse Neubau",
+            "scope": "project"
+          },
+          "output": {
+            "ok": true,
+            "proposal": {
+              "id": "VS-0003",
+              "status": "pending"
+            },
+            "result": {
+              "proposal": "VS-0003",
+              "title": "Geschosse Neubau"
+            }
+          }
+        }
+      ],
       "purpose": "Leeren, benannten Vorschlag öffnen (optional `scope`, `links.bcf_topics`); Folgebefehle mit proposal_id bündeln",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -4382,10 +4810,70 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ProposalCreate",
+        "description": "Leeren, benannten Vorschlag öffnen; Folgebefehle mit `proposal_id` bündeln (K11).",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "links": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ProposalLinks"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$defs": {
+          "ProposalLinks": {
+            "description": "Verknüpfungen eines Vorschlags.",
+            "type": "object",
+            "properties": {
+              "bcf_topics": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "$id": "struktura://command/proposal.create/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/proposal.create/v1/output"
+      },
       "mcp_name": "proposal_create"
     },
     {
@@ -4405,7 +4893,27 @@
     },
     {
       "command": "proposal.list",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "status": "pending"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "total": 1,
+              "items": [
+                {
+                  "id": "VS-0002",
+                  "title": "level.create",
+                  "status": "pending",
+                  "created": 1
+                }
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Offene und entschiedene Vorschläge (Autor, Status, Umfang)",
       "level": "lesen",
       "side_effect": "keiner",
@@ -4414,10 +4922,58 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ProposalList",
+        "description": "Offene und entschiedene Vorschläge.",
+        "type": "object",
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ProposalState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "author": {
+            "description": "Prinzipal (Benutzer- bzw. Token-ID).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "$defs": {
+          "ProposalState": {
+            "description": "Status-Filter für `proposal.list`.",
+            "type": "string",
+            "enum": [
+              "pending",
+              "awaiting_confirmation",
+              "accepted",
+              "rejected",
+              "withdrawn"
+            ]
+          }
+        },
+        "$id": "struktura://command/proposal.list/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/proposal.list/v1/output"
+      },
       "mcp_name": "proposal_list"
     },
     {
@@ -4467,7 +5023,25 @@
     },
     {
       "command": "proposal.show",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "proposal": "VS-0002"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "id": "VS-0002",
+              "status": "pending",
+              "diff": {
+                "created": 1,
+                "modified": 0,
+                "deleted": 0
+              }
+            }
+          }
+        }
+      ],
       "purpose": "Vorschlag mit Diff-Zusammenfassung, Freigabe-Einheiten (`units[]`, `group_by`), Prüfresultaten und Bestätigungsgründen",
       "level": "lesen",
       "side_effect": "keiner",
@@ -4476,15 +5050,55 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ProposalShow",
+        "description": "Vorschlag mit Diff-Zusammenfassung.",
+        "type": "object",
+        "properties": {
+          "proposal": {
+            "type": "string",
+            "pattern": "^VS-[0-9]{4,}$"
+          }
+        },
+        "required": [
+          "proposal"
+        ],
+        "$id": "struktura://command/proposal.show/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/proposal.show/v1/output"
+      },
       "mcp_name": "proposal_show"
     },
     {
       "command": "proposal.status",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "proposal": "VS-0001",
+            "wait_s": 0
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "proposal": "VS-0001",
+              "status": "accepted",
+              "revision_after": 1
+            }
+          }
+        }
+      ],
       "purpose": "Status eines Vorschlags inkl. `confirmation_id`; Long-Poll bis 30 s (Abkürzung zu `confirmation.status`)",
       "level": "lesen",
       "side_effect": "keiner",
@@ -4493,10 +5107,44 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ProposalStatus",
+        "description": "Status eines Vorschlags inkl. `confirmation_id`.",
+        "type": "object",
+        "properties": {
+          "proposal": {
+            "type": "string",
+            "pattern": "^VS-[0-9]{4,}$"
+          },
+          "wait_s": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint32",
+            "minimum": 0,
+            "maximum": 30
+          }
+        },
+        "required": [
+          "proposal"
+        ],
+        "$id": "struktura://command/proposal.status/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/proposal.status/v1/output"
+      },
       "mcp_name": "proposal_status"
     },
     {
@@ -5266,7 +5914,23 @@
     },
     {
       "command": "session.info",
-      "examples": [],
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "ok": true,
+            "result": {
+              "session_id": "ses_…",
+              "revision": 1,
+              "level": "verwalten",
+              "profile": [
+                "core"
+              ],
+              "tainted": false
+            }
+          }
+        }
+      ],
       "purpose": "Sitzungskontext: `session_id`, Projekt, Stand, Stufe, Modus, Profil, Katalogversion, Taint mit Quellen",
       "level": "lesen",
       "side_effect": "keiner",
@@ -5275,10 +5939,26 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "SessionInfo",
+        "description": "Sitzungskontext (B-5.3.2).",
+        "type": "object",
+        "$id": "struktura://command/session.info/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/session.info/v1/output"
+      },
       "mcp_name": "session_info"
     },
     {

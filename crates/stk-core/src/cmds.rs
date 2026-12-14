@@ -89,7 +89,7 @@ pub fn resolve(state: &State, r: &str, field: &str) -> Result<EntityId, CommandE
         [] => Err(
             CommandError::new(ErrorCode::E_NOT_FOUND, format!("«{r}» gibt es nicht"))
                 .field(field)
-                .suggest("model.resolve", json!({"refs": [r]})),
+                .suggest("model.resolve", json!({"ref": r})),
         ),
         _ => Err(CommandError::new(
             ErrorCode::E_AMBIGUOUS_REF,
