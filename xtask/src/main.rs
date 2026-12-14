@@ -38,7 +38,13 @@ const LAYERS: &[(&str, &[&str])] = &[
     ),
     (
         "stk-ifc",
-        &["stk-foundation", "stk-model", "stk-core", "stk-geom"],
+        &[
+            "stk-foundation",
+            "stk-model",
+            "stk-core",
+            "stk-catalog",
+            "stk-geom",
+        ],
     ),
     ("stk-calc", &["stk-foundation", "stk-model", "stk-core"]),
     (

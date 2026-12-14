@@ -124,6 +124,8 @@ pub struct Session<C: Clock + Clone> {
     pub session_id: String,
     /// Profile des Zugangs (K02), für `session.info` und `catalog.search`.
     pub profiles: Vec<String>,
+    /// Aussenwelt für Befehle: freigegebene Ordner (Standard: Projektordner) und Hilfsprozesse.
+    pub services: stk_catalog::Services,
 }
 
 impl<C: Clock + Clone> std::fmt::Debug for Session<C> {
@@ -156,6 +158,23 @@ impl<C: Clock + Clone> Session<C> {
         let session_id = format!("ses_{}", ids.next_id().0.simple());
         let mut principal = principal;
         principal.author.session = Some(session_id.clone());
+        let services = stk_catalog::Services {
+            read_dirs: actor
+                .store()
+                .path()
+                .parent()
+                .map(|p| {
+                    if p.as_os_str().is_empty() {
+                        Path::new(".")
+                    } else {
+                        p
+                    }
+                })
+                .map(Path::to_path_buf)
+                .into_iter()
+                .collect(),
+            ..Default::default()
+        };
         Session {
             actor,
             clock,
@@ -164,6 +183,7 @@ impl<C: Clock + Clone> Session<C> {
             approver,
             session_id,
             profiles: vec!["core".into()],
+            services,
         }
     }
 
@@ -273,6 +293,7 @@ impl<C: Clock + Clone> Session<C> {
                 .first()
                 .cloned()
                 .unwrap_or_else(|| "core".into());
+            ctx.services = self.services.clone();
             return stk_catalog::run(entry, &ctx, input).map_err(|env| {
                 CommandError::from_envelope(&env).unwrap_or_else(|| {
                     CommandError::internal("Lesebefehl ohne gültigen Fehlercode")

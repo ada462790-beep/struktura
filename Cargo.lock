@@ -1638,9 +1638,14 @@ dependencies = [
 name = "stk-ifc"
 version = "0.0.1"
 dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+ "stk-catalog",
  "stk-core",
  "stk-foundation",
  "stk-model",
+ "tempfile",
 ]
 
 [[package]]

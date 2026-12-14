@@ -175,6 +175,7 @@ fn call(path: &Path, cmd: &str, json: &str, rest: &[&str]) -> ExitCode {
         }
     };
     let mut session = stk_core::Session::new(actor, SystemClock, seed(), principal, approver);
+    stk_adapters::attach_workers(&mut session);
     let (env, code) = match session.call(cmd, input) {
         Ok(env) => (env, ExitCode::SUCCESS),
         Err(env) => (env, ExitCode::from(1)),
@@ -242,13 +243,14 @@ fn mcp(rest: &[&str]) -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let session = stk_core::Session::new(
+    let mut session = stk_core::Session::new(
         actor,
         SystemClock,
         seed(),
         access.principal.clone(),
         approver,
     );
+    stk_adapters::attach_workers(&mut session);
     let server = match StrukturaMcp::new(session, &access) {
         Ok(s) => s,
         Err(e) => {

@@ -37,6 +37,84 @@ pub struct Context {
     /// Gemeinsame Parameter des Aufrufs (C §1.4: `fields`, `format`, `limit`, `cursor` …).
     /// Der Kern behandelt sie; Befehle lesen sie hier statt aus der eigenen Eingabe.
     pub common: serde_json::Map<String, Value>,
+    /// Dienste ausserhalb des Kerns (Worker, Dateizugriff), von der Sitzung gesetzt.
+    pub services: Services,
+    /// JSON-Pointer (relativ zu `result`) auf Fremdtexte, die der Befehl markiert (K09).
+    untrusted: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+}
+
+/// Ein Hilfsprozess hinter einer schmalen Schnittstelle (A14), z. B. der IFC-Worker. Der Kern
+/// kennt nur Methode und JSON; Fehler kommen als Registercodes (`E_WORKER_UNAVAILABLE` …).
+pub trait Extension: Send + Sync + std::fmt::Debug {
+    fn call(&self, method: &str, params: Value) -> Result<Value, CommandError>;
+}
+
+/// Was die Sitzung einem Befehl an Aussenwelt gibt. Leer = kein Zugriff.
+#[derive(Debug, Clone, Default)]
+pub struct Services {
+    /// Freigegebene Ordner zum Lesen (C §6.6 `allowed_read`); zuerst der Projektordner.
+    pub read_dirs: Vec<std::path::PathBuf>,
+    /// Hilfsprozesse nach Namen (`ifc`, später `occt`).
+    pub extensions: std::collections::BTreeMap<String, std::sync::Arc<dyn Extension>>,
+}
+
+impl Services {
+    pub fn extension(&self, name: &str) -> Option<&std::sync::Arc<dyn Extension>> {
+        self.extensions.get(name)
+    }
+
+    /// Pfad nur lesen, wenn er in einem freigegebenen Ordner liegt (nach Auflösen von `..` und
+    /// Verknüpfungen). Relative Pfade gelten ab dem ersten freigegebenen Ordner.
+    pub fn allowed_read(
+        &self,
+        path: &str,
+        field: &str,
+    ) -> Result<std::path::PathBuf, CommandError> {
+        use crate::ErrorCode;
+        let Some(base) = self.read_dirs.first() else {
+            return Err(CommandError::new(
+                ErrorCode::E_PERMISSION,
+                "Diese Sitzung hat keinen freigegebenen Ordner zum Lesen",
+            )
+            .field(field)
+            .hint("Die Sitzung mit einem Projekt öffnen (--project); Dateien im Projektordner sind freigegeben."));
+        };
+        let p = std::path::Path::new(path);
+        let p = if p.is_absolute() {
+            p.to_path_buf()
+        } else {
+            base.join(p)
+        };
+        let real = p.canonicalize().map_err(|_| {
+            CommandError::new(
+                ErrorCode::E_NOT_FOUND,
+                format!("Datei «{path}» gibt es nicht"),
+            )
+            .field(field)
+            .hint("Pfad relativ zum Projektordner angeben.")
+        })?;
+        let ok = self
+            .read_dirs
+            .iter()
+            .filter_map(|d| d.canonicalize().ok())
+            .any(|d| real.starts_with(&d));
+        if !ok {
+            return Err(CommandError::new(
+                ErrorCode::E_PERMISSION,
+                format!("«{path}» liegt ausserhalb der freigegebenen Ordner"),
+            )
+            .field(field)
+            .hint("Die Datei in den Projektordner kopieren; andere Ordner gibt der Mensch frei."));
+        }
+        if !real.is_file() {
+            return Err(CommandError::new(
+                ErrorCode::E_NOT_FOUND,
+                format!("«{path}» ist keine Datei"),
+            )
+            .field(field));
+        }
+        Ok(real)
+    }
 }
 
 impl Context {
@@ -45,7 +123,30 @@ impl Context {
             snapshot,
             profile: "core".into(),
             common: serde_json::Map::new(),
+            services: Services::default(),
+            untrusted: Default::default(),
         }
+    }
+
+    /// Markiert einen Fremdtext im Ergebnis (Pointer relativ zu `result`, z. B. `/header/author/0`).
+    /// Er landet als `/result…` in `untrusted` der Hülle (K09, B-5.5.2).
+    pub fn mark_untrusted(&self, pointer: impl Into<String>) {
+        if let Ok(mut v) = self.untrusted.lock() {
+            v.push(pointer.into());
+        }
+    }
+
+    /// Neue, leere Markierliste für einen Aufruf (Klone teilen sonst die Liste).
+    pub fn reset_untrusted(&mut self) {
+        self.untrusted = Default::default();
+    }
+
+    /// Bisher markierte Pointer, sortiert und ohne Doppel.
+    pub fn untrusted_pointers(&self) -> Vec<String> {
+        let mut v = self.untrusted.lock().map(|v| v.clone()).unwrap_or_default();
+        v.sort();
+        v.dedup();
+        v
     }
 
     /// Kontext ohne Modell (leerer Stand 0), z. B. für Katalogbefehle in der CLI.
