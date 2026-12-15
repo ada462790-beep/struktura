@@ -458,6 +458,18 @@ impl Actor {
         by: &str,
         at: &str,
     ) -> Result<()> {
+        self.close_proposal_with(short_id, state, by, at, None)
+    }
+
+    /// Wie [`Self::close_proposal`], mit Begründung im Audit (`proposal.reject`, C §1.4).
+    pub fn close_proposal_with(
+        &mut self,
+        short_id: &str,
+        state: &str,
+        by: &str,
+        at: &str,
+        reason: Option<&str>,
+    ) -> Result<()> {
         let (sid, st, by_s, at_s) = (
             short_id.to_string(),
             state.to_string(),
@@ -477,7 +489,13 @@ impl Actor {
                 }
             ),
             changeset: None,
-            detail: Some(format!("{{\"proposal\":\"{short_id}\"}}")),
+            detail: Some(
+                match reason {
+                    Some(r) => serde_json::json!({"proposal": short_id, "reason": r}),
+                    None => serde_json::json!({"proposal": short_id}),
+                }
+                .to_string(),
+            ),
         };
         self.store.write(|tx| {
             tx.sql()

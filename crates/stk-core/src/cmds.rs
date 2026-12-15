@@ -599,6 +599,18 @@ pub struct ProposalWithdraw {
     pub proposal: String,
 }
 
+/// Offenen Vorschlag verwerfen (Geste des Menschen, X18); Begründung Pflicht (C §1.4).
+#[command(name = "proposal.reject", level = "uebernehmen", side_effect = "Vorschlag", milestone = "I1", profiles = [], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProposalReject {
+    #[schemars(regex(pattern = r"^VS-[0-9]{4,}$"))]
+    pub proposal: String,
+    /// Begründung; landet im Audit.
+    #[schemars(length(min = 1, max = 500))]
+    pub reason: String,
+}
+
 /// Letztes eigenes übernommenes Changeset rückgängig machen.
 #[command(name = "history.undo", level = "uebernehmen", side_effect = "Modell", milestone = "I1", profiles = ["admin"], output = Value)]
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -614,6 +626,11 @@ impl Execute for ProposalAccept {
     }
 }
 impl Execute for ProposalWithdraw {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+impl Execute for ProposalReject {
     fn execute(self, _: &Context) -> Result<Value, CommandError> {
         via_session()
     }
