@@ -50,10 +50,28 @@ pub fn library_import(
         let text = std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?;
         let doc: serde_json::Value =
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", f.display()))?;
-        let (key, n, hash) = lib
-            .import(&doc, Some(f))
+        let r = lib
+            .import_partial(&doc, Some(f))
             .map_err(|e| format!("{}: {e}", f.display()))?;
-        out.push_str(&format!("{key}: {n} Typen, b3:{}\n", &hash[..12]));
+        out.push_str(&format!(
+            "{}: {} Typen ({} Artikel) importiert, {} Typen ({} Artikel) abgewiesen, b3:{}\n",
+            r.catalog,
+            r.imported.len(),
+            r.articles,
+            r.rejected.len(),
+            r.articles_rejected,
+            &r.hash[..12]
+        ));
+        for x in &r.rejected {
+            out.push_str(&format!(
+                "  abgewiesen {} ({}):\n",
+                x.key.as_deref().unwrap_or("?"),
+                x.index
+            ));
+            for g in &x.reasons {
+                out.push_str(&format!("    {}: {}\n", g.pointer, g.message));
+            }
+        }
     }
     Ok(out)
 }
