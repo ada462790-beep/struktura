@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 53,
+  "implemented": 54,
   "commands": [
     {
       "command": "ahu.check",
@@ -5248,7 +5248,32 @@
     },
     {
       "command": "library.load",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "types": [
+              "lib:test.rund.rohr"
+            ],
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "loaded": [
+                {
+                  "type": "lib:test.rund.rohr",
+                  "version": "0.1",
+                  "hash": "…"
+                }
+              ],
+              "unchanged": [],
+              "updated": [],
+              "outdated": []
+            }
+          }
+        }
+      ],
       "purpose": "Katalogtyp (versioniert) aus der Bürobibliothek ins Projekt laden; ein Katalog-Update ändert Bauteile nie still, sondern als Vorschlag (A25)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -5257,10 +5282,43 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "LibraryLoad",
+        "type": "object",
+        "properties": {
+          "types": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "$ref": "struktura://schema/place/v1#/$defs/TypeRef"
+            }
+          },
+          "update": {
+            "description": "Geladene Typen auf den Stand der Bibliothek bringen (sonst nur melden)",
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "types"
+        ],
+        "$id": "struktura://command/library.load/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/library.load/v1/output"
+      },
       "mcp_name": "library_load"
     },
     {

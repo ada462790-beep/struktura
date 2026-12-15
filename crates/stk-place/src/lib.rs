@@ -10,6 +10,7 @@ pub mod entmove;
 pub mod features;
 pub mod fitting;
 pub mod fitupdate;
+pub mod libload;
 pub mod measure;
 pub mod netz;
 pub mod offset;
@@ -101,6 +102,10 @@ pub fn planners() -> Vec<(
         (
             "entity.move",
             std::sync::Arc::new(entmove::EntityMovePlanner),
+        ),
+        (
+            "library.load",
+            std::sync::Arc::new(libload::LibraryLoadPlanner),
         ),
         (
             "part.update",
