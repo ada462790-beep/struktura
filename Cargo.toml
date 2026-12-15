@@ -28,6 +28,10 @@ blake3 = "1"
 uuid = { version = "1", features = ["v7", "serde"] }
 thiserror = "2"
 proptest = "1"
+# Transzendente Funktionen plattformunabhängig (B-12, Determinismus): reines Rust.
+libm = "0.2"
+# Manifold (A12 Schicht 2), Apache-2.0; baut die C++-Bibliothek mit CMake.
+manifold3d = "=0.5.1"
 syn = { version = "2", features = ["full"] }
 quote = "1"
 proc-macro2 = "1"

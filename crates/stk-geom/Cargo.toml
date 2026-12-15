@@ -14,3 +14,10 @@ workspace = true
 stk-foundation = { workspace = true }
 stk-model = { workspace = true }
 stk-core = { workspace = true }
+libm = { workspace = true }
+manifold3d = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
