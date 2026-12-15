@@ -5,7 +5,7 @@
 //! bleiben, weil alle Ports um denselben Versatz wandern.
 
 use std::borrow::Cow;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::Deserialize;
@@ -14,7 +14,7 @@ use stk_catalog::{CommandError, Context, ErrorCode, Execute, Services, command};
 use stk_core::Op;
 use stk_core::cmds::{PlanCtx, Planned};
 use stk_core::jobs::{ExternalPlanner, Prepared, ProgressHandle};
-use stk_model::{Component, EntityId};
+use stk_model::{Component, EntityId, State};
 
 use crate::features::P3;
 use crate::polyline::{add3, len3, mul3, sub3};
@@ -138,9 +138,40 @@ fn plan_move(inp: &EntityMove, ctx: &mut PlanCtx<'_>) -> Result<Planned, Command
         return Err(CommandError::validation("/offset", "Versatz ist null"));
     }
 
-    // Auswahl auflösen und prüfen
+    let ids = movable(state, &inp.refs, "entity.move")?;
+    let (ops, moved, unbound) = move_ops(state, &ids, d, &BTreeMap::new())?;
+    let off = json!([mm_num(d[0]), mm_num(d[1]), mm_num(d[2])]);
+    let mut notes = vec![format!(
+        "{} verschoben um [{} mm, {} mm, {} mm]",
+        moved.join(", "),
+        mm_num(d[0]),
+        mm_num(d[1]),
+        mm_num(d[2])
+    )];
+    if !unbound.is_empty() {
+        notes.push(format!(
+            "Höhenbindung gelöst: {} (Lage jetzt fest)",
+            unbound.join(", ")
+        ));
+    }
+    notes.push("Kollisionen der neuen Lage nicht geprüft (folgt)".into());
+    Ok(Planned {
+        ops,
+        result: json!({"moved": moved, "offset": off, "unbound": unbound}),
+        notes,
+        next: vec!["network_open_ends".into(), "connector_connect".into()],
+        ..Default::default()
+    })
+}
+
+/// Referenzen auflösen: nur eigene, generierte Elemente (Kanäle, Formstücke, Bauteile).
+pub(crate) fn movable(
+    state: &State,
+    refs: &[String],
+    what: &str,
+) -> Result<Vec<EntityId>, CommandError> {
     let mut ids: Vec<EntityId> = Vec::new();
-    for (k, r) in inp.refs.iter().enumerate() {
+    for (k, r) in refs.iter().enumerate() {
         let field = format!("/refs/{k}");
         let id = stk_core::cmds::resolve(state, r, &field)?;
         let e = state
@@ -162,7 +193,7 @@ fn plan_move(inp: &EntityMove, ctx: &mut PlanCtx<'_>) -> Result<Planned, Command
             return Err(CommandError::validation(
                 &field,
                 &format!(
-                    "«{r}» (Kategorie {}) verschiebt entity.move vorerst nicht; nur Kanäle, Formstücke und Bauteile",
+                    "«{r}» (Kategorie {}) verschiebt {what} vorerst nicht; nur Kanäle, Formstücke und Bauteile",
                     e.category
                 ),
             ));
@@ -171,6 +202,21 @@ fn plan_move(inp: &EntityMove, ctx: &mut PlanCtx<'_>) -> Result<Planned, Command
             ids.push(id);
         }
     }
+    Ok(ids)
+}
+
+/// Ops, verschobene und entbundene Kurz-IDs.
+pub(crate) type Moved = (Vec<Op>, Vec<String>, Vec<String>);
+
+/// Ops zum Verschieben um `d` (m). Verbindungen nach aussen müssen frei sein. `rebind` setzt je
+/// Kanal neue Bindungen in `run` (sonst wird eine Höhenbindung bei senkrechter Verschiebung
+/// gelöst). Liefert Ops, verschobene und entbundene Kurz-IDs.
+pub(crate) fn move_ops(
+    state: &State,
+    ids: &[EntityId],
+    d: P3,
+    rebind: &BTreeMap<EntityId, Map<String, Value>>,
+) -> Result<Moved, CommandError> {
     let set: BTreeSet<EntityId> = ids.iter().copied().collect();
     let label = |id: &EntityId| {
         state
@@ -203,7 +249,7 @@ fn plan_move(inp: &EntityMove, ctx: &mut PlanCtx<'_>) -> Result<Planned, Command
     let mut ops: Vec<Op> = Vec::new();
     let mut moved = Vec::new();
     let mut unbound = Vec::new();
-    for id in &ids {
+    for id in ids {
         let e = state
             .entity(id)
             .ok_or_else(|| CommandError::internal("Entität fehlt"))?;
@@ -257,7 +303,25 @@ fn plan_move(inp: &EntityMove, ctx: &mut PlanCtx<'_>) -> Result<Planned, Command
             patch,
         });
         // Kanal mit gebundener Höhe: senkrecht verschoben → Bindung lösen.
-        if let Some(rc) = e.components.get("run")
+        if let Some(rp) = rebind.get(id) {
+            let patch = Value::Object(rp.clone());
+            match e.components.get("run") {
+                Some(rc) => ops.push(Op::Set {
+                    id: *id,
+                    key: "run".into(),
+                    post: Component::new(rc.v, stk_core::ops::merge_patch(&rc.data, &patch))
+                        .hash("run"),
+                    pre: rc.hash("run"),
+                    patch,
+                }),
+                None => ops.push(Op::Add {
+                    id: *id,
+                    key: "run".into(),
+                    v: 1,
+                    data: patch,
+                }),
+            }
+        } else if let Some(rc) = e.components.get("run")
             && d[2].abs() > 1e-6
             && rc.data.get("height").is_some_and(|h| !h.is_null())
         {
@@ -274,26 +338,5 @@ fn plan_move(inp: &EntityMove, ctx: &mut PlanCtx<'_>) -> Result<Planned, Command
         }
         moved.push(label(id));
     }
-    let off = json!([mm_num(d[0]), mm_num(d[1]), mm_num(d[2])]);
-    let mut notes = vec![format!(
-        "{} verschoben um [{} mm, {} mm, {} mm]",
-        moved.join(", "),
-        mm_num(d[0]),
-        mm_num(d[1]),
-        mm_num(d[2])
-    )];
-    if !unbound.is_empty() {
-        notes.push(format!(
-            "Höhenbindung gelöst: {} (Lage jetzt fest)",
-            unbound.join(", ")
-        ));
-    }
-    notes.push("Kollisionen der neuen Lage nicht geprüft (folgt)".into());
-    Ok(Planned {
-        ops,
-        result: json!({"moved": moved, "offset": off, "unbound": unbound}),
-        notes,
-        next: vec!["network_open_ends".into(), "connector_connect".into()],
-        ..Default::default()
-    })
+    Ok((ops, moved, unbound))
 }

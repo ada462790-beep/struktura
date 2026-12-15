@@ -2,6 +2,7 @@
 //!
 //! Paket 18: Fangmerkmale der Referenzschicht ([`features`]) und `model.snap_points` ([`snap`]).
 
+pub mod align;
 pub mod auto;
 pub mod connect;
 pub mod describe;
@@ -93,6 +94,10 @@ pub fn planners() -> Vec<(
             std::sync::Arc::new(offset::DuctOffsetPlanner),
         ),
         ("part.place", std::sync::Arc::new(place::PartPlacePlanner)),
+        (
+            "entity.align",
+            std::sync::Arc::new(align::EntityAlignPlanner),
+        ),
         (
             "entity.move",
             std::sync::Arc::new(entmove::EntityMovePlanner),

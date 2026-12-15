@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 52,
+  "implemented": 53,
   "commands": [
     {
       "command": "ahu.check",
@@ -2865,7 +2865,43 @@
     },
     {
       "command": "entity.align",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "refs": [
+              "EL-0001"
+            ],
+            "height": {
+              "edge": "top",
+              "datum": "DE-0001.uk",
+              "offset": "-50 mm"
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "moved": [
+                "EL-0001"
+              ],
+              "offset": [
+                0.0,
+                0.0,
+                225.0
+              ],
+              "bound": [
+                {
+                  "element": "EL-0001",
+                  "height": true,
+                  "lateral": false
+                }
+              ],
+              "axis_z": 13225.0
+            }
+          }
+        }
+      ],
       "purpose": "Elemente an Referenz ausrichten: parallel, bündig (`flush`) oder mit Abstand (`offset_from`), z. B. Kanal-OK 50 mm unter UK Rohdecke, Achse 300 mm vor Wand; Parameter `height`/`lateral` nach §6.0 (A26)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -2874,10 +2910,44 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "EntityAlign",
+        "type": "object",
+        "properties": {
+          "refs": {
+            "description": "Erstes Element = Messelement (gerader, waagrechter Kanal); alle wandern mit",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "struktura://schema/place/v1#/$defs/Ref"
+            }
+          },
+          "height": {
+            "$ref": "struktura://schema/place/v1#/$defs/HeightSpec"
+          },
+          "lateral": {
+            "$ref": "struktura://schema/place/v1#/$defs/LateralSpec"
+          }
+        },
+        "required": [
+          "refs"
+        ],
+        "$id": "struktura://command/entity.align/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/entity.align/v1/output"
+      },
       "mcp_name": "entity_align"
     },
     {
