@@ -101,6 +101,8 @@ entspricht der heutigen Planung. Grundlage für eine echte Messung ist Z49 monat
    Stand 15.12.: Der Auftraggeber hat keine. K3/K4 enthalten kein Netz (B7, B8). Die öffentlichen
    buildingSMART-Beispiele (Sample-Test-Files, `Building-Hvac.ifc`) haben nur 1 Kanalstück und
    2 Durchlässe ohne Ports, zu wenig für Z17. Z17 bleibt offen, bis Lüftungs-IFCs vorliegen.
+   **Entscheid Auftraggeber 15.12.:** Z17 verschoben, bis eine Lüftungs-IFC vorliegt; I1 läuft
+   ohne Z17 weiter.
 2. **Weltlage eines Geschosses (B1).** Vorschlag: z_Welt = z der Gebäudeplatzierung + `Elevation`,
    wenn alle Geschossplatzierungen auf derselben Höhe liegen; sonst z der Geschossplatzierung.
    Das steht so weder in A noch in C.
