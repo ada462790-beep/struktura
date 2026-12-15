@@ -168,3 +168,123 @@ impl ExternalPlanner for PipePlanner {
         true
     }
 }
+
+/// Rohr ändern: Höhe, Seite, Dämmung, Typ oder Nennweite (Felder: Claude, Auftrag «alles
+/// selber», 15.12.2026). Höhe/Seite/Dämmung/Typ wie `duct.update`, `size` wie `duct.resize`.
+#[command(name = "pipe.update", level = "vorschlagen", side_effect = "Vorschlag", milestone = "I1", profiles = ["hlk", "platzieren"], output = Value)]
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PipeUpdate {
+    pub element: String,
+    pub height: Option<Value>,
+    pub lateral: Option<Value>,
+    pub insulation: Option<Value>,
+    #[serde(rename = "type")]
+    pub type_ref: Option<String>,
+    pub size: Option<Value>,
+    pub fittings: Option<Value>,
+}
+
+impl JsonSchema for PipeUpdate {
+    fn schema_name() -> Cow<'static, str> {
+        "PipeUpdate".into()
+    }
+    fn json_schema(_: &mut SchemaGenerator) -> Schema {
+        json_schema!({
+            "type": "object", "additionalProperties": false, "required": ["element"],
+            "properties": {
+                "element":    {"$ref": "struktura://schema/place/v1#/$defs/Ref"},
+                "height":     {"$ref": "struktura://schema/place/v1#/$defs/HeightSpec"},
+                "lateral":    {"$ref": "struktura://schema/place/v1#/$defs/LateralSpec"},
+                "insulation": {"anyOf": [{"$ref": "struktura://schema/place/v1#/$defs/InsulationSpec"}, {"type": "null"}],
+                               "description": "null = Dämmung entfernen"},
+                "type":       {"$ref": "struktura://schema/place/v1#/$defs/TypeRef"},
+                "size":       {"$ref": "struktura://schema/place/v1#/$defs/SizeSpec", "description": "Nennweite aus der Grössenreihe; allein angeben"},
+                "fittings":   {"$ref": "struktura://schema/place/v1#/$defs/FittingPolicy"}
+            }
+        })
+    }
+}
+
+impl Execute for PipeUpdate {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        Err(CommandError::internal(
+            "pipe.update läuft nur über die Sitzung",
+        ))
+    }
+}
+
+struct UpdatePrep {
+    library: Option<std::path::PathBuf>,
+}
+
+/// Planer für `pipe.update`: übersetzt auf `duct.update` bzw. `duct.resize` mit Kategorie `pipe`.
+#[derive(Debug, Default)]
+pub struct PipeUpdatePlanner;
+
+impl ExternalPlanner for PipeUpdatePlanner {
+    fn prepare(
+        &self,
+        input: &Value,
+        services: &Services,
+        _: &ProgressHandle,
+    ) -> Result<Prepared, CommandError> {
+        let _: PipeUpdate = serde_json::from_value(input.clone())
+            .map_err(|e| CommandError::validation("", &e.to_string()))?;
+        Ok(Box::new(UpdatePrep {
+            library: services.library.clone(),
+        }))
+    }
+
+    fn plan(
+        &self,
+        input: Value,
+        prepared: Prepared,
+        ctx: &mut PlanCtx<'_>,
+    ) -> Result<Planned, CommandError> {
+        let prep = *prepared
+            .downcast::<UpdatePrep>()
+            .map_err(|_| CommandError::internal("pipe.update: falsche Vorbereitung"))?;
+        let raw = input.as_object().cloned().unwrap_or_default();
+        let inp: PipeUpdate = serde_json::from_value(input)
+            .map_err(|e| CommandError::validation("", &e.to_string()))?;
+        let lib = prep.library.as_deref();
+        if let Some(size) = inp.size {
+            if inp.height.is_some()
+                || inp.lateral.is_some()
+                || raw.contains_key("insulation")
+                || inp.type_ref.is_some()
+            {
+                return Err(CommandError::validation(
+                    "/size",
+                    "Nennweite allein ändern; Höhe, Seite, Dämmung oder Typ in einem zweiten Aufruf",
+                ));
+            }
+            let r = crate::resize::DuctResize {
+                element: inp.element,
+                size,
+                scope: None,
+                fittings: inp.fittings,
+            };
+            let mut p = crate::resize::plan_resize(&r, lib, ctx, "pipe")?;
+            p.next = vec!["network_open_ends".into(), "connector_connect".into()];
+            return Ok(p);
+        }
+        let u = crate::update::DuctUpdate {
+            element: inp.element,
+            height: inp.height,
+            lateral: inp.lateral,
+            roll: None,
+            insulation: inp.insulation,
+            type_ref: inp.type_ref,
+            fittings: inp.fittings,
+        };
+        let mut p = crate::update::plan_update(&u, &raw, lib, ctx, "pipe")?;
+        p.next = vec!["pipe_set_slope".into(), "network_open_ends".into()];
+        Ok(p)
+    }
+
+    fn wants_blobs(&self) -> bool {
+        true
+    }
+}

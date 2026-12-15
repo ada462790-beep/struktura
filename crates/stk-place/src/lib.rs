@@ -128,6 +128,7 @@ pub fn planners() -> Vec<(
             "pipe.create",
             std::sync::Arc::new(pipe::PipePlanner { two: true }),
         ),
+        ("pipe.update", std::sync::Arc::new(pipe::PipeUpdatePlanner)),
         (
             "pipe.set_slope",
             std::sync::Arc::new(setslope::PipeSetSlopePlanner),
