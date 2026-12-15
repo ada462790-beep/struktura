@@ -705,3 +705,71 @@ session_only!(
     ProposalShow,
     ProposalStatus
 );
+
+// ───────────────────────────── level.list ─────────────────────────────
+
+/// Geschosse mit Höhen und Bezügen (Paket 37). Keine Eingabefelder (Claude am 15.12.2026 im
+/// Auftrag «alles selber» festgelegt): Ein Projekt hat wenige Geschosse, die Liste ist immer ganz.
+#[command(name = "level.list", level = "lesen", side_effect = "keiner", milestone = "I1", profiles = ["architektur"], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LevelList {}
+
+fn mm(m: f64) -> f64 {
+    (m * 1e6).round() / 1e3 + 0.0
+}
+
+impl Execute for LevelList {
+    fn execute(self, ctx: &Context) -> Result<Value, CommandError> {
+        let st = &ctx.snapshot.state;
+        let lv = level_elevations(st);
+        let mut rows = Vec::new();
+        for (k, (e, order, fbok)) in lv.iter().enumerate() {
+            let d = e
+                .components
+                .get("level")
+                .map(|c| c.data.clone())
+                .unwrap_or(Value::Null);
+            let build_up = d["floor_build_up"].as_f64().unwrap_or(0.0);
+            let binding = if d["elevation"].get("fix").is_some() {
+                "fix"
+            } else {
+                "chained"
+            };
+            let next = lv.get(k + 1).and_then(|n| n.2);
+            let storey = match (fbok, next) {
+                (Some(a), Some(b)) => json!(mm(b - a)),
+                _ => Value::Null,
+            };
+            let named: Vec<Value> = d["named"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|n| {
+                    let rel = n["rel_fbok"].as_f64().unwrap_or(0.0);
+                    json!({"name": n["name"], "rel_fbok": mm(rel), "z": fbok.map(|f| mm(f + rel))})
+                })
+                .collect();
+            let mut row = json!({
+                "id": short_or_uuid(e),
+                "name": e.name,
+                "order": order,
+                "fbok": fbok.map(mm),
+                "rbok": fbok.map(|f| mm(f - build_up)),
+                "floor_build_up": mm(build_up),
+                "binding": binding,
+                "storey_height": storey,
+                "named": named,
+                "kote": fbok.map_or_else(|| "?".into(), fmt_m),
+            });
+            if let Some(l) = d["long_name"].as_str() {
+                row["long_name"] = json!(l);
+            }
+            if let Some(u) = d["uk_abh"].as_f64() {
+                row["uk_abh"] = json!(mm(u));
+            }
+            rows.push(row);
+        }
+        Ok(json!({"levels": rows}))
+    }
+}
