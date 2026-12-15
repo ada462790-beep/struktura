@@ -119,6 +119,7 @@ pub fn run(entry: &CommandEntry, ctx: &Context, input: Value) -> Result<Value, V
         return Err(err.envelope());
     }
     let mut ctx = ctx.clone();
+    ctx.reset_untrusted();
     if let Value::Object(m) = &input {
         for k in COMMON_KEYS {
             if let Some(v) = m.get(*k) {
@@ -128,6 +129,11 @@ pub fn run(entry: &CommandEntry, ctx: &Context, input: Value) -> Result<Value, V
     }
     let ctx = &ctx;
     let result = (entry.exec)(ctx, input).map_err(|e| e.envelope())?;
+    let untrusted: Vec<String> = ctx
+        .untrusted_pointers()
+        .into_iter()
+        .map(|p| format!("/result{p}"))
+        .collect();
     Ok(json!({
         "ok": true,
         "command": entry.name,
@@ -137,7 +143,7 @@ pub fn run(entry: &CommandEntry, ctx: &Context, input: Value) -> Result<Value, V
         "warnings": [],
         "notes": [],
         "next": [],
-        "untrusted": []
+        "untrusted": untrusted
     }))
 }
 

@@ -18,8 +18,18 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: IFC-Worker (A14) – Python mit gepinntem IfcOpenShell
+        run: |
+          python -m venv .venv-ifcd
+          .venv-ifcd/bin/pip install --disable-pip-version-check -r workers/stk-ifcd/requirements.lock
       - name: Tests
         run: cargo test --workspace --locked
+        env:
+          STK_IFCD_PYTHON: ${{ github.workspace }}/.venv-ifcd/bin/python
+          STK_REQUIRE_IFCD: "1"
       - name: Register (A28) – generated/ aktuell und gleich C
         run: cargo xtask regen --check
       - name: Layercheck (D-2)

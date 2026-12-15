@@ -1,0 +1,11 @@
+# stk-ifcd – feste Versionen (A14). Spike: PyPI-Wheel von IfcOpenShell (LGPL-3.0, eigener Prozess).
+# Eigener CGAL-freier Build folgt (A14). Nachführen nur mit Paket-Aufgabe.
+ifcopenshell==0.9.0.post1
+isodate==0.7.2
+lark==1.3.1
+numpy==2.5.5
+pyparsing==3.3.3
+python-dateutil==4.0.0
+shapely==2.2.0
+typing_extensions==4.16.0
+tzdata==2026.6

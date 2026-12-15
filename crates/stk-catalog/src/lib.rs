@@ -52,5 +52,5 @@ pub use catalog::Catalog;
 pub use envelope::{CommandError, run};
 pub use errors::{ErrorCode, WarningCode};
 pub use inventory;
-pub use spec::{CommandEntry, CommandSpec, Context, Execute};
+pub use spec::{CommandEntry, CommandSpec, Context, Execute, Extension, Services};
 pub use stk_catalog_macros::command;

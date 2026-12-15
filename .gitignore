@@ -2,3 +2,5 @@
 *.stk-wal
 *.stk-shm
 /tmp
+.venv-ifcd/
+__pycache__/
