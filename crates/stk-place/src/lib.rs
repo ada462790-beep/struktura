@@ -3,6 +3,7 @@
 //! Paket 18: Fangmerkmale der Referenzschicht ([`features`]) und `model.snap_points` ([`snap`]).
 
 pub mod features;
+pub mod offset;
 pub mod polyline;
 pub mod scene;
 pub mod snap;
