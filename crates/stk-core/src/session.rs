@@ -93,18 +93,8 @@ fn read_only_guard(state: &State, ops: &[Op]) -> Result<(), CommandError> {
             | Op::Remove { id, .. } => id,
             _ => continue,
         };
-        if let Some(e) = state.entity(id)
-            && e.ref_model.is_some()
-        {
-            let label = e
-                .short_id
-                .map(|s| s.to_string())
-                .unwrap_or_else(|| id.0.to_string());
-            return Err(CommandError::new(
-                ErrorCode::E_READ_ONLY_REFERENCE,
-                format!("{label} gehört zur Referenzschicht und ist schreibgeschützt"),
-            )
-            .hint("Eigene Angaben in einer eigenen Entität mit Beziehung refers_to ablegen; die Referenz ändert nur ein Reimport."));
+        if state.entity(id).is_some_and(|e| e.ref_model.is_some()) {
+            return Err(cmds::read_only_error(state, id));
         }
     }
     Ok(())
