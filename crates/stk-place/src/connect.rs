@@ -837,6 +837,7 @@ mod tests {
 
     fn kit() -> Kit {
         Kit {
+            category: "duct".into(),
             type_ref: "lib:t".into(),
             size: "250".into(),
             d: 0.25,
@@ -845,6 +846,7 @@ mod tests {
             allowance_bottom: 0.05,
             allowance_side: 0.03,
             duct_gender: "female".into(),
+            joint: "push".into(),
             bend: Some(crate::polyline::BendKit {
                 type_ref: "lib:b".into(),
                 r: 0.25,

@@ -17,6 +17,7 @@ pub mod measure;
 pub mod netz;
 pub mod offset;
 pub mod partupdate;
+pub mod pipe;
 pub mod place;
 pub mod polyline;
 pub mod ports;
@@ -118,6 +119,14 @@ pub fn planners() -> Vec<(
             std::sync::Arc::new(entmove::EntityMovePlanner),
         ),
         ("check.run", std::sync::Arc::new(check::CheckRunPlanner)),
+        (
+            "pipe.create_polyline",
+            std::sync::Arc::new(pipe::PipePlanner { two: false }),
+        ),
+        (
+            "pipe.create",
+            std::sync::Arc::new(pipe::PipePlanner { two: true }),
+        ),
         (
             "ifc.export",
             std::sync::Arc::new(ifcexport::IfcExportPlanner),

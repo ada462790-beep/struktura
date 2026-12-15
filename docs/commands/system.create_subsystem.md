@@ -1,6 +1,7 @@
 # system.create_subsystem
 
-Teilsystem einer Lüftungsanlage anlegen (ZUL/ABL/AUL/FOL/UML; B-8.2.2). Kurz-ID `SY-…`, Beziehung
+Teilsystem einer Anlage anlegen: Luftarten ZUL/ABL/AUL/FOL/UML (B-8.2.2) bzw. Rohrnetze VL/RL/KON
+(B-8.24, C §6.0.4). Kurz-ID `SY-…`, Beziehung
 `part_of` zur Anlage. Platzierbefehle nehmen das Teilsystem als `system`.
 
 - Stufe vorschlagen, Seiteneffekt Vorschlag, Meilenstein I1, Profile `lueftung_rechnen`,
@@ -8,12 +9,14 @@ Teilsystem einer Lüftungsanlage anlegen (ZUL/ABL/AUL/FOL/UML; B-8.2.2). Kurz-ID
 - Eingabefelder freigegeben vom Auftraggeber am 15.12.2026: `system` (Anlage), `kind`
   (`ZUL`, `ABL`, `AUL`, `FOL`, `UML`), `name` (eindeutig), optional `design_temp` (z. B. `"20 °C"`)
   und `tightness` (Dichtheitsklasse `A`–`D`).
-- Nur Anlagen mit Medium `air`; Vorlauf/Rücklauf für Wasser folgen mit dem Fachmodul Heizung.
+- Anlagen mit Medium `air` nehmen nur ZUL/ABL/AUL/FOL/UML; alle anderen Medien nur `VL`
+  (Vorlauf), `RL` (Rücklauf) und `KON` (Kondensat). VL/RL/KON hat Claude am 15.12.2026 im Auftrag
+  «alles selber» für die Rohrbefehle (Paket 50) ergänzt.
 - Antwort: `id`, `name`, `system`.
 
 ## Fehler
 
-- `E_VALIDATION`: keine Anlage (`/system`), Anlage nicht Medium `air` (`/kind`), Name gibt es
+- `E_VALIDATION`: keine Anlage (`/system`), Art passt nicht zum Medium der Anlage (`/kind`), Name gibt es
   schon (`/name`).
 - `E_NOT_FOUND`: Anlage gibt es nicht.
 - `E_UNIT`: Temperatur nicht lesbar (`/design_temp`).

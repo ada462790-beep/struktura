@@ -25,7 +25,8 @@ pub enum Medium {
     DrinkingWater,
 }
 
-/// Art eines Lüftungs-Teilsystems.
+/// Art eines Teilsystems: Luftarten (Lüftung) bzw. Vorlauf/Rücklauf (Rohrnetze, B-8.24;
+/// VL/RL/KON von Claude am 15.12.2026 im Auftrag «alles selber» ergänzt).
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
 pub enum SubsystemKind {
     #[serde(rename = "ZUL")]
@@ -38,6 +39,13 @@ pub enum SubsystemKind {
     Fol,
     #[serde(rename = "UML")]
     Uml,
+    #[serde(rename = "VL")]
+    Vl,
+    #[serde(rename = "RL")]
+    Rl,
+    /// Kondensat (C §6.0.4, Beispiel `system:KON-1`).
+    #[serde(rename = "KON")]
+    Kon,
 }
 
 /// Dichtheitsklasse (B-8.10.3).
@@ -63,7 +71,7 @@ pub struct SystemCreate {
     pub classification: Option<BTreeMap<String, String>>,
 }
 
-/// Legt ein Teilsystem einer Anlage an (ZUL/ABL/AUL/FOL/UML).
+/// Legt ein Teilsystem einer Anlage an (ZUL/ABL/AUL/FOL/UML bzw. VL/RL/KON).
 #[command(name = "system.create_subsystem", level = "vorschlagen", side_effect = "Vorschlag", milestone = "I1", profiles = ["lueftung_rechnen", "lueftung_planen", "hlk"], output = Value)]
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -71,7 +79,7 @@ pub struct SystemCreateSubsystem {
     /// Anlage (Kurz-ID `AN-…` oder `system:<Name>`).
     #[schemars(length(min = 1))]
     pub system: String,
-    /// Art: ZUL, ABL, AUL, FOL, UML.
+    /// Art: ZUL, ABL, AUL, FOL, UML (Luft) bzw. VL, RL, KON (Rohrnetze).
     pub kind: SubsystemKind,
     /// Name, eindeutig im Projekt (z. B. «ZUL-1»); Ansprache dann `subsystem:ZUL-1`.
     #[schemars(length(min = 1, max = 200))]
@@ -206,7 +214,18 @@ impl ExternalPlanner for SubsystemCreatePlanner {
             .suggest("system.create", json!({"name": "Lüftung", "medium": "air"})));
         }
         let medium = pe.components.get("plant").map(|c| c.data["medium"].clone());
-        if medium != Some(json!("air")) {
+        let air = medium == Some(json!("air"));
+        let pipe_kind = matches!(
+            inp.kind,
+            SubsystemKind::Vl | SubsystemKind::Rl | SubsystemKind::Kon
+        );
+        if air && pipe_kind {
+            return Err(CommandError::validation(
+                "/kind",
+                "VL/RL/KON gibt es nur in Rohrnetz-Anlagen (Medium nicht «air»)",
+            ));
+        }
+        if !air && !pipe_kind {
             return Err(CommandError::validation(
                 "/kind",
                 "ZUL/ABL/AUL/FOL/UML gibt es nur in Anlagen mit Medium «air»",
