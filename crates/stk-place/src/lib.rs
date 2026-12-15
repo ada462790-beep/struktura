@@ -25,6 +25,10 @@ pub fn planners() -> Vec<(
             std::sync::Arc::new(polyline::DuctPolylinePlanner),
         ),
         (
+            "duct.offset",
+            std::sync::Arc::new(offset::DuctOffsetPlanner),
+        ),
+        (
             "system.create",
             std::sync::Arc::new(system::SystemCreatePlanner),
         ),
