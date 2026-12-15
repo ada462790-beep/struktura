@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 47,
+  "implemented": 48,
   "commands": [
     {
       "command": "ahu.check",
