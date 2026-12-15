@@ -17,6 +17,7 @@ use crate::actor::{Actor, CoreError};
 use crate::approver::ApproverPolicy;
 use crate::changeset::{Author, AuthorKind, Changeset, Kind};
 use crate::cmds::{self, Plan, PlanCtx, Planned};
+use crate::jobs::{ExternalPlanner, Job, Poll, Prepared, ProgressHandle};
 use crate::ops::{self, Op};
 
 /// Stufen nach C §1.8, aufsteigend.
@@ -81,6 +82,34 @@ const SESSION_READS: &[&str] = &[
     "proposal.status",
 ];
 
+/// Referenzentitäten sind schreibgeschützt (A20): nur `ifc.import` und `ref_model.*` ändern sie.
+/// Beziehungen mit einem Ende in der Referenzschicht gehören zur eigenen Seite und sind erlaubt.
+fn read_only_guard(state: &State, ops: &[Op]) -> Result<(), CommandError> {
+    for op in ops {
+        let id = match op {
+            Op::Delete { id, .. }
+            | Op::Set { id, .. }
+            | Op::Add { id, .. }
+            | Op::Remove { id, .. } => id,
+            _ => continue,
+        };
+        if let Some(e) = state.entity(id)
+            && e.ref_model.is_some()
+        {
+            let label = e
+                .short_id
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| id.0.to_string());
+            return Err(CommandError::new(
+                ErrorCode::E_READ_ONLY_REFERENCE,
+                format!("{label} gehört zur Referenzschicht und ist schreibgeschützt"),
+            )
+            .hint("Eigene Angaben in einer eigenen Entität mit Beziehung refers_to ablegen; die Referenz ändert nur ein Reimport."));
+        }
+    }
+    Ok(())
+}
+
 /// Titel eines Vorschlags: aus `proposal.create`, sonst der erste Befehl.
 fn proposal_title(commands: &Value) -> String {
     let first = &commands[0];
@@ -126,6 +155,10 @@ pub struct Session<C: Clock + Clone> {
     pub profiles: Vec<String>,
     /// Aussenwelt für Befehle: freigegebene Ordner (Standard: Projektordner) und Hilfsprozesse.
     pub services: stk_catalog::Services,
+    /// Planer für Befehle aus anderen Crates (z. B. `ifc.import`), nach Befehlsname.
+    pub planners: BTreeMap<String, std::sync::Arc<dyn ExternalPlanner>>,
+    jobs: BTreeMap<String, Job>,
+    prepared: Option<Prepared>,
 }
 
 impl<C: Clock + Clone> std::fmt::Debug for Session<C> {
@@ -184,6 +217,9 @@ impl<C: Clock + Clone> Session<C> {
             session_id,
             profiles: vec!["core".into()],
             services,
+            planners: BTreeMap::new(),
+            jobs: BTreeMap::new(),
+            prepared: None,
         }
     }
 
@@ -320,6 +356,7 @@ impl<C: Clock + Clone> Session<C> {
             return Ok(env);
         }
         let env = match entry.name {
+            n if self.planners.contains_key(n) => self.start_job(n, entry.version, input)?,
             "proposal.accept" => self.proposal_accept(&input)?,
             "proposal.withdraw" => self.proposal_withdraw(&input)?,
             "proposal.create" => self.proposal_create(&input)?,
@@ -410,6 +447,42 @@ impl<C: Clock + Clone> Session<C> {
                 "tainted": false,
                 "taint_sources": [],
             }),
+            "job.status" | "job.result"
+                if self
+                    .jobs
+                    .contains_key(input["job_id"].as_str().unwrap_or_default()) =>
+            {
+                let id = input["job_id"].as_str().unwrap_or_default().to_string();
+                let wait =
+                    std::time::Duration::from_secs(input["wait_s"].as_u64().unwrap_or(0).min(30));
+                self.drive_job(
+                    &id,
+                    if name == "job.status" {
+                        wait
+                    } else {
+                        std::time::Duration::ZERO
+                    },
+                );
+                let job = &self.jobs[&id];
+                return match (name, &job.outcome) {
+                    ("job.status", None) => Ok(job.running_envelope(&id)),
+                    ("job.status", Some(o)) => Ok(
+                        json!({"ok": true, "status": if o.is_ok() { "done" } else { "failed" }, "job_id": id}),
+                    ),
+                    (_, None) => Err(CommandError::new(
+                        ErrorCode::E_JOB_RUNNING,
+                        format!("Job «{id}» läuft noch"),
+                    )
+                    .hint("job_status mit wait_s abwarten, dann job_result.")
+                    .suggest("job.status", json!({"job_id": id, "wait_s": 30}))),
+                    (_, Some(Ok(env))) => Ok(env.clone()),
+                    (_, Some(Err(env))) => {
+                        Err(CommandError::from_envelope(env).unwrap_or_else(|| {
+                            CommandError::new(ErrorCode::E_JOB_FAILED, "Job fehlgeschlagen")
+                        }))
+                    }
+                };
+            }
             "job.status" | "job.result" => {
                 let id = input["job_id"].as_str().unwrap_or_default();
                 return Err(CommandError::new(
@@ -647,6 +720,14 @@ impl<C: Clock + Clone> Session<C> {
         state: &State,
         reserve: bool,
     ) -> Result<(Planned, Vec<(String, u32)>), CommandError> {
+        let external = self.planners.get(name).cloned();
+        let prepared = if external.is_some() {
+            Some(self.prepared.take().ok_or_else(|| {
+                CommandError::internal(&format!("{name}: keine vorbereiteten Daten"))
+            })?)
+        } else {
+            None
+        };
         // Kurz-IDs: Zähler aus der Datei, lokal weitergezählt; reserviert wird nur beim Speichern.
         let mut next: BTreeMap<String, u32> = BTreeMap::new();
         let mut used: Vec<(String, u32)> = Vec::new();
@@ -681,7 +762,13 @@ impl<C: Clock + Clone> Session<C> {
             "entity.delete" => serde_json::from_value::<cmds::EntityDelete>(own)
                 .map_err(de)?
                 .plan(&mut ctx)?,
-            other => return Err(CommandError::internal(&format!("kein Planer für {other}"))),
+            "ref_model.align" => serde_json::from_value::<crate::align::RefModelAlign>(own)
+                .map_err(de)?
+                .plan(&mut ctx)?,
+            other => match (external, prepared) {
+                (Some(p), Some(data)) => p.plan(own, data, &mut ctx)?,
+                _ => return Err(CommandError::internal(&format!("kein Planer für {other}"))),
+            },
         };
         if reserve {
             for (prefix, n) in &used {
@@ -760,7 +847,15 @@ impl<C: Clock + Clone> Session<C> {
             }
             None => (*snap.state).clone(),
         };
-        let (planned, _) = self.plan(name, own.clone(), &overlay, !dry_run)?;
+        let (mut planned, _) = self.plan(name, own.clone(), &overlay, !dry_run)?;
+        if !(name == "ifc.import" || name.starts_with("ref_model.")) {
+            read_only_guard(&overlay, &planned.ops)?;
+        }
+        if !dry_run {
+            self.actor
+                .store_blobs(&std::mem::take(&mut planned.blobs))
+                .map_err(core_err)?;
+        }
         if let Some(b) = base
             && b < snap.rev
         {
@@ -812,7 +907,8 @@ impl<C: Clock + Clone> Session<C> {
             "ok": true, "command": name, "command_version": version,
             "revision": {"variant": "main", "base": snap.rev, "after": null},
             "proposal": {"id": sid, "status": status, "requires_confirmation": false, "confirmation_id": null, "confirmation_reasons": []},
-            "result": planned.result, "diff": diff, "warnings": [], "notes": [], "next": ["proposal_accept"], "untrusted": []
+            "result": planned.result, "diff": diff, "warnings": [], "notes": [], "next": ["proposal_accept"],
+            "untrusted": planned.untrusted.iter().map(|p| json!({"path": format!("/result{p}"), "source": name})).collect::<Vec<_>>()
         });
         if apply {
             let acc = self.accept(&sid)?;
@@ -821,6 +917,89 @@ impl<C: Clock + Clone> Session<C> {
             env["next"] = json!(["history_undo"]);
         }
         Ok(env)
+    }
+
+    /// Befehl mit «Job ja» und externem Planer (C §1.7): vorbereiten im Thread, höchstens 5 s
+    /// warten, sonst Job-Handle.
+    fn start_job(&mut self, name: &str, version: u32, input: Value) -> Result<Value, CommandError> {
+        let planner = self
+            .planners
+            .get(name)
+            .cloned()
+            .ok_or_else(|| CommandError::internal(&format!("kein Planer für {name}")))?;
+        let mut own = input.clone();
+        if let Value::Object(m) = &mut own {
+            for k in stk_catalog::envelope::COMMON_KEYS {
+                m.remove(*k);
+            }
+        }
+        let services = self.services.clone();
+        let progress = ProgressHandle::default();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let p2 = progress.clone();
+        std::thread::Builder::new()
+            .name(format!("job {name}"))
+            .spawn(move || {
+                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    planner.prepare(&own, &services, &p2)
+                }))
+                .unwrap_or_else(|_| {
+                    Err(CommandError::new(
+                        ErrorCode::E_JOB_FAILED,
+                        "Job abgebrochen (Panik)",
+                    ))
+                });
+                let _ = tx.send(r);
+            })
+            .map_err(|e| CommandError::internal(&e.to_string()))?;
+        let job_id = format!("job_{}", self.ids.next_id().0.simple());
+        self.jobs.insert(
+            job_id.clone(),
+            Job {
+                command: name.into(),
+                version,
+                input,
+                rx: Some(rx),
+                progress,
+                outcome: None,
+            },
+        );
+        self.drive_job(&job_id, crate::jobs::SYNC_WAIT);
+        let job = &self.jobs[&job_id];
+        match &job.outcome {
+            None => Ok(job.running_envelope(&job_id)),
+            Some(Ok(env)) => Ok(env.clone()),
+            Some(Err(env)) => Err(CommandError::from_envelope(env).unwrap_or_else(|| {
+                CommandError::new(ErrorCode::E_JOB_FAILED, "Job fehlgeschlagen")
+            })),
+        }
+    }
+
+    /// Wartet höchstens `wait` auf den Job und schliesst ihn ab (Vorschlag), wenn er fertig ist.
+    fn drive_job(&mut self, job_id: &str, wait: std::time::Duration) {
+        let Some(job) = self.jobs.get_mut(job_id) else {
+            return;
+        };
+        if job.outcome.is_some() {
+            return;
+        }
+        let ready = match job.poll(wait) {
+            Poll::Running => return,
+            Poll::Ready(r) => r,
+        };
+        let (command, version, input) = (job.command.clone(), job.version, job.input.clone());
+        let outcome = match ready {
+            Err(e) => Err(e),
+            Ok(data) => {
+                self.prepared = Some(data);
+                let r = self.write_command(&command, version, input);
+                self.prepared = None;
+                r
+            }
+        };
+        if let Some(job) = self.jobs.get_mut(job_id) {
+            job.outcome = Some(outcome.map_err(|e| e.envelope()));
+        }
     }
 
     fn check_stale(&self, base: i64, ops: &[Op]) -> Result<(), CommandError> {

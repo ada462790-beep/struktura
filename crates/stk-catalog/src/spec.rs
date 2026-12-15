@@ -47,6 +47,16 @@ pub struct Context {
 /// kennt nur Methode und JSON; Fehler kommen als Registercodes (`E_WORKER_UNAVAILABLE` …).
 pub trait Extension: Send + Sync + std::fmt::Debug {
     fn call(&self, method: &str, params: Value) -> Result<Value, CommandError>;
+
+    /// Wie `call`, mit eigener Frist für lange Läufe (Jobs, C §1.7). Standard: `call`.
+    fn call_with_deadline(
+        &self,
+        method: &str,
+        params: Value,
+        _deadline: std::time::Duration,
+    ) -> Result<Value, CommandError> {
+        self.call(method, params)
+    }
 }
 
 /// Was die Sitzung einem Befehl an Aussenwelt gibt. Leer = kein Zugriff.
