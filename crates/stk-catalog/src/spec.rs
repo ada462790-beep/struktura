@@ -54,6 +54,8 @@ pub trait Extension: Send + Sync + std::fmt::Debug {
 pub struct Services {
     /// Freigegebene Ordner zum Lesen (C §6.6 `allowed_read`); zuerst der Projektordner.
     pub read_dirs: Vec<std::path::PathBuf>,
+    /// Bürobibliothek `library.stklib` (A25), falls vorhanden.
+    pub library: Option<std::path::PathBuf>,
     /// Hilfsprozesse nach Namen (`ifc`, später `occt`).
     pub extensions: std::collections::BTreeMap<String, std::sync::Arc<dyn Extension>>,
 }

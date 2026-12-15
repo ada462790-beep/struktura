@@ -31,4 +31,56 @@ pub fn attach_workers<C: stk_foundation::id::Clock + Clone>(session: &mut stk_co
         .services
         .extensions
         .insert(stk_ifc::EXTENSION.into(), stk_ifc::extension_from_env());
+    session.services.library = stk_library::store::default_path();
+}
+
+/// `struktura library import`: Kataloge (Format v0) in die Bürobibliothek. Pflegearbeit ausserhalb
+/// eines Projekts (A25); der Befehl `library.import` mit Stufe `verwalten` folgt mit den Jobs.
+pub fn library_import(
+    library: Option<&std::path::Path>,
+    files: &[&std::path::Path],
+) -> Result<String, String> {
+    let path = library
+        .map(std::path::Path::to_path_buf)
+        .or_else(stk_library::store::default_path)
+        .ok_or("Kein Ort für die Bürobibliothek (STK_LIBRARY setzen)")?;
+    let mut lib = stk_library::Library::create_or_open(&path).map_err(|e| e.to_string())?;
+    let mut out = format!("Bürobibliothek {}\n", path.display());
+    for f in files {
+        let text = std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?;
+        let doc: serde_json::Value =
+            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", f.display()))?;
+        let (key, n, hash) = lib
+            .import(&doc, Some(f))
+            .map_err(|e| format!("{}: {e}", f.display()))?;
+        out.push_str(&format!("{key}: {n} Typen, b3:{}\n", &hash[..12]));
+    }
+    Ok(out)
+}
+
+/// `struktura library lint`: Schema-Lint ohne Import (Format v0).
+pub fn library_lint(files: &[&std::path::Path]) -> Result<String, String> {
+    let mut docs = Vec::new();
+    for f in files {
+        let text = std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?;
+        let doc: serde_json::Value =
+            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", f.display()))?;
+        docs.push((*f, doc));
+    }
+    let known: std::collections::BTreeSet<String> = docs
+        .iter()
+        .flat_map(|(_, d)| d["types"].as_array().cloned().unwrap_or_default())
+        .filter_map(|t| t["key"].as_str().map(str::to_string))
+        .collect();
+    let mut bad = String::new();
+    for (f, d) in &docs {
+        for x in stk_library::format::lint(d, Some(f), &known) {
+            bad.push_str(&format!("{}: {}: {}\n", f.display(), x.pointer, x.message));
+        }
+    }
+    if bad.is_empty() {
+        Ok(format!("ok: {} Datei(en)\n", docs.len()))
+    } else {
+        Err(bad)
+    }
 }

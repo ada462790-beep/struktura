@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "struktura://schema/catalog/v0",
+  "title": "Struktura-Katalogformat v0 (A25)",
+  "description": "Bauteilkatalog: Typen mit Grössenreihe bzw. Raster, Winkeln, Port-Schablonen und Einbaudaten. Ohne CEL; Werte aus der Grössenzeile über {\"column\": …}; die Spalten length (Exemplarlänge) und angle (gewählter Winkel) kommen vom Exemplar. Eingefroren mit Paket 15; Änderungen nur als v1.",
+  "type": "object",
+  "required": ["format", "format_version", "catalog", "types"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": "struktura-catalog"},
+    "format_version": {"const": 0},
+    "catalog": {"$ref": "#/$defs/Catalog"},
+    "types": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Type"}}
+  },
+  "$defs": {
+    "Key": {"type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$", "maxLength": 120},
+    "Quantity": {"type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)? ?[^0-9 ].*$", "description": "Zahl mit Einheit (A08), z. B. \"60 mm\""},
+    "Angle": {"type": "number", "minimum": 0, "maximum": 180, "description": "Grad"},
+    "ValueRef": {
+      "description": "fester Wert oder Spalte der Grössenzeile mal Faktor",
+      "oneOf": [
+        {"$ref": "#/$defs/Quantity"},
+        {"type": "object", "required": ["column"], "additionalProperties": false, "properties": {
+          "column": {"type": "string"},
+          "factor": {"type": "number", "default": 1},
+          "add": {"$ref": "#/$defs/Quantity"}}}
+      ]
+    },
+    "Catalog": {
+      "type": "object",
+      "required": ["key", "title", "version", "manufacturer", "validity", "trust"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {"$ref": "#/$defs/Key"},
+        "title": {"type": "string", "maxLength": 200},
+        "version": {"type": "string", "maxLength": 40},
+        "manufacturer": {"type": "string", "description": "Hersteller oder \"Norm\""},
+        "norm": {"type": "string", "description": "z. B. \"SN EN 1506\", nur bei manufacturer = Norm"},
+        "validity": {
+          "type": "object",
+          "required": ["date", "source"],
+          "additionalProperties": false,
+          "properties": {
+            "date": {"type": "string", "format": "date"},
+            "source": {"type": "string", "description": "Datei, Seite, Norm-Ausgabe"},
+            "license": {"type": "string"}
+          }
+        },
+        "trust": {"enum": ["untrusted", "confirmed_by_review"], "description": "K09; confirmed_by_review nur für vom Auftraggeber freigegebene Dateien unter catalogs/"},
+        "note": {"type": "string"}
+      }
+    },
+    "Type": {
+      "type": "object",
+      "required": ["key", "name", "category", "shape", "size_mode", "columns", "sizes", "ports"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {"$ref": "#/$defs/Key"},
+        "name": {"type": "string", "maxLength": 200},
+        "category": {"enum": ["duct", "pipe", "fitting", "connector", "flex", "insulation", "support", "damper", "terminal", "valve", "equipment"]},
+        "fitting_kind": {"enum": ["bend", "offset", "tee", "cross", "saddle", "branch", "reducer", "transition", "end_cap", "access_door", "nipple", "socket", "flange_pair"]},
+        "shape": {"enum": ["round", "rect", "dn"]},
+        "product_line": {"type": "string"},
+        "material": {"type": "string"},
+        "medium": {"type": "array", "items": {"type": "string"}},
+        "classification": {"type": "array", "items": {"type": "object", "required": ["system", "code"], "additionalProperties": false,
+          "properties": {"system": {"type": "string"}, "code": {"type": "string"}}}},
+        "columns": {
+          "type": "array", "minItems": 1,
+          "items": {"type": "object", "required": ["name", "dimension"], "additionalProperties": false, "properties": {
+            "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            "dimension": {"enum": ["length", "mass", "area", "ratio", "angle", "text"]},
+            "title": {"type": "string"}}}
+        },
+        "size_mode": {
+          "oneOf": [
+            {"type": "object", "required": ["mode"], "additionalProperties": false, "properties": {"mode": {"const": "list"}}},
+            {"type": "object", "required": ["mode", "step", "min", "max"], "additionalProperties": false, "properties": {
+              "mode": {"const": "grid"},
+              "step": {"$ref": "#/$defs/Quantity"},
+              "min": {"$ref": "#/$defs/Quantity"},
+              "max": {"$ref": "#/$defs/Quantity"},
+              "aspect_max": {"type": "number", "minimum": 1},
+              "columns": {"type": "object", "description": "Spaltenwerte aus b und h, z. B. {\"b\": {\"column\": \"b\"}}", "additionalProperties": {"$ref": "#/$defs/ValueRef"}}}}
+          ]
+        },
+        "angle_mode": {
+          "oneOf": [
+            {"type": "object", "required": ["mode", "angles"], "additionalProperties": false, "properties": {
+              "mode": {"const": "series"}, "angles": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Angle"}}}},
+            {"type": "object", "required": ["mode", "min", "max"], "additionalProperties": false, "properties": {
+              "mode": {"const": "continuous"}, "min": {"$ref": "#/$defs/Angle"}, "max": {"$ref": "#/$defs/Angle"}, "step": {"type": "number", "exclusiveMinimum": 0}}}
+          ]
+        },
+        "sizes": {
+          "type": "array",
+          "description": "bei size_mode grid leer oder Ausnahmen",
+          "items": {"type": "object", "required": ["key", "values"], "additionalProperties": false, "properties": {
+            "key": {"type": "string", "pattern": "^[0-9]+(x[0-9]+)?(/[0-9]+(x[0-9]+)?)?$", "description": "\"250\", \"400x200\", Reduktion \"250/160\""},
+            "values": {"type": "object", "additionalProperties": {"type": ["string", "number"]}, "description": "Längen als Grösse mit Einheit (Lint), Text und Zahlen frei"},
+            "article_number": {"type": "string"}}}
+        },
+        "preferred": {"type": "array", "items": {"type": "string"}, "description": "Büro-Vorzugsmasse (F15)"},
+        "ports": {
+          "type": "array", "minItems": 1,
+          "items": {"type": "object", "required": ["name", "shape", "dimension", "joint", "gender", "flow"], "additionalProperties": false, "properties": {
+            "name": {"type": "string", "pattern": "^port\\[[a-z0-9_]+\\]$"},
+            "medium": {"type": "string", "default": "wie Anschluss"},
+            "shape": {"enum": ["round", "rect", "dn"]},
+            "dimension": {"type": "array", "minItems": 1, "maxItems": 2, "items": {"$ref": "#/$defs/ValueRef"}, "description": "rund [d], eckig [b, h], DN [dn]"},
+            "joint": {"enum": ["push", "flange", "slide_bar", "weld", "press", "thread", "solder", "glue", "clamp", "flex"]},
+            "gender": {"enum": ["male", "female", "neutral"]},
+            "insertion": {"$ref": "#/$defs/ValueRef"},
+            "overhang": {"$ref": "#/$defs/ValueRef"},
+            "angular_play": {"$ref": "#/$defs/Angle"},
+            "flow": {"enum": ["in", "out", "both"]},
+            "frame": {"type": "object", "required": ["position", "direction"], "additionalProperties": false, "properties": {
+              "position": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/ValueRef"}},
+              "direction": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+              "angle_dependent": {"type": "boolean", "description": "Lage folgt dem Winkel (angle_mode); der Generator rechnet sie"}}}}}
+        },
+        "delivery_length": {"$ref": "#/$defs/ValueRef"},
+        "bendable": {"type": "object", "required": ["min_radius"], "additionalProperties": false, "properties": {"min_radius": {"$ref": "#/$defs/ValueRef"}}},
+        "max_length": {"$ref": "#/$defs/ValueRef"},
+        "support_allowance": {"type": "object", "additionalProperties": false, "properties": {
+          "bottom": {"$ref": "#/$defs/ValueRef"}, "side": {"$ref": "#/$defs/ValueRef"}, "top": {"$ref": "#/$defs/ValueRef"}}},
+        "service_zones": {"type": "array", "items": {"type": "object", "required": ["name", "side", "depth"], "additionalProperties": false, "properties": {
+          "name": {"type": "string"}, "side": {"enum": ["top", "bottom", "left", "right", "front", "back"]},
+          "depth": {"$ref": "#/$defs/ValueRef"}, "width": {"$ref": "#/$defs/ValueRef"}}}},
+        "install_reference": {"type": "string", "description": "Einbauebene, z. B. \"blade_plane\""},
+        "system": {"type": "object", "description": "Formstück- und Verbindertypen je Rolle (A23), z. B. {\"bend\": \"norm.x.bogen\"}",
+          "additionalProperties": {"$ref": "#/$defs/Key"}}
+      }
+    }
+  }
+}

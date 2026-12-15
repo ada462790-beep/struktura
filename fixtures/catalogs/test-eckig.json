@@ -1,0 +1,110 @@
+{
+ "format": "struktura-catalog",
+ "format_version": 0,
+ "catalog": {
+  "key": "test.eckig",
+  "title": "Testkatalog Kanal eckig (keine Normwerte)",
+  "version": "0.1",
+  "manufacturer": "Test",
+  "validity": {
+   "date": "2026-12-14",
+   "source": "Testdaten Paket 15, frei erfunden",
+   "license": "CC0"
+  },
+  "trust": "untrusted"
+ },
+ "types": [
+  {
+   "key": "test.eckig.kanal",
+   "name": "Testkanal eckig",
+   "category": "duct",
+   "shape": "rect",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "b",
+     "dimension": "length"
+    },
+    {
+     "name": "h",
+     "dimension": "length"
+    }
+   ],
+   "size_mode": {
+    "mode": "grid",
+    "step": "50 mm",
+    "min": "100 mm",
+    "max": "1000 mm",
+    "aspect_max": 4
+   },
+   "sizes": [],
+   "preferred": [
+    "400x200",
+    "500x250"
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "rect",
+     "dimension": [
+      {
+       "column": "b"
+      },
+      {
+       "column": "h"
+      }
+     ],
+     "joint": "flange",
+     "gender": "neutral",
+     "overhang": "30 mm",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "rect",
+     "dimension": [
+      {
+       "column": "b"
+      },
+      {
+       "column": "h"
+      }
+     ],
+     "joint": "flange",
+     "gender": "neutral",
+     "overhang": "30 mm",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "length"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "delivery_length": "1500 mm"
+  }
+ ]
+}
