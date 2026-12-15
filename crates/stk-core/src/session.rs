@@ -17,7 +17,7 @@ use crate::actor::{Actor, CoreError};
 use crate::approver::ApproverPolicy;
 use crate::changeset::{Author, AuthorKind, Changeset, Kind};
 use crate::cmds::{self, Plan, PlanCtx, Planned};
-use crate::jobs::{ExternalPlanner, Job, Poll, Prepared, ProgressHandle};
+use crate::jobs::{ExternalPlanner, ExternalReader, Job, Poll, Prepared, ProgressHandle};
 use crate::ops::{self, Op};
 
 /// Stufen nach C §1.8, aufsteigend.
@@ -157,6 +157,8 @@ pub struct Session<C: Clock + Clone> {
     pub services: stk_catalog::Services,
     /// Planer für Befehle aus anderen Crates (z. B. `ifc.import`), nach Befehlsname.
     pub planners: BTreeMap<String, std::sync::Arc<dyn ExternalPlanner>>,
+    /// Lesebefehle aus anderen Crates mit Zugriff auf Blobs (z. B. `model.snap_points`).
+    pub readers: BTreeMap<String, std::sync::Arc<dyn ExternalReader>>,
     jobs: BTreeMap<String, Job>,
     prepared: Option<Prepared>,
 }
@@ -218,6 +220,7 @@ impl<C: Clock + Clone> Session<C> {
             profiles: vec!["core".into()],
             services,
             planners: BTreeMap::new(),
+            readers: BTreeMap::new(),
             jobs: BTreeMap::new(),
             prepared: None,
         }
@@ -321,6 +324,24 @@ impl<C: Clock + Clone> Session<C> {
         if SESSION_READS.contains(&entry.name) {
             Self::validate(entry, &input)?;
             return self.session_read(entry.name, &input);
+        }
+        if let Some(reader) = self.readers.get(entry.name).cloned() {
+            Self::validate(entry, &input)?;
+            let snap = self.actor.snapshot();
+            let actor = &self.actor;
+            let blobs = |h: &Hash| actor.blob(h).ok().flatten();
+            let mut own = input.clone();
+            if let Value::Object(m) = &mut own {
+                for k in stk_catalog::envelope::COMMON_KEYS {
+                    m.remove(*k);
+                }
+            }
+            let result = reader.read(own, &snap, &blobs, &self.services)?;
+            return Ok(json!({
+                "ok": true, "command": entry.name, "command_version": entry.version,
+                "revision": {"variant": "main", "base": snap.rev, "after": null},
+                "result": result, "warnings": [], "notes": [], "next": [], "untrusted": []
+            }));
         }
         if entry.side_effect == "keiner" {
             let mut ctx = Context::new(self.actor.snapshot());

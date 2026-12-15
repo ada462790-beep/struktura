@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 26,
+  "implemented": 27,
   "commands": [
     {
       "command": "ahu.check",
@@ -4156,7 +4156,48 @@
     },
     {
       "command": "model.snap_points",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "near": {
+              "xyz": [
+                "9000 mm",
+                "2000 mm",
+                "13350 mm"
+              ]
+            },
+            "radius": "500 mm",
+            "kinds": [
+              "slab_bottom",
+              "beam_bottom"
+            ]
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "candidates": [
+                {
+                  "snap_id": "snp_3f0c…",
+                  "kind": "slab_bottom",
+                  "ref": "DE-0001.uk",
+                  "xyz": [
+                    "9000 mm",
+                    "2000 mm",
+                    "13400 mm"
+                  ],
+                  "z": "13400 mm",
+                  "source": "reference",
+                  "bindable": true,
+                  "score": 0.9,
+                  "distance": "50 mm"
+                }
+              ],
+              "truncated": false,
+              "radius": "500 mm"
+            }
+          }
+        }
+      ],
       "purpose": "Fangkandidaten um eine Position oder entlang einer Linie: Achsen, Wandflächen/-achsen, UK/OK Decken (`uk`, `uk_min`), Unterzüge, Abhangdecken, Öffnungen der Referenzschicht und eigener Bauteile, Ports und Achsen platzierter Elemente; je Kandidat `snap_id` und kanonische Referenz (A13, A26, §6.0.8), gleich für UI und Agent",
       "level": "lesen",
       "side_effect": "keiner",
@@ -4165,10 +4206,88 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ModelSnapPoints",
+        "description": "Fangkandidaten um eine Position oder entlang einer Linie.",
+        "type": "object",
+        "properties": {
+          "near": {
+            "description": "Bezugspunkt (PointRef, C §6.0): `{\"xyz\": [x, y, z]}` oder `{\"intersect\": [\"grid:C\", \"grid:2\"]}`."
+          },
+          "radius": {
+            "description": "Suchradius (Länge nach A08); Standard 1000 mm."
+          },
+          "along": {
+            "description": "Linie, entlang der gesucht wird (z. B. `grid:C`); Abstand zur Linie statt zum Punkt.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kinds": {
+            "description": "Nur diese Arten.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/$defs/SnapKind"
+            }
+          },
+          "level": {
+            "description": "Nur Objekte dieses Geschosses (über die Geschosszuordnung des Referenzmodells).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "$defs": {
+          "SnapKind": {
+            "description": "Arten von Fangkandidaten (C §6.0.8).",
+            "type": "string",
+            "enum": [
+              "port",
+              "grid_intersection",
+              "grid",
+              "wall_face",
+              "wall_axis",
+              "wall_end",
+              "slab_bottom",
+              "slab_bottom_min",
+              "slab_top",
+              "beam_bottom",
+              "ceiling_top",
+              "ceiling_bottom",
+              "ceiling_grid",
+              "opening",
+              "element_axis",
+              "element_side",
+              "construction",
+              "mesh_vertex",
+              "underlay"
+            ]
+          }
+        },
+        "required": [
+          "near"
+        ],
+        "$id": "struktura://command/model.snap_points/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/model.snap_points/v1/output"
+      },
       "mcp_name": "model_snap_points"
     },
     {

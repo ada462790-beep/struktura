@@ -122,3 +122,15 @@ impl Job {
         })
     }
 }
+
+/// Lesebefehl ausserhalb von `stk-core`, der mehr als den Snapshot braucht (z. B. Blobs der
+/// Referenzschicht für `model.snap_points`). Rechnet nur, schreibt nie (A01).
+pub trait ExternalReader: Send + Sync {
+    fn read(
+        &self,
+        input: Value,
+        snapshot: &stk_model::Snapshot,
+        blobs: &dyn Fn(&stk_model::Hash) -> Option<Vec<u8>>,
+        services: &Services,
+    ) -> Result<Value, CommandError>;
+}

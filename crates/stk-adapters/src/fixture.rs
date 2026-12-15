@@ -74,6 +74,9 @@ pub fn generate(cmds: &Path, out: &Path) -> Result<FixtureResult, String> {
     session
         .planners
         .insert("ifc.import".into(), stk_ifc::import_planner());
+    session
+        .readers
+        .insert("model.snap_points".into(), stk_place::snap_reader());
     let mut catalogs = Vec::new();
     let mut steps = 0;
     for (i, line) in text.lines().enumerate() {
