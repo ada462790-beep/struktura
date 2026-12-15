@@ -34,6 +34,9 @@ inventory = "0.3"
 jsonschema = { version = "0.66", default-features = false }
 toml = "0.9"
 rusqlite = { version = "0.37", features = ["bundled"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-std", "sync", "time"] }
+rmcp = { version = "3.14", default-features = false, features = ["server", "transport-io", "transport-streamable-http-server"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 stk-foundation = { path = "crates/stk-foundation" }
 stk-model = { path = "crates/stk-model" }
 stk-store = { path = "crates/stk-store" }

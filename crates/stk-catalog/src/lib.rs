@@ -43,6 +43,7 @@ pub mod contract;
 pub mod envelope;
 pub mod errors;
 pub mod examples;
+pub mod mcp;
 pub mod register;
 pub mod schema;
 pub mod spec;

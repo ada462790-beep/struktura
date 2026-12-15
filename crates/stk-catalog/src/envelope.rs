@@ -81,6 +81,21 @@ impl CommandError {
         CommandError::new(ErrorCode::E_INTERNAL, format!("Interner Fehler: {message}"))
     }
 
+    /// Rückweg aus einem Fehler-Envelope (K04), ohne Verlust von `field`, `hint` und
+    /// `suggested_calls`. `None`, wenn der Code nicht im Register steht.
+    pub fn from_envelope(env: &Value) -> Option<Self> {
+        let e = &env["error"];
+        let code = ErrorCode::from_code(e["code"].as_str()?)?;
+        Some(CommandError {
+            code,
+            message: e["message"].as_str().unwrap_or("").to_string(),
+            field: e["field"].as_str().map(str::to_string),
+            hint: e["hint"].as_str().map(str::to_string),
+            retryable: e["retryable"].as_bool().unwrap_or(code.retryable()),
+            suggested_calls: e["suggested_calls"].as_array().cloned().unwrap_or_default(),
+        })
+    }
+
     /// `{"ok": false, "error": {...}}`
     pub fn envelope(&self) -> Value {
         json!({"ok": false, "error": self})
@@ -103,6 +118,15 @@ pub fn run(entry: &CommandEntry, ctx: &Context, input: Value) -> Result<Value, V
             .suggest("catalog.describe", json!({"command": entry.name}));
         return Err(err.envelope());
     }
+    let mut ctx = ctx.clone();
+    if let Value::Object(m) = &input {
+        for k in COMMON_KEYS {
+            if let Some(v) = m.get(*k) {
+                ctx.common.insert((*k).to_string(), v.clone());
+            }
+        }
+    }
+    let ctx = &ctx;
     let result = (entry.exec)(ctx, input).map_err(|e| e.envelope())?;
     Ok(json!({
         "ok": true,

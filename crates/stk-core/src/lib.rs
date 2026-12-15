@@ -8,6 +8,7 @@ pub mod approver;
 pub mod changeset;
 pub mod cmds;
 pub mod ops;
+pub mod reads;
 pub mod session;
 
 pub use actor::{Actor, CoreError, ReplayReport, replay};

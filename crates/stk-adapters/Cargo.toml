@@ -10,6 +10,11 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = []
+# MCP-Server über das offizielle Rust-SDK (K01, B-5.3): stdio und Streamable HTTP auf 127.0.0.1.
+mcp = ["dep:rmcp", "dep:tokio", "dep:axum"]
+
 [dependencies]
 stk-foundation = { workspace = true }
 stk-model = { workspace = true }
@@ -20,3 +25,13 @@ stk-ifc = { workspace = true }
 stk-calc = { workspace = true }
 stk-library = { workspace = true }
 stk-geom = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+rmcp = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
+axum = { workspace = true, optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+rmcp = { workspace = true, features = ["client", "transport-streamable-http-client-reqwest"] }
+tokio = { workspace = true }

@@ -15,7 +15,8 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
-stk-adapters = { workspace = true }
+stk-adapters = { workspace = true, features = ["mcp"] }
+tokio = { workspace = true }
 stk-foundation = { workspace = true }
 stk-core = { workspace = true }
 stk-catalog = { workspace = true }
