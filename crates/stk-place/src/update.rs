@@ -121,7 +121,7 @@ fn v3mm(v: &Value) -> Option<P3> {
     ])
 }
 
-fn ins_thickness(v: &Value, field: &str) -> Result<f64, CommandError> {
+pub(crate) fn ins_thickness(v: &Value, field: &str) -> Result<f64, CommandError> {
     match v {
         Value::Null => Ok(0.0),
         Value::String(_) => Err(CommandError::validation(
