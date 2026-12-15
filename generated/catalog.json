@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 28,
+  "implemented": 31,
   "commands": [
     {
       "command": "ahu.check",
@@ -1641,7 +1641,184 @@
     },
     {
       "command": "duct.create_polyline",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "type": "lib:test.rund.rohr",
+            "size": "250",
+            "system": "subsystem:ZUL-1",
+            "route": {
+              "points": [
+                {
+                  "intersect": [
+                    "grid:C",
+                    "grid:1"
+                  ]
+                },
+                {
+                  "intersect": [
+                    "grid:C",
+                    "grid:3"
+                  ]
+                },
+                {
+                  "intersect": [
+                    "grid:D",
+                    "grid:3"
+                  ]
+                }
+              ],
+              "height": {
+                "edge": "top",
+                "datum": "DE-0001.uk",
+                "offset": "-50 mm"
+              },
+              "lateral": {
+                "edge": "axis",
+                "datum": "WD-0001.achse",
+                "distance": "300 mm"
+              }
+            },
+            "insulation": null,
+            "fittings": {
+              "mode": "auto",
+              "connectors": "auto"
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "elements": [
+                "EL-0001",
+                "EL-0002"
+              ],
+              "fittings": [
+                {
+                  "id": "EL-0003",
+                  "kind": "bend",
+                  "angle": "90°",
+                  "radius": {
+                    "value": 250,
+                    "unit": "mm"
+                  },
+                  "rule": "Richtungswechsel 90° → Bogen R = 1,0·d (Typregel)",
+                  "type": "lib:test.rund.bogen",
+                  "size": "250",
+                  "article": null,
+                  "auto": true
+                }
+              ],
+              "connectors": [],
+              "ports_open": [
+                "EL-0001.port[a]",
+                "EL-0002.port[b]"
+              ],
+              "heights": [
+                {
+                  "element": "EL-0001",
+                  "edge": "top",
+                  "envelope": "body",
+                  "z": {
+                    "value": 2850,
+                    "unit": "mm"
+                  },
+                  "binding": "OK = UK DE-0001 −50 mm"
+                }
+              ],
+              "lengths": [
+                {
+                  "element": "EL-0001",
+                  "axis": {
+                    "value": 11710,
+                    "unit": "mm"
+                  },
+                  "cut": {
+                    "value": 11750,
+                    "unit": "mm"
+                  },
+                  "joints_estimated": 3
+                }
+              ]
+            },
+            "warnings": [
+              {
+                "code": "W_CLASH",
+                "entities": [
+                  "EL-0001",
+                  "TR-0001"
+                ],
+                "envelope": "body",
+                "overlap": {
+                  "value": 150,
+                  "unit": "mm"
+                }
+              }
+            ],
+            "notes": [
+              "OK = UK DE-0001 −50 mm → +2'850 (gebunden)",
+              "Achse 300 mm vor WD-0001.achse (gebunden)"
+            ],
+            "next": [
+              "duct_offset",
+              "connector_connect",
+              "part_place"
+            ]
+          }
+        },
+        {
+          "input": {
+            "type": "lib:test.rund.rohr",
+            "size": "250",
+            "system": "SY-0001",
+            "route": {
+              "points": [
+                {
+                  "connector": "EL-0002.port[b]"
+                },
+                {
+                  "xyz": [
+                    "9000 mm",
+                    "5500 mm",
+                    "0 mm"
+                  ]
+                }
+              ],
+              "height": {
+                "edge": "axis",
+                "datum": "EL-0002.port[b]",
+                "offset": "0 mm"
+              }
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "elements": [
+                "EL-0004"
+              ],
+              "fittings": [],
+              "connectors": [
+                {
+                  "id": "EL-0005",
+                  "kind": "nipple",
+                  "between": [
+                    "EL-0002",
+                    "EL-0004"
+                  ],
+                  "article": null
+                }
+              ],
+              "ports_open": [
+                "EL-0004.port[b]"
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Kanalzug aus `route` (Punkte, Anschlüsse, Höhen- und Seitenbezug) anlegen; Bögen, Reduktionen, Übergänge, Etagen und Verbinder nach Formstück-Automatik (A23), Grösse aus der Grössenreihe, Dämmung als Parameter (Schema §6.0.4)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -1650,10 +1827,57 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "DuctCreatePolyline",
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "struktura://schema/place/v1#/$defs/TypeRef"
+          },
+          "size": {
+            "$ref": "struktura://schema/place/v1#/$defs/SizeSpec"
+          },
+          "system": {
+            "description": "Teilsystem, z. B. 'system:ZUL-1' oder 'SY-0002'",
+            "$ref": "struktura://schema/ref/entity"
+          },
+          "route": {
+            "$ref": "struktura://schema/place/v1#/$defs/Route"
+          },
+          "roll": {
+            "description": "nur eckig/flachoval: Drehung um die Achse; 0 = Breite waagrecht (B-4.1 Run.roll)",
+            "$ref": "struktura://schema/place/v1#/$defs/Angle"
+          },
+          "insulation": {
+            "$ref": "struktura://schema/place/v1#/$defs/InsulationSpec",
+            "default": null
+          },
+          "fittings": {
+            "$ref": "struktura://schema/place/v1#/$defs/FittingPolicy"
+          }
+        },
+        "required": [
+          "type",
+          "size",
+          "system",
+          "route"
+        ],
+        "$id": "struktura://command/duct.create_polyline/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/duct.create_polyline/v1/output"
+      },
       "mcp_name": "duct_create_polyline"
     },
     {
@@ -7479,7 +7703,32 @@
     },
     {
       "command": "system.create",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "name": "Lüftung",
+            "medium": "air",
+            "classification": {
+              "bkp": "244"
+            }
+          },
+          "output": {
+            "ok": true,
+            "proposal": {
+              "id": "VS-0003",
+              "status": "pending"
+            },
+            "result": {
+              "id": "AN-0001",
+              "name": "Lüftung"
+            },
+            "next": [
+              "proposal_accept",
+              "system_create_subsystem"
+            ]
+          }
+        }
+      ],
       "purpose": "Anlage anlegen (Lüftung, Heizung, Kälte, Sanitär)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -7490,15 +7739,97 @@
         "lueftung_planen",
         "hlk"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "SystemCreate",
+        "description": "Legt eine Anlage an (Lüftung, Heizung, Kälte, Sanitär).",
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "Name der Anlage, eindeutig im Projekt (z. B. «Lüftung Wohnen»).",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "medium": {
+            "description": "Medium: air, water, glycol, refrigerant, wastewater, drinking_water.",
+            "$ref": "#/$defs/Medium"
+          },
+          "classification": {
+            "description": "Klassifikation als Codes (F09), z. B. {\"bkp\": \"244\"}.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "$defs": {
+          "Medium": {
+            "description": "Medium einer Anlage (B-8.2.2).",
+            "type": "string",
+            "enum": [
+              "air",
+              "water",
+              "glycol",
+              "refrigerant",
+              "wastewater",
+              "drinking_water"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "medium"
+        ],
+        "$id": "struktura://command/system.create/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/system.create/v1/output"
+      },
       "mcp_name": "system_create"
     },
     {
       "command": "system.create_subsystem",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "system": "AN-0001",
+            "kind": "ZUL",
+            "name": "ZUL-1",
+            "design_temp": "18 °C",
+            "tightness": "C"
+          },
+          "output": {
+            "ok": true,
+            "proposal": {
+              "id": "VS-0004",
+              "status": "pending"
+            },
+            "result": {
+              "id": "SY-0001",
+              "name": "ZUL-1",
+              "system": "AN-0001"
+            },
+            "next": [
+              "proposal_accept",
+              "duct_create_polyline"
+            ]
+          }
+        }
+      ],
       "purpose": "Teilsystem (ZUL/ABL/AUL/FOL/UML bzw. Vorlauf/Rücklauf) anlegen",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -7509,10 +7840,89 @@
         "lueftung_planen",
         "hlk"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "SystemCreateSubsystem",
+        "description": "Legt ein Teilsystem einer Anlage an (ZUL/ABL/AUL/FOL/UML).",
+        "type": "object",
+        "properties": {
+          "system": {
+            "description": "Anlage (Kurz-ID `AN-…` oder `system:<Name>`).",
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "description": "Art: ZUL, ABL, AUL, FOL, UML.",
+            "$ref": "#/$defs/SubsystemKind"
+          },
+          "name": {
+            "description": "Name, eindeutig im Projekt (z. B. «ZUL-1»); Ansprache dann `subsystem:ZUL-1`.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "design_temp": {
+            "description": "Auslegungstemperatur, z. B. \"20 °C\" (F10).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tightness": {
+            "description": "Dichtheitsklasse A–D.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Tightness"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$defs": {
+          "SubsystemKind": {
+            "description": "Art eines Lüftungs-Teilsystems.",
+            "type": "string",
+            "enum": [
+              "ZUL",
+              "ABL",
+              "AUL",
+              "FOL",
+              "UML"
+            ]
+          },
+          "Tightness": {
+            "description": "Dichtheitsklasse (B-8.10.3).",
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        },
+        "required": [
+          "system",
+          "kind",
+          "name"
+        ],
+        "$id": "struktura://command/system.create_subsystem/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/system.create_subsystem/v1/output"
+      },
       "mcp_name": "system_create_subsystem"
     },
     {

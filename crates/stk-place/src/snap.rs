@@ -107,7 +107,7 @@ impl Rigid {
     }
 }
 
-fn len_m(v: &Value) -> Option<f64> {
+pub(crate) fn len_m(v: &Value) -> Option<f64> {
     match v {
         Value::Number(n) => n.as_f64().map(|x| x / 1000.0),
         Value::String(s) => {
@@ -127,7 +127,7 @@ fn len_m(v: &Value) -> Option<f64> {
     }
 }
 
-fn length(v: &Value, field: &str) -> Result<f64, CommandError> {
+pub(crate) fn length(v: &Value, field: &str) -> Result<f64, CommandError> {
     len_m(v).filter(|x| x.is_finite()).ok_or_else(|| {
         CommandError::new(ErrorCode::E_UNIT, format!("{field}: Länge erwartet"))
             .field(field)
@@ -143,7 +143,7 @@ pub fn mm(m: f64) -> String {
     format!("{} mm", s.trim_end_matches('0').trim_end_matches('.'))
 }
 
-fn transform_of(e: &Entity) -> Rigid {
+pub(crate) fn transform_of(e: &Entity) -> Rigid {
     let t = &e
         .components
         .get("ref_model")
@@ -173,7 +173,7 @@ fn transform_of(e: &Entity) -> Rigid {
 
 // ───────────────────────────── BVH ─────────────────────────────
 
-type Aabb = (P3, P3);
+pub(crate) type Aabb = (P3, P3);
 
 /// Hüllquader-Hierarchie (Mittelwert-Teilung entlang der längsten Achse). Blätter halten Indizes.
 #[derive(Debug, Default)]
@@ -272,7 +272,7 @@ impl Bvh {
 // ───────────────────────────── Index und Merkmale ─────────────────────────────
 
 #[derive(Debug)]
-enum Feat {
+pub(crate) enum Feat {
     Horizontal(Horizontal, MeshM),
     Wall(WallFeatures),
     None,
@@ -280,32 +280,32 @@ enum Feat {
 
 /// Fangbares Objekt der Referenzschicht.
 #[derive(Debug, Clone)]
-struct Item {
-    label: String,
-    category: String,
-    mesh: Hash,
-    bbox: Aabb,
-    rm: Option<EntityId>,
-    storey: Option<String>,
+pub(crate) struct Item {
+    pub(crate) label: String,
+    pub(crate) category: String,
+    pub(crate) mesh: Hash,
+    pub(crate) bbox: Aabb,
+    pub(crate) rm: Option<EntityId>,
+    pub(crate) storey: Option<String>,
 }
 
 #[derive(Debug, Default)]
-struct Index {
+pub(crate) struct Index {
     rev: i64,
     state_ptr: usize,
-    items: Vec<Item>,
-    bvh: Bvh,
-    axes: Vec<Axis>,
-    transforms: BTreeMap<EntityId, Rigid>,
+    pub(crate) items: Vec<Item>,
+    pub(crate) bvh: Bvh,
+    pub(crate) axes: Vec<Axis>,
+    pub(crate) transforms: BTreeMap<EntityId, Rigid>,
     /// Referenzmodell → (IFC-Geschoss-GlobalId → eigenes Geschoss).
     level_map: BTreeMap<EntityId, BTreeMap<String, String>>,
 }
 
 #[derive(Debug, Clone)]
-struct Axis {
-    tag: String,
-    a: P3,
-    b: P3,
+pub(crate) struct Axis {
+    pub(crate) tag: String,
+    pub(crate) a: P3,
+    pub(crate) b: P3,
 }
 
 fn bbox_of(e: &Entity) -> Option<Aabb> {
@@ -318,12 +318,15 @@ fn bbox_of(e: &Entity) -> Option<Aabb> {
 }
 
 fn build_index(snap: &Snapshot) -> Index {
-    let st: &State = &snap.state;
-    let mut idx = Index {
-        rev: snap.rev,
-        state_ptr: Arc::as_ptr(&snap.state) as usize,
-        ..Default::default()
-    };
+    let mut idx = build_index_state(&snap.state);
+    idx.rev = snap.rev;
+    idx.state_ptr = Arc::as_ptr(&snap.state) as usize;
+    idx
+}
+
+/// Index über einen Stand (ohne Cache-Schlüssel), z. B. für Platzierbefehle auf dem Overlay.
+pub(crate) fn build_index_state(st: &State) -> Index {
+    let mut idx = Index::default();
     for e in st.entities.values().filter(|e| e.category == "ref_model") {
         idx.transforms.insert(e.id, transform_of(e));
         let mut m = BTreeMap::new();
@@ -406,6 +409,18 @@ pub struct SnapReader {
     feats: Mutex<BTreeMap<Hash, Arc<Feat>>>,
 }
 
+/// Merkmale eines Objekts ohne Cache (für Platzierbefehle).
+pub(crate) fn feat_of(item: &Item, blobs: &dyn Fn(&Hash) -> Option<Vec<u8>>) -> Feat {
+    blobs(&item.mesh)
+        .and_then(|d| stk_model::mesh::decode(&d))
+        .map(|(v, t)| MeshM::from_blob_data(&v, &t))
+        .map(|m| match item.category.as_str() {
+            "wall" => features::wall(&m).map_or(Feat::None, Feat::Wall),
+            _ => Feat::Horizontal(features::horizontal(&m), m),
+        })
+        .unwrap_or(Feat::None)
+}
+
 impl SnapReader {
     fn index(&self, snap: &Snapshot) -> Arc<Index> {
         let ptr = Arc::as_ptr(&snap.state) as usize;
@@ -462,7 +477,7 @@ struct Cand {
     hint: Option<String>,
 }
 
-fn seg_closest(p: P3, a: P3, b: P3, planar: bool) -> (P3, f64) {
+pub(crate) fn seg_closest(p: P3, a: P3, b: P3, planar: bool) -> (P3, f64) {
     let d = [
         b[0] - a[0],
         b[1] - a[1],
@@ -488,7 +503,7 @@ fn seg_closest(p: P3, a: P3, b: P3, planar: bool) -> (P3, f64) {
     (q, dot(e, e).sqrt())
 }
 
-fn line_intersection(a: &Axis, b: &Axis) -> Option<P3> {
+pub(crate) fn line_intersection(a: &Axis, b: &Axis) -> Option<P3> {
     let (p, r) = ([a.a[0], a.a[1]], [a.b[0] - a.a[0], a.b[1] - a.a[1]]);
     let (q, s) = ([b.a[0], b.a[1]], [b.b[0] - b.a[0], b.b[1] - b.a[1]]);
     let den = r[0] * s[1] - r[1] * s[0];
@@ -502,7 +517,7 @@ fn line_intersection(a: &Axis, b: &Axis) -> Option<P3> {
 }
 
 impl SnapReader {
-    fn axis<'a>(idx: &'a Index, r: &str, field: &str) -> Result<&'a Axis, CommandError> {
+    pub(crate) fn axis<'a>(idx: &'a Index, r: &str, field: &str) -> Result<&'a Axis, CommandError> {
         let tag = r
             .strip_prefix("grid:")
             .map(|t| t.trim_matches('"'))

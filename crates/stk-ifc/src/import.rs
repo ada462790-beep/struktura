@@ -560,5 +560,6 @@ fn plan_reference(
         }),
         blobs: blobs.into_values().collect(),
         untrusted,
+        ..Default::default()
     })
 }

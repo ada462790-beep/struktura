@@ -42,6 +42,9 @@ pub fn attach_workers<C: stk_foundation::id::Clock + Clone>(session: &mut stk_co
     session
         .planners
         .insert("library.import".into(), stk_library::import_planner());
+    for (name, p) in stk_place::planners() {
+        session.planners.insert(name.into(), p);
+    }
     session.services.library = stk_library::store::default_path();
 }
 
