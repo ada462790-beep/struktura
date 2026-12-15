@@ -14,6 +14,7 @@ const USAGE: &str = "Aufruf:
                                                     Befehl über die Sitzung ausführen (gleicher Weg wie MCP)
   struktura library import [--library <datei.stklib>] <katalog.json>…   Kataloge (Format v0) in die Bürobibliothek
   struktura library lint <katalog.json>…            Katalogformat v0 prüfen (Schema-Lint)
+  struktura fixture <befehle.cmds.jsonl> <datei.stk>  Befehlsfolge mit festem Takt abspielen, Golden-Hash ausgeben
   struktura mcp --project <datei.stk> [--token-file <datei>] [--http 127.0.0.1:<port>] [--approver-policy <datei>]
                                                     MCP-Server (stdio; mit --http Streamable HTTP, Token Pflicht)";
 
@@ -45,6 +46,7 @@ fn main() -> ExitCode {
         ["new", file] => new_project(Path::new(file)),
         ["call", file, cmd, json, rest @ ..] => call(Path::new(file), cmd, json, rest),
         ["mcp", rest @ ..] => mcp(rest),
+        ["fixture", cmds, out] => fixture(Path::new(cmds), Path::new(out)),
         ["library", "import", rest @ ..] => {
             let (lib, files): (Option<&Path>, Vec<&Path>) = match rest {
                 ["--library", l, files @ ..] => {
@@ -197,6 +199,19 @@ fn call(path: &Path, cmd: &str, json: &str, rest: &[&str]) -> ExitCode {
     };
     println!("{}", serde_json::to_string_pretty(&env).unwrap_or_default());
     code
+}
+
+fn fixture(cmds: &Path, out: &Path) -> ExitCode {
+    match stk_adapters::fixture::generate(cmds, out) {
+        Ok(r) => {
+            print!("{}", r.golden());
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("Fixture: {e}");
+            ExitCode::from(1)
+        }
+    }
 }
 
 fn load_policy(f: &str) -> Result<stk_core::approver::ApproverPolicy, ExitCode> {
