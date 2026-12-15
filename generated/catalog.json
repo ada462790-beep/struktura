@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 54,
+  "implemented": 55,
   "commands": [
     {
       "command": "ahu.check",
@@ -7871,17 +7871,69 @@
     },
     {
       "command": "proposal.reject",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "proposal": "VS-0002",
+            "reason": "Geschosshöhe laut Schnitt 3200 mm"
+          },
+          "output": {
+            "ok": true,
+            "proposal": {
+              "id": "VS-0002",
+              "status": "rejected"
+            },
+            "result": {
+              "proposal": "VS-0002",
+              "status": "rejected",
+              "author": "claude",
+              "reason": "Geschosshöhe laut Schnitt 3200 mm"
+            }
+          }
+        }
+      ],
       "purpose": "Vorschlag verwerfen (mit Begründung); eigene Vorschläge zieht ein Agent mit `proposal.withdraw` zurück",
       "level": "uebernehmen",
       "side_effect": "Vorschlag",
       "job": false,
       "milestone": "I1",
       "profiles": [],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ProposalReject",
+        "description": "Offenen Vorschlag verwerfen (Geste des Menschen, X18); Begründung Pflicht (C §1.4).",
+        "type": "object",
+        "properties": {
+          "proposal": {
+            "type": "string",
+            "pattern": "^VS-[0-9]{4,}$"
+          },
+          "reason": {
+            "description": "Begründung; landet im Audit.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "proposal",
+          "reason"
+        ],
+        "$id": "struktura://command/proposal.reject/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/proposal.reject/v1/output"
+      },
       "mcp_name": "proposal_reject"
     },
     {

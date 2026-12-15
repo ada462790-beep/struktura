@@ -370,6 +370,7 @@ impl<C: Clock + Clone> Session<C> {
             n if self.planners.contains_key(n) => self.start_job(n, entry.version, input)?,
             "proposal.accept" => self.proposal_accept(&input)?,
             "proposal.withdraw" => self.proposal_withdraw(&input)?,
+            "proposal.reject" => self.proposal_reject(&input)?,
             "proposal.create" => self.proposal_create(&input)?,
             "history.undo" => self.history_undo(&input)?,
             _ => self.write_command(entry.name, entry.version, input)?,
@@ -1242,6 +1243,60 @@ impl<C: Clock + Clone> Session<C> {
             "revision": {"variant": "main", "base": head, "after": null},
             "proposal": {"id": sid, "status": "withdrawn"},
             "result": {"proposal": sid, "status": "withdrawn"},
+            "warnings": [], "notes": [], "next": [], "untrusted": []
+        }))
+    }
+
+    fn proposal_reject(&mut self, input: &Value) -> Result<Value, CommandError> {
+        let sid = input["proposal"].as_str().unwrap_or_default().to_string();
+        let reason = input["reason"]
+            .as_str()
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        if reason.is_empty() {
+            return Err(CommandError::validation(
+                "/reason",
+                "Begründung fehlt; sie landet im Audit",
+            ));
+        }
+        if self.principal.author.kind == AuthorKind::Agent {
+            return Err(CommandError::new(
+                ErrorCode::E_PERMISSION,
+                format!("Vorschlag {sid} verwirft ein Mensch in der UI (X18)"),
+            )
+            .hint("Eigene Vorschläge zieht ein Agent mit proposal.withdraw zurück.")
+            .suggest("proposal.withdraw", json!({"proposal": sid})));
+        }
+        let pr = self
+            .actor
+            .proposal(&sid)
+            .map_err(core_err)?
+            .ok_or_else(|| {
+                CommandError::new(
+                    ErrorCode::E_NOT_FOUND,
+                    format!("Vorschlag {sid} gibt es nicht"),
+                )
+                .field("/proposal")
+            })?;
+        if pr.state != "pending" && pr.state != "awaiting_confirmation" {
+            return Err(CommandError::new(
+                ErrorCode::E_PROPOSAL_CLOSED,
+                format!("Vorschlag {sid} ist {}", pr.state),
+            )
+            .field("/proposal"));
+        }
+        let (_, at) = self.now();
+        let by = self.principal.author.id.clone();
+        self.actor
+            .close_proposal_with(&sid, "rejected", &by, &at, Some(&reason))
+            .map_err(core_err)?;
+        let head = self.actor.head();
+        Ok(json!({
+            "ok": true, "command": "proposal.reject", "command_version": 1,
+            "revision": {"variant": "main", "base": head, "after": null},
+            "proposal": {"id": sid, "status": "rejected"},
+            "result": {"proposal": sid, "status": "rejected", "author": pr.changeset.author.id, "reason": reason},
             "warnings": [], "notes": [], "next": [], "untrusted": []
         }))
     }
