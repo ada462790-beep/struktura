@@ -911,7 +911,8 @@ impl<C: Clock + Clone> Session<C> {
                 "ok": true, "dry_run": true, "command": name, "command_version": version,
                 "revision": {"variant": "main", "base": snap.rev, "after": null},
                 "proposal": proposal_id.map(|p| json!({"id": p, "status": "pending"})),
-                "result": planned.result, "diff": diff, "warnings": planned.warnings, "notes": planned.notes, "next": planned.next, "untrusted": []
+                "untrusted": planned.untrusted.iter().map(|p| json!({"path": format!("/result{p}"), "source": name})).collect::<Vec<_>>(),
+                "result": planned.result, "diff": diff, "warnings": planned.warnings, "notes": planned.notes, "next": planned.next
             }));
         }
         let (_, at) = self.now();

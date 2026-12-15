@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 31,
+  "implemented": 32,
   "commands": [
     {
       "command": "ahu.check",
@@ -1882,7 +1882,73 @@
     },
     {
       "command": "duct.offset",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "element": "EL-0001",
+            "from": "EL-0001.achse.at[mm=5750]",
+            "to": "EL-0001.achse.at[mm=6250]",
+            "height": {
+              "edge": "top",
+              "envelope": "mounting",
+              "datum": "TR-0001.uk",
+              "offset": "-50 mm"
+            },
+            "fittings": {
+              "offset": "flattest"
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "element": "EL-0001",
+              "elements": [
+                "EL-0001",
+                "EL-0004",
+                "EL-0005",
+                "EL-0006",
+                "EL-0007"
+              ],
+              "offset": {
+                "delta": {
+                  "value": 200,
+                  "unit": "mm"
+                },
+                "angle": "15°",
+                "etagen": 2,
+                "length_per_etage": {
+                  "value": 892.24,
+                  "unit": "mm"
+                },
+                "rule": "Versatz 200 mm → Etagenbogen aus 2 Bögen 15° (flachster Winkel, der passt)"
+              },
+              "ports_open": [],
+              "heights": [
+                {
+                  "element": "EL-0005",
+                  "edge": "top",
+                  "envelope": "mounting",
+                  "z": {
+                    "value": 2650,
+                    "unit": "mm"
+                  },
+                  "binding": "OK (Montagehülle) = UK TR-0001 −50 mm"
+                }
+              ]
+            },
+            "warnings": [],
+            "notes": [
+              "OK (Montagehülle) = UK TR-0001 −50 mm → +2'650 (gebunden)"
+            ],
+            "next": [
+              "model_get",
+              "connector_connect"
+            ]
+          }
+        }
+      ],
       "purpose": "Kanalabschnitt in Höhe/Seite versetzen (mit Etagenbogen)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -1891,10 +1957,66 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "DuctOffset",
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "gerader Kanal, z. B. 'EL-0001'",
+            "$ref": "struktura://schema/ref/entity"
+          },
+          "from": {
+            "description": "Achsstation, ab der der Kanal in der neuen Lage liegt, z. B. 'EL-0001.achse.at[mm=4000]' (mm ab port[a])",
+            "type": "string",
+            "pattern": "\\.achse\\.at\\[mm="
+          },
+          "to": {
+            "description": "Achsstation, bis zu der der Kanal in der neuen Lage liegt; ohne to bis zum Ende",
+            "type": "string",
+            "pattern": "\\.achse\\.at\\[mm="
+          },
+          "height": {
+            "$ref": "struktura://schema/place/v1#/$defs/HeightSpec"
+          },
+          "lateral": {
+            "$ref": "struktura://schema/place/v1#/$defs/LateralSpec"
+          },
+          "fittings": {
+            "$ref": "struktura://schema/place/v1#/$defs/FittingPolicy"
+          }
+        },
+        "required": [
+          "element",
+          "from"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "height"
+            ]
+          },
+          {
+            "required": [
+              "lateral"
+            ]
+          }
+        ],
+        "$id": "struktura://command/duct.offset/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/duct.offset/v1/output"
+      },
       "mcp_name": "duct_offset"
     },
     {

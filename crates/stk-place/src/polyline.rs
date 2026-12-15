@@ -79,37 +79,37 @@ impl Execute for DuctCreatePolyline {
 
 /// Aufgelöste Katalogwerte für einen Zug (in m).
 #[derive(Debug, Clone)]
-struct Kit {
-    type_ref: String,
-    size: String,
-    d: f64,
-    article: Option<String>,
-    delivery: Option<f64>,
-    allowance_bottom: f64,
-    allowance_side: f64,
-    duct_gender: String,
-    bend: Option<BendKit>,
-    nipple: Option<NippleKit>,
-    untrusted: bool,
+pub(crate) struct Kit {
+    pub type_ref: String,
+    pub size: String,
+    pub d: f64,
+    pub article: Option<String>,
+    pub delivery: Option<f64>,
+    pub allowance_bottom: f64,
+    pub allowance_side: f64,
+    pub duct_gender: String,
+    pub bend: Option<BendKit>,
+    pub nipple: Option<NippleKit>,
+    pub untrusted: bool,
     /// Typ des Rohrs aus der Bibliothek ist nicht freigegeben (`confirmed_by_review` fehlt).
-    notes: Vec<String>,
+    pub notes: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
-struct BendKit {
-    type_ref: String,
-    r: f64,
-    insertion: f64,
-    angles: Vec<f64>,
-    article: Option<String>,
+pub(crate) struct BendKit {
+    pub type_ref: String,
+    pub r: f64,
+    pub insertion: f64,
+    pub angles: Vec<f64>,
+    pub article: Option<String>,
 }
 
 #[derive(Debug, Clone)]
-struct NippleKit {
-    type_ref: String,
-    l: f64,
-    insertion: f64,
-    article: Option<String>,
+pub(crate) struct NippleKit {
+    pub type_ref: String,
+    pub l: f64,
+    pub insertion: f64,
+    pub article: Option<String>,
 }
 
 fn size_key(v: &Value) -> Result<(String, bool), CommandError> {
@@ -176,27 +176,32 @@ fn lib_type(
 }
 
 fn load_kit(input: &DuctCreatePolyline, services: &Services) -> Result<Kit, CommandError> {
-    let path = services
-        .library
-        .as_ref()
-        .filter(|p| p.is_file())
-        .ok_or_else(|| {
-            CommandError::new(
-                ErrorCode::E_TYPE_NOT_FOUND,
-                "Keine Bürobibliothek eingerichtet",
-            )
-            .field("/type")
-            .hint("Mit `struktura library import <katalog.json>` einen Katalog importieren.")
-        })?;
+    load_kit_for(&input.type_ref, &input.size, services.library.as_deref())
+}
+
+/// Katalogwerte für Typ und Grösse aus der Bürobibliothek (auch für duct.offset).
+pub(crate) fn load_kit_for(
+    type_ref: &str,
+    size: &Value,
+    library: Option<&std::path::Path>,
+) -> Result<Kit, CommandError> {
+    let path = library.filter(|p| p.is_file()).ok_or_else(|| {
+        CommandError::new(
+            ErrorCode::E_TYPE_NOT_FOUND,
+            "Keine Bürobibliothek eingerichtet",
+        )
+        .field("/type")
+        .hint("Mit `struktura library import <katalog.json>` einen Katalog importieren.")
+    })?;
     let lib = Library::open_read(path).map_err(|e| CommandError::internal(&e.to_string()))?;
-    let t = lib_type(&lib, &input.type_ref, "/type")?;
+    let t = lib_type(&lib, type_ref, "/type")?;
     let doc = &t.doc;
     if doc["category"] != "duct" {
         return Err(CommandError::validation(
             "/type",
             &format!(
                 "«{}» ist kein Kanaltyp (Kategorie {})",
-                input.type_ref, doc["category"]
+                type_ref, doc["category"]
             ),
         )
         .suggest(
@@ -210,15 +215,15 @@ fn load_kit(input: &DuctCreatePolyline, services: &Services) -> Result<Kit, Comm
             "Paket 21 platziert nur runde Kanäle; eckig folgt mit den Generatoren eckig",
         ));
     }
-    let (key, custom) = size_key(&input.size)?;
+    let (key, custom) = size_key(size)?;
     if custom {
         return Err(CommandError::validation(
             "/size/custom",
             "Sondermasse (custom) sind für duct.create_polyline noch nicht umgesetzt",
         )
-        .suggest("library.list_sizes", json!({"type": input.type_ref})));
+        .suggest("library.list_sizes", json!({"type": type_ref})));
     }
-    let row = sizes::resolve(doc, &input.type_ref, &key)?;
+    let row = sizes::resolve(doc, type_ref, &key)?;
     let d = col_m(&row, "d").ok_or_else(|| {
         CommandError::new(
             ErrorCode::E_NORM_VALUE_MISSING,
@@ -252,10 +257,7 @@ fn load_kit(input: &DuctCreatePolyline, services: &Services) -> Result<Kit, Comm
             })
         }
         None => {
-            notes.push(format!(
-                "{} nennt keinen Bogentyp (system.bend)",
-                input.type_ref
-            ));
+            notes.push(format!("{} nennt keinen Bogentyp (system.bend)", type_ref));
             None
         }
     };
@@ -275,7 +277,7 @@ fn load_kit(input: &DuctCreatePolyline, services: &Services) -> Result<Kit, Comm
         None => None,
     };
     Ok(Kit {
-        type_ref: input.type_ref.clone(),
+        type_ref: type_ref.to_string(),
         size: key,
         d,
         article: row["article_number"].as_str().map(str::to_string),
@@ -327,44 +329,49 @@ impl ExternalPlanner for DuctPolylinePlanner {
     }
 }
 
-fn sub3(a: P3, b: P3) -> P3 {
+pub(crate) fn sub3(a: P3, b: P3) -> P3 {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
-fn add3(a: P3, b: P3) -> P3 {
+pub(crate) fn add3(a: P3, b: P3) -> P3 {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 }
-fn mul3(a: P3, k: f64) -> P3 {
+pub(crate) fn mul3(a: P3, k: f64) -> P3 {
     [a[0] * k, a[1] * k, a[2] * k]
 }
-fn len3(a: P3) -> f64 {
+pub(crate) fn len3(a: P3) -> f64 {
     (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt()
 }
-fn unit3(a: P3) -> P3 {
+pub(crate) fn unit3(a: P3) -> P3 {
     mul3(a, 1.0 / len3(a))
 }
-fn q3(p: P3) -> Value {
+pub(crate) fn q3(p: P3) -> Value {
     json!([mm_num(p[0]), mm_num(p[1]), mm_num(p[2])])
 }
-fn qn(n: P3) -> Value {
+pub(crate) fn qn(n: P3) -> Value {
     let r = |x: f64| (x * 1e9).round() / 1e9 + 0.0;
     json!([r(n[0]), r(n[1]), r(n[2])])
 }
-fn len_json(m: f64) -> Value {
+pub(crate) fn len_json(m: f64) -> Value {
     json!({"value": mm_num(m), "unit": "mm"})
 }
 
 /// Hüllradien (m) für eine Kante: Körper, Dämmung, Montage.
 #[derive(Debug, Clone, Copy)]
-struct Hull {
-    body: f64,
-    ins: f64,
-    bottom: f64,
-    side: f64,
+pub(crate) struct Hull {
+    pub body: f64,
+    pub ins: f64,
+    pub bottom: f64,
+    pub side: f64,
 }
 
 impl Hull {
     /// Abstand der Achse zur gebundenen Kante (positiv nach oben).
-    fn edge_shift(&self, edge: &str, envelope: &str, field: &str) -> Result<f64, CommandError> {
+    pub(crate) fn edge_shift(
+        &self,
+        edge: &str,
+        envelope: &str,
+        field: &str,
+    ) -> Result<f64, CommandError> {
         let r_top = match envelope {
             "body" => self.body,
             "insulation" | "mounting" => self.body + self.ins,
@@ -396,9 +403,9 @@ impl Hull {
 
 /// Eine Ecke der Route nach dem Auflösen.
 #[derive(Debug, Clone)]
-struct Vertex {
-    p: P3,
-    port: Option<PortAt>,
+pub(crate) struct Vertex {
+    pub p: P3,
+    pub port: Option<PortAt>,
 }
 
 #[allow(clippy::too_many_lines)]
@@ -666,6 +673,125 @@ fn plan(
         }
     }
 
+    let chain = build_chain(
+        &ChainIn {
+            state: ctx.state,
+            kit,
+            verts: &verts,
+            sys,
+            run_data: json!({
+                "height": route.get("height"),
+                "lateral": route.get("lateral"),
+                "insulation": inp.insulation.clone().unwrap_or(Value::Null),
+            }),
+            insulation: inp.insulation.clone().unwrap_or(Value::Null),
+            mode,
+            connectors,
+            reuse_first: None,
+            field: "/route/points",
+        },
+        ctx,
+    )?;
+    let Chain {
+        ops,
+        ids,
+        segs,
+        fittings_out,
+        connectors_out,
+        lengths,
+        ports_open,
+    } = chain;
+    let mut heights = Vec::new();
+    if let Some((edge, envelope, satz)) = &binding {
+        let sh = hull.edge_shift(edge, envelope, "/route/height/edge")?;
+        for ((a, _), (_, sid)) in segs.iter().zip(&ids) {
+            heights.push(json!({"element": sid.to_string(), "edge": edge, "envelope": envelope, "z": len_json(a[2] + sh - base), "binding": satz}));
+        }
+    }
+
+    // Kollision und Abstand (A26, F16): Körper, dann Montagehülle, dann Sollabstand.
+    let obstacles = scene.obstacles();
+    for ((a, b), (_, sid)) in segs.iter().zip(&ids) {
+        for ob in &obstacles {
+            if let Some(w) = clash(*a, *b, &hull, ob, sid, base) {
+                warnings.push(w);
+            }
+        }
+    }
+
+    let untrusted = if kit.untrusted {
+        vec!["/fittings".to_string(), "/connectors".to_string()]
+    } else {
+        vec![]
+    };
+    if kit.untrusted {
+        notes.push("Katalogdaten nicht freigegeben (trust ≠ confirmed_by_review): Artikel und Masse prüfen".into());
+    }
+    let n_el = segs.len();
+    let summary = format!(
+        "+{n_el} Kanäle Ø {}, +{} Bögen, +{} Nippel ({sys_label})",
+        kit.size,
+        fittings_out.len(),
+        connectors_out.len()
+    );
+    notes.push(summary);
+    Ok(Planned {
+        ops,
+        result: json!({
+            "elements": ids.iter().map(|(_, s)| s.to_string()).collect::<Vec<_>>(),
+            "fittings": fittings_out,
+            "connectors": connectors_out,
+            "ports_open": ports_open,
+            "heights": heights,
+            "lengths": lengths,
+        }),
+        untrusted,
+        warnings,
+        notes,
+        next: vec![
+            "duct_offset".into(),
+            "connector_connect".into(),
+            "part_place".into(),
+        ],
+        ..Default::default()
+    })
+}
+
+/// Eingabe für [`build_chain`]: eine aufgelöste Polylinie (m) mit Formstück-Politik.
+pub(crate) struct ChainIn<'a> {
+    pub state: &'a stk_model::State,
+    pub kit: &'a Kit,
+    pub verts: &'a [Vertex],
+    pub sys: EntityId,
+    pub run_data: Value,
+    pub insulation: Value,
+    pub mode: &'a str,
+    pub connectors: &'a str,
+    /// Erstes gerades Stück ist ein vorhandenes Element, das nur gekürzt wird (duct.offset).
+    pub reuse_first: Option<(EntityId, ShortId)>,
+    /// JSON-Pointer der Punkte für Fehlermeldungen.
+    pub field: &'a str,
+}
+
+/// Ergebnis von [`build_chain`].
+pub(crate) struct Chain {
+    pub ops: Vec<Op>,
+    pub ids: Vec<(EntityId, ShortId)>,
+    pub segs: Vec<(P3, P3)>,
+    pub fittings_out: Vec<Value>,
+    pub connectors_out: Vec<Value>,
+    pub lengths: Vec<Value>,
+    pub ports_open: Vec<String>,
+}
+
+/// Gerade Stücke, Bögen und Nippel einer Polylinie (in 3D) mit Ports und Beziehungen.
+#[allow(clippy::too_many_lines)]
+pub(crate) fn build_chain(c: &ChainIn<'_>, ctx: &mut PlanCtx<'_>) -> Result<Chain, CommandError> {
+    let kit = c.kit;
+    let verts = c.verts;
+    let connectors = c.connectors;
+    let mode = c.mode;
+    let sys = c.sys;
     // Ecken: Bogen oder Nippel (A13, A23)
     let n = verts.len();
     let mut trim_a = vec![0.0; n - 1];
@@ -681,8 +807,8 @@ fn plan(
     for i in 1..n - 1 {
         let din = unit3(sub3(verts[i].p, verts[i - 1].p));
         let dout = unit3(sub3(verts[i + 1].p, verts[i].p));
-        let c = (din[0] * dout[0] + din[1] * dout[1] + din[2] * dout[2]).clamp(-1.0, 1.0);
-        let angle = libm::acos(c).to_degrees();
+        let cosv = (din[0] * dout[0] + din[1] * dout[1] + din[2] * dout[2]).clamp(-1.0, 1.0);
+        let angle = libm::acos(cosv).to_degrees();
         if angle < ANGLE_TOL {
             let nk = kit
                 .nipple
@@ -693,7 +819,7 @@ fn plan(
                     ErrorCode::E_PORT_INCOMPATIBLE,
                     "Zwischen zwei Rohren braucht es einen Nippel (connectors: none)",
                 )
-                .field(format!("/route/points/{i}"))
+                .field(format!("{}/{i}", c.field))
                 .suggest(
                     "fitting.insert",
                     json!({"type": nk.type_ref, "size": kit.size}),
@@ -722,7 +848,7 @@ fn plan(
                 ErrorCode::E_NO_FITTING,
                 format!("Kein Bogen {:.2}° im Katalog ({})", angle, bk.type_ref),
             )
-            .field(format!("/route/points/{i}"))
+            .field(format!("{}/{i}", c.field))
             .hint(format!(
                 "Verfügbare Winkel: {}; nächstgelegen {}°. Punkt so legen, dass der Winkel passt.",
                 bk.angles
@@ -739,7 +865,7 @@ fn plan(
                 ErrorCode::E_PORT_INCOMPATIBLE,
                 format!("Richtungswechsel {a}° braucht einen Bogen (mode: none)"),
             )
-            .field(format!("/route/points/{i}"))
+            .field(format!("{}/{i}", c.field))
             .suggest(
                 "fitting.insert",
                 json!({"type": bk.type_ref, "size": kit.size}),
@@ -773,7 +899,7 @@ fn plan(
                     p.owner_label, p.name, p.gender, kit.duct_gender
                 ),
             )
-            .field(format!("/route/points/{vi}")));
+            .field(format!("{}/{vi}", c.field)));
         }
         let nk = kit
             .nipple
@@ -784,7 +910,7 @@ fn plan(
                 ErrorCode::E_PORT_INCOMPATIBLE,
                 "Rohr an Rohr braucht einen Nippel (connectors: none)",
             )
-            .field(format!("/route/points/{vi}"))
+            .field(format!("{}/{vi}", c.field))
             .suggest(
                 "fitting.insert",
                 json!({"type": nk.type_ref, "size": kit.size}),
@@ -824,7 +950,7 @@ fn plan(
                     mm_num(trim_a[s] + trim_b[s])
                 ),
             )
-            .field(format!("/route/points/{}", s + 1))
+            .field(format!("{}/{}", c.field, s + 1))
             .hint("Punkte weiter auseinander legen."));
         }
         let a = add3(p0, mul3(u, trim_a[s]));
@@ -840,23 +966,48 @@ fn plan(
     // Entitäten
     let mut ops: Vec<Op> = Vec::new();
     let mut ids: Vec<(EntityId, ShortId)> = Vec::new();
-    let run_data = json!({
-        "height": route.get("height"),
-        "lateral": route.get("lateral"),
-        "insulation": inp.insulation.clone().unwrap_or(Value::Null),
-    });
+    let run_data = c.run_data.clone();
     let port_json = |name: &str, pos: P3, nrm: P3, gender: &str, insertion: f64| {
         json!({
             "name": name, "position": q3(pos), "normal": qn(nrm), "d": mm_num(kit.d), "shape": "round",
             "joint": "push", "gender": gender, "insertion": mm_num(insertion)
         })
     };
-    let mut heights = Vec::new();
     let mut lengths = Vec::new();
-    for s in &straights {
+    for (si, s) in straights.iter().enumerate() {
+        let u = unit3(sub3(s.b, s.a));
+        let placement = json!({
+            "generator": "gen:kanal_rund",
+            "axis": [q3(s.a), q3(s.b)],
+            "ports": [port_json("port[a]", s.a, mul3(u, -1.0), &kit.duct_gender, 0.0), port_json("port[b]", s.b, u, &kit.duct_gender, 0.0)]
+        });
+        if let (0, Some((id, sid))) = (si, c.reuse_first) {
+            // Vorhandenes Element kürzen (duct.offset): nur Achse und Ports ändern.
+            let comp = c
+                .state
+                .entity(&id)
+                .and_then(|e| e.components.get("placement"))
+                .ok_or_else(|| CommandError::internal("Element ohne placement"))?;
+            let patch = json!({"axis": placement["axis"], "ports": placement["ports"]});
+            let post = Component::new(comp.v, stk_core::ops::merge_patch(&comp.data, &patch))
+                .hash("placement");
+            ops.push(Op::Set {
+                id,
+                key: "placement".into(),
+                patch,
+                pre: comp.hash("placement"),
+                post,
+            });
+            let joints_est = kit
+                .delivery
+                .filter(|d| *d > 0.0)
+                .map_or(0, |d| ((s.cut / d - 1e-9).ceil() as i64 - 1).max(0));
+            lengths.push(json!({"element": sid.to_string(), "axis": len_json(s.axis), "cut": len_json(s.cut), "joints_estimated": joints_est}));
+            ids.push((id, sid));
+            continue;
+        }
         let id = (ctx.new_id)();
         let sid = (ctx.new_short)("EL")?;
-        let u = unit3(sub3(s.b, s.a));
         let mut comps = BTreeMap::new();
         comps.insert(
             "catalog_item".into(),
@@ -866,11 +1017,7 @@ fn plan(
             ),
         );
         comps.insert("run".into(), Component::new(1, run_data.clone()));
-        comps.insert("placement".into(), Component::new(1, json!({
-            "generator": "gen:kanal_rund",
-            "axis": [q3(s.a), q3(s.b)],
-            "ports": [port_json("port[a]", s.a, mul3(u, -1.0), &kit.duct_gender, 0.0), port_json("port[b]", s.b, u, &kit.duct_gender, 0.0)]
-        })));
+        comps.insert("placement".into(), Component::new(1, placement));
         ops.push(Op::Create {
             id,
             short_id: Some(sid),
@@ -888,10 +1035,6 @@ fn plan(
             to_part: None,
             attrs: None,
         });
-        if let Some((edge, envelope, satz)) = &binding {
-            let sh = hull.edge_shift(edge, envelope, "/route/height/edge")?;
-            heights.push(json!({"element": sid.to_string(), "edge": edge, "envelope": envelope, "z": len_json(s.a[2] + sh - base), "binding": satz}));
-        }
         let joints_est = kit
             .delivery
             .filter(|d| *d > 0.0)
@@ -929,7 +1072,7 @@ fn plan(
                 let sid = (ctx.new_short)("EL")?;
                 let placement = json!({"generator": "gen:bogen_rund", "vertex": q3(verts[*at].p),
                     "ports": [port_json("port[a]", pa, mul3(din, -1.0), "male", bk.insertion), port_json("port[b]", pb, dout, "male", bk.insertion)]});
-                let fit = json!({"kind": "bend", "params": {"angle": angle, "radius": mm_num(bk.r)}, "source": {"driven_by": format!("{}.port[b]", ids[at - 1].1)}, "insulation": inp.insulation.clone().unwrap_or(Value::Null)});
+                let fit = json!({"kind": "bend", "params": {"angle": angle, "radius": mm_num(bk.r)}, "source": {"driven_by": format!("{}.port[b]", ids[at - 1].1)}, "insulation": c.insulation.clone()});
                 fittings_out.push(json!({"id": sid.to_string(), "kind": "bend", "angle": format!("{angle}°"), "radius": len_json(bk.r),
                     "rule": format!("Richtungswechsel {angle}° → Bogen R = {}·d (Typregel)", fmt_ratio(bk.r / kit.d)), "type": bk.type_ref, "size": kit.size, "article": bk.article, "auto": true}));
                 fit_ops.push((id, sid, "bend", placement, fit, *at));
@@ -1057,51 +1200,15 @@ fn plan(
         ports_open.push(format!("{}.port[b]", ids[n - 2].1));
     }
 
-    // Kollision und Abstand (A26, F16): Körper, dann Montagehülle, dann Sollabstand.
-    let obstacles = scene.obstacles();
-    for (s, (_, sid)) in straights.iter().zip(&ids) {
-        for ob in &obstacles {
-            if let Some(w) = clash(s.a, s.b, &hull, ob, sid, base) {
-                warnings.push(w);
-            }
-        }
-    }
-
-    let untrusted = if kit.untrusted {
-        vec!["/fittings".to_string(), "/connectors".to_string()]
-    } else {
-        vec![]
-    };
-    if kit.untrusted {
-        notes.push("Katalogdaten nicht freigegeben (trust ≠ confirmed_by_review): Artikel und Masse prüfen".into());
-    }
-    let n_el = straights.len();
-    let summary = format!(
-        "+{n_el} Kanäle Ø {}, +{} Bögen, +{} Nippel ({sys_label})",
-        kit.size,
-        fittings_out.len(),
-        connectors_out.len()
-    );
-    notes.push(summary);
-    Ok(Planned {
+    let segs = straights.iter().map(|s| (s.a, s.b)).collect();
+    Ok(Chain {
         ops,
-        result: json!({
-            "elements": ids.iter().map(|(_, s)| s.to_string()).collect::<Vec<_>>(),
-            "fittings": fittings_out,
-            "connectors": connectors_out,
-            "ports_open": ports_open,
-            "heights": heights,
-            "lengths": lengths,
-        }),
-        untrusted,
-        warnings,
-        notes,
-        next: vec![
-            "duct_offset".into(),
-            "connector_connect".into(),
-            "part_place".into(),
-        ],
-        ..Default::default()
+        ids,
+        segs,
+        fittings_out,
+        connectors_out,
+        lengths,
+        ports_open,
     })
 }
 
@@ -1117,7 +1224,7 @@ fn fmt_ratio(x: f64) -> String {
     s.replace('.', ",")
 }
 
-fn no_fitting(kit: &Kit, what: &str, why: &str, i: usize) -> CommandError {
+pub(crate) fn no_fitting(kit: &Kit, what: &str, why: &str, i: usize) -> CommandError {
     CommandError::new(
         ErrorCode::E_NO_FITTING,
         format!("Kein {what} für {} Ø {}: {why}", kit.type_ref, kit.size),
@@ -1127,7 +1234,11 @@ fn no_fitting(kit: &Kit, what: &str, why: &str, i: usize) -> CommandError {
 }
 
 /// Verschiebt Segmente parallel zur Bezugslinie auf den Abstand `off` (Seite aus der Lage).
-fn apply_lateral(verts: &mut [Vertex], line: &Line2, off: f64) -> Result<(), CommandError> {
+pub(crate) fn apply_lateral(
+    verts: &mut [Vertex],
+    line: &Line2,
+    off: f64,
+) -> Result<(), CommandError> {
     let l = (line.dir[0] * line.dir[0] + line.dir[1] * line.dir[1]).sqrt();
     let u = [line.dir[0] / l, line.dir[1] / l];
     let nrm = [-u[1], u[0]];
@@ -1220,7 +1331,7 @@ fn apply_lateral(verts: &mut [Vertex], line: &Line2, off: f64) -> Result<(), Com
 }
 
 /// Kollision bzw. Abstand eines geraden Stücks mit einem Hindernis (Hüllquader).
-fn clash(
+pub(crate) fn clash(
     a: P3,
     b: P3,
     hull: &Hull,
