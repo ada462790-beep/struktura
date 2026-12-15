@@ -448,6 +448,101 @@
      }
     }
    ]
+  },
+  {
+   "key": "test.press.kugelhahn",
+   "name": "Testkugelhahn Press",
+   "category": "valve",
+   "shape": "round",
+   "medium": [
+    "Wasser"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length"
+    },
+    {
+     "name": "l",
+     "dimension": "length",
+     "title": "Baulänge"
+    },
+    {
+     "name": "insertion",
+     "dimension": "length"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "20",
+     "values": {
+      "d": "22 mm",
+      "l": "80 mm",
+      "insertion": "20 mm"
+     }
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "press",
+     "gender": "male",
+     "insertion": {
+      "column": "insertion"
+     },
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "press",
+     "gender": "male",
+     "insertion": {
+      "column": "insertion"
+     },
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ]
   }
  ]
 }

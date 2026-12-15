@@ -1026,11 +1026,25 @@ pub(crate) fn build_chain(c: &ChainIn<'_>, ctx: &mut PlanCtx<'_>) -> Result<Chai
         Nipple { at: usize },
     }
     let mut joints: Vec<Joint> = Vec::new();
+    let sloped = c.run_data.get("slope").is_some_and(|v| !v.is_null());
     for i in 1..n - 1 {
         let din = unit3(sub3(verts[i].p, verts[i - 1].p));
         let dout = unit3(sub3(verts[i + 1].p, verts[i].p));
         let cosv = (din[0] * dout[0] + din[1] * dout[1] + din[2] * dout[2]).clamp(-1.0, 1.0);
-        let angle = libm::acos(cosv).to_degrees();
+        let mut angle = libm::acos(cosv).to_degrees();
+        // Rohr mit Gefälle: Formstück nach dem Winkel im Grundriss wählen. Die Abweichung im Raum
+        // (bei Gefälle r etwa r² rad, 2 % → 0,02°) nimmt die Verbindung auf, höchstens 1°.
+        if sloped {
+            let hin = (din[0] * din[0] + din[1] * din[1]).sqrt();
+            let hout = (dout[0] * dout[0] + dout[1] * dout[1]).sqrt();
+            if hin > 1e-9 && hout > 1e-9 {
+                let c2 = ((din[0] * dout[0] + din[1] * dout[1]) / (hin * hout)).clamp(-1.0, 1.0);
+                let plan_angle = libm::acos(c2).to_degrees();
+                if (plan_angle - angle).abs() <= 1.0 {
+                    angle = plan_angle;
+                }
+            }
+        }
         if angle < ANGLE_TOL {
             let nk = kit
                 .nipple
