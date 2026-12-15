@@ -13,6 +13,7 @@ pub mod ports;
 pub mod scene;
 pub mod snap;
 pub mod system;
+pub mod update;
 
 /// Leser für `model.snap_points`, zum Einhängen in `Session::readers`.
 pub fn snap_reader() -> std::sync::Arc<dyn stk_core::jobs::ExternalReader> {
@@ -61,6 +62,10 @@ pub fn planners() -> Vec<(
             std::sync::Arc::new(offset::DuctOffsetPlanner),
         ),
         ("part.place", std::sync::Arc::new(place::PartPlacePlanner)),
+        (
+            "duct.update",
+            std::sync::Arc::new(update::DuctUpdatePlanner),
+        ),
         (
             "connector.disconnect",
             std::sync::Arc::new(ports::ConnectorDisconnectPlanner),

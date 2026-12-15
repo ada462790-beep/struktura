@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 39,
+  "implemented": 40,
   "commands": [
     {
       "command": "ahu.check",
@@ -2438,7 +2438,61 @@
     },
     {
       "command": "duct.update",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "element": "EL-0001",
+            "height": {
+              "edge": "top",
+              "datum": "DE-0001.uk",
+              "offset": "-50 mm"
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "element": "EL-0001",
+              "changed": [
+                "height"
+              ],
+              "ports": [
+                {
+                  "name": "EL-0001.port[a]",
+                  "position": [
+                    1000.0,
+                    1000.0,
+                    13225.0
+                  ]
+                },
+                {
+                  "name": "EL-0001.port[b]",
+                  "position": [
+                    1000.0,
+                    5000.0,
+                    13225.0
+                  ]
+                }
+              ],
+              "heights": [
+                {
+                  "element": "EL-0001",
+                  "edge": "top",
+                  "envelope": "body",
+                  "z": {
+                    "value": 2850.0,
+                    "unit": "mm"
+                  }
+                }
+              ]
+            },
+            "notes": [
+              "Achse auf +2'725 (ab FBOK)"
+            ]
+          }
+        }
+      ],
       "purpose": "Kanalachse, Höhenbezug, Seitenbezug, Verdrehung (`roll`), Dämmung, Lage oder Typ ändern; verbundene Formstücke und Verbinder werden nachgeführt (§6.0)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -2447,10 +2501,59 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "DuctUpdate",
+        "type": "object",
+        "properties": {
+          "element": {
+            "$ref": "struktura://schema/place/v1#/$defs/Ref"
+          },
+          "height": {
+            "$ref": "struktura://schema/place/v1#/$defs/HeightSpec"
+          },
+          "lateral": {
+            "$ref": "struktura://schema/place/v1#/$defs/LateralSpec"
+          },
+          "roll": {
+            "$ref": "struktura://schema/place/v1#/$defs/Angle"
+          },
+          "insulation": {
+            "description": "null = Dämmung entfernen",
+            "anyOf": [
+              {
+                "$ref": "struktura://schema/place/v1#/$defs/InsulationSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "$ref": "struktura://schema/place/v1#/$defs/TypeRef"
+          },
+          "fittings": {
+            "$ref": "struktura://schema/place/v1#/$defs/FittingPolicy"
+          }
+        },
+        "required": [
+          "element"
+        ],
+        "$id": "struktura://command/duct.update/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/duct.update/v1/output"
+      },
       "mcp_name": "duct_update"
     },
     {
