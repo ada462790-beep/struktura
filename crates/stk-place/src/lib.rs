@@ -4,6 +4,7 @@
 
 pub mod align;
 pub mod auto;
+pub mod check;
 pub mod connect;
 pub mod describe;
 pub mod entmove;
@@ -108,6 +109,7 @@ pub fn planners() -> Vec<(
             "entity.move",
             std::sync::Arc::new(entmove::EntityMovePlanner),
         ),
+        ("check.run", std::sync::Arc::new(check::CheckRunPlanner)),
         (
             "library.load",
             std::sync::Arc::new(libload::LibraryLoadPlanner),
