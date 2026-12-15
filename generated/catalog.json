@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 44,
+  "implemented": 45,
   "commands": [
     {
       "command": "ahu.check",
@@ -6293,7 +6293,60 @@
     },
     {
       "command": "part.update",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "element": "AR-0001",
+            "type": "lib:test.bauteil.regler",
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "element": "AR-0001",
+              "changed": [
+                "type"
+              ],
+              "ports": [
+                {
+                  "name": "AR-0001.port[a]",
+                  "position": [
+                    1000.0,
+                    2800.0,
+                    13000.0
+                  ],
+                  "normal": [
+                    0.0,
+                    -1.0,
+                    0.0
+                  ],
+                  "d": 250.0
+                },
+                {
+                  "name": "AR-0001.port[b]",
+                  "position": [
+                    1000.0,
+                    3200.0,
+                    13000.0
+                  ],
+                  "normal": [
+                    0.0,
+                    1.0,
+                    0.0
+                  ],
+                  "d": 250.0
+                }
+              ],
+              "adjusted": [
+                "EL-0001",
+                "EL-0002"
+              ],
+              "ports_open": []
+            }
+          }
+        }
+      ],
       "purpose": "Typ, Grösse, Lage, Drehung oder Auslegungswerte eines Bauteils ändern; Ports und angrenzende Elemente werden nachgeführt",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -6302,10 +6355,53 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "PartUpdate",
+        "type": "object",
+        "properties": {
+          "element": {
+            "$ref": "struktura://schema/place/v1#/$defs/Ref"
+          },
+          "type": {
+            "$ref": "struktura://schema/place/v1#/$defs/TypeRef"
+          },
+          "size": {
+            "$ref": "struktura://schema/place/v1#/$defs/SizeSpec"
+          },
+          "rotation": {
+            "$ref": "struktura://schema/place/v1#/$defs/Angle"
+          },
+          "design": {
+            "description": "Auslegungswerte; null entfernt einen Wert",
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ]
+            }
+          }
+        },
+        "required": [
+          "element"
+        ],
+        "$id": "struktura://command/part.update/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/part.update/v1/output"
+      },
       "mcp_name": "part_update"
     },
     {

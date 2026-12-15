@@ -89,15 +89,15 @@ pub(crate) struct PortTpl {
 
 /// Katalogdaten des Bauteils.
 #[derive(Debug, Clone)]
-struct PartKit {
-    type_ref: String,
-    size: String,
-    category: String,
-    article: Option<String>,
-    ports: Vec<PortTpl>,
+pub(crate) struct PartKit {
+    pub type_ref: String,
+    pub size: String,
+    pub category: String,
+    pub article: Option<String>,
+    pub ports: Vec<PortTpl>,
     /// Bauhöhe (Spalte `h`), wenn vorhanden.
-    h: Option<f64>,
-    untrusted: bool,
+    pub h: Option<f64>,
+    pub untrusted: bool,
 }
 
 struct Prep {
@@ -125,11 +125,31 @@ pub(crate) fn val_m(v: &Value, row: &Value) -> Option<f64> {
 }
 
 fn load_part(inp: &PartPlace, library: Option<&std::path::Path>) -> Result<PartKit, CommandError> {
+    load_part_kit(&inp.category, &inp.type_ref, &inp.size, library)
+}
+
+/// Katalogdaten eines Bauteils für Kategorie, Typ und Grösse (auch für `part.update`).
+pub(crate) fn load_part_kit(
+    category: &str,
+    type_ref: &str,
+    size: &Value,
+    library: Option<&std::path::Path>,
+) -> Result<PartKit, CommandError> {
+    struct In<'a> {
+        category: &'a str,
+        type_ref: &'a str,
+        size: &'a Value,
+    }
+    let inp = In {
+        category,
+        type_ref,
+        size,
+    };
     let lib = open_library(library)?;
-    let t = lib_type(&lib, &inp.type_ref, "/type")?;
+    let t = lib_type(&lib, inp.type_ref, "/type")?;
     let doc = &t.doc;
     let cat = doc["category"].as_str().unwrap_or_default().to_string();
-    let fits = match inp.category.as_str() {
+    let fits = match inp.category {
         "terminal" => cat == "terminal",
         "damper" | "fire_damper" | "vav" => cat == "damper",
         "valve" | "measuring_point" => cat == "valve" || cat == "damper",
@@ -146,7 +166,7 @@ fn load_part(inp: &PartPlace, library: Option<&std::path::Path>) -> Result<PartK
         )
         .suggest("library.search", json!({"category": inp.category})));
     }
-    let key = match &inp.size {
+    let key = match inp.size {
         Value::String(s) => s.clone(),
         Value::Object(o) => {
             if o.get("custom").and_then(Value::as_bool) == Some(true) {
@@ -162,15 +182,15 @@ fn load_part(inp: &PartPlace, library: Option<&std::path::Path>) -> Result<PartK
         }
         _ => return Err(CommandError::validation("/size", "Grösse angeben")),
     };
-    let row = sizes::resolve(doc, &inp.type_ref, &key)?;
-    let ports = port_templates(doc, &row, &inp.type_ref)?;
+    let row = sizes::resolve(doc, inp.type_ref, &key)?;
+    let ports = port_templates(doc, &row, inp.type_ref)?;
     if ports.is_empty() {
         return Err(CommandError::validation("/type", "Katalogtyp ohne Ports"));
     }
     Ok(PartKit {
-        type_ref: inp.type_ref.clone(),
+        type_ref: inp.type_ref.to_string(),
         size: key,
-        category: inp.category.clone(),
+        category: inp.category.to_string(),
         article: row["article_number"].as_str().map(str::to_string),
         ports,
         h: col_m(&row, "h"),
@@ -316,7 +336,7 @@ impl Frame {
 }
 
 /// Orthonormales Dreibein aus Haupt- und Nebenrichtung.
-fn triad(f: P3, s: P3) -> (P3, P3, P3) {
+pub(crate) fn triad(f: P3, s: P3) -> (P3, P3, P3) {
     let f = unit3(f);
     let s = unit3(sub3(s, mul3(f, dot(s, f))));
     (f, s, cross(f, s))
