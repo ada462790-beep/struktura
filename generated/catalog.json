@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 46,
+  "implemented": 47,
   "commands": [
     {
       "command": "ahu.check",
@@ -4680,7 +4680,62 @@
     },
     {
       "command": "level.list",
-      "examples": [],
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "ok": true,
+            "result": {
+              "levels": [
+                {
+                  "id": "GE-0003",
+                  "name": "UG1",
+                  "order": -1,
+                  "fbok": -3000.0,
+                  "rbok": -3000.0,
+                  "floor_build_up": 0.0,
+                  "binding": "fix",
+                  "storey_height": 3000.0,
+                  "named": [],
+                  "kote": "−3.00",
+                  "long_name": "Untergeschoss"
+                },
+                {
+                  "id": "GE-0001",
+                  "name": "EG",
+                  "order": 0,
+                  "fbok": 0.0,
+                  "rbok": -120.0,
+                  "floor_build_up": 120.0,
+                  "binding": "fix",
+                  "storey_height": 3200.0,
+                  "named": [
+                    {
+                      "name": "UK abgehängte Decke",
+                      "rel_fbok": 2600.0,
+                      "z": 2600.0
+                    }
+                  ],
+                  "kote": "±0.00"
+                },
+                {
+                  "id": "GE-0002",
+                  "name": "1.OG",
+                  "order": 1,
+                  "fbok": 3200.0,
+                  "rbok": 3200.0,
+                  "floor_build_up": 0.0,
+                  "binding": "chained",
+                  "storey_height": null,
+                  "named": [],
+                  "kote": "3.20",
+                  "uk_abh": 2700.0
+                }
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Geschosse mit Höhen und Bezügen",
       "level": "lesen",
       "side_effect": "keiner",
@@ -4689,10 +4744,26 @@
       "profiles": [
         "architektur"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "LevelList",
+        "description": "Geschosse mit Höhen und Bezügen (Paket 37). Keine Eingabefelder (Claude am 15.12.2026 im\nAuftrag «alles selber» festgelegt): Ein Projekt hat wenige Geschosse, die Liste ist immer ganz.",
+        "type": "object",
+        "$id": "struktura://command/level.list/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/level.list/v1/output"
+      },
       "mcp_name": "level_list"
     },
     {
