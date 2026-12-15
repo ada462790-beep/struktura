@@ -71,7 +71,7 @@ impl Execute for ModelSnapPoints {
     }
 }
 
-/// Standardradius (Annahme Paket 18, siehe docs/tasks/18).
+/// Standardradius 1000 mm (Entscheid 15.12.2026, docs/tasks/18).
 pub const DEFAULT_RADIUS: f64 = 1.0;
 /// Höchstens so viele Kandidaten.
 pub const MAX_CANDIDATES: usize = 50;
