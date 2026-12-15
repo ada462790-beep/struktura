@@ -64,6 +64,10 @@ pub fn planners() -> Vec<(
             std::sync::Arc::new(polyline::DuctPolylinePlanner),
         ),
         (
+            "duct.create",
+            std::sync::Arc::new(polyline::DuctCreatePlanner),
+        ),
+        (
             "connector.connect",
             std::sync::Arc::new(connect::ConnectorConnectPlanner),
         ),

@@ -1452,3 +1452,113 @@ pub(crate) fn clash(
     }
     None
 }
+
+// ───────────────────────────── duct.create (Paket 36) ─────────────────────────────
+
+/// Ein Kanalstück zwischen zwei Punkten bzw. Anschlüssen (C §6.0.4: dasselbe Schema wie
+/// `duct.create_polyline` mit genau zwei Punkten).
+#[command(name = "duct.create", level = "vorschlagen", side_effect = "Vorschlag", milestone = "I1", profiles = ["lueftung_planen", "platzieren"], output = Value)]
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DuctCreate {
+    #[serde(rename = "type")]
+    pub type_ref: String,
+    pub size: Value,
+    pub system: String,
+    pub route: Value,
+    pub roll: Option<Value>,
+    pub insulation: Option<Value>,
+    pub fittings: Option<Value>,
+}
+
+impl JsonSchema for DuctCreate {
+    fn schema_name() -> Cow<'static, str> {
+        "DuctCreate".into()
+    }
+
+    fn json_schema(_: &mut SchemaGenerator) -> Schema {
+        // C §6.0.4 mit genau zwei Punkten.
+        json_schema!({
+            "type": "object",
+            "required": ["type", "size", "system", "route"],
+            "properties": {
+                "type":       {"$ref": "struktura://schema/place/v1#/$defs/TypeRef"},
+                "size":       {"$ref": "struktura://schema/place/v1#/$defs/SizeSpec"},
+                "system":     {"$ref": "struktura://schema/ref/entity", "description": "Teilsystem, z. B. 'system:ZUL-1' oder 'SY-0002'"},
+                "route":      {"$ref": "struktura://schema/place/v1#/$defs/Route", "description": "genau zwei Punkte"},
+                "roll":       {"$ref": "struktura://schema/place/v1#/$defs/Angle", "description": "nur eckig/flachoval: Drehung um die Achse; 0 = Breite waagrecht (B-4.1 Run.roll)"},
+                "insulation": {"$ref": "struktura://schema/place/v1#/$defs/InsulationSpec", "default": null},
+                "fittings":   {"$ref": "struktura://schema/place/v1#/$defs/FittingPolicy"}
+            }
+        })
+    }
+}
+
+impl Execute for DuctCreate {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        Err(CommandError::internal(
+            "duct.create läuft nur über die Sitzung (braucht Bibliothek und Referenzschicht)",
+        ))
+    }
+}
+
+impl From<DuctCreate> for DuctCreatePolyline {
+    fn from(d: DuctCreate) -> Self {
+        Self {
+            type_ref: d.type_ref,
+            size: d.size,
+            system: d.system,
+            route: d.route,
+            roll: d.roll,
+            insulation: d.insulation,
+            fittings: d.fittings,
+        }
+    }
+}
+
+fn two_points(input: &Value) -> Result<DuctCreatePolyline, CommandError> {
+    let inp: DuctCreate = serde_json::from_value(input.clone())
+        .map_err(|e| CommandError::validation("", &e.to_string()))?;
+    let n = inp.route["points"].as_array().map_or(0, Vec::len);
+    if n != 2 {
+        return Err(CommandError::validation(
+            "/route/points",
+            &format!("duct.create braucht genau zwei Punkte, nicht {n}"),
+        )
+        .suggest("duct.create_polyline", json!({})));
+    }
+    Ok(inp.into())
+}
+
+/// Planer für `duct.create`: dieselbe Kette wie der Kanalzug, mit genau zwei Punkten.
+#[derive(Debug, Default)]
+pub struct DuctCreatePlanner;
+
+impl ExternalPlanner for DuctCreatePlanner {
+    fn prepare(
+        &self,
+        input: &Value,
+        services: &Services,
+        _: &ProgressHandle,
+    ) -> Result<Prepared, CommandError> {
+        let inp = two_points(input)?;
+        Ok(Box::new(load_kit(&inp, services)?))
+    }
+
+    fn plan(
+        &self,
+        input: Value,
+        prepared: Prepared,
+        ctx: &mut PlanCtx<'_>,
+    ) -> Result<Planned, CommandError> {
+        let kit = *prepared
+            .downcast::<Kit>()
+            .map_err(|_| CommandError::internal("duct.create: falsche Vorbereitung"))?;
+        let inp = two_points(&input)?;
+        plan(&inp, &kit, ctx)
+    }
+
+    fn wants_blobs(&self) -> bool {
+        true
+    }
+}
