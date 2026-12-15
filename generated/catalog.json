@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 49,
+  "implemented": 50,
   "commands": [
     {
       "command": "ahu.check",
@@ -10480,7 +10480,73 @@
     },
     {
       "command": "view.section_text",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "from": {
+              "xyz": [
+                "0 mm",
+                "2000 mm",
+                "0 mm"
+              ]
+            },
+            "to": {
+              "xyz": [
+                "3000 mm",
+                "2000 mm",
+                "0 mm"
+              ]
+            }
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "length": 3000.0,
+              "depth": 0.0,
+              "items": [
+                {
+                  "ref": "DE-0001",
+                  "category": "slab",
+                  "layer": "reference",
+                  "s": [
+                    0.0,
+                    3000.0
+                  ],
+                  "z": [
+                    13400.0,
+                    13650.0
+                  ],
+                  "kote": [
+                    "+2'900",
+                    "+3'150"
+                  ]
+                },
+                {
+                  "ref": "EL-0001",
+                  "category": "duct",
+                  "layer": "model",
+                  "s": [
+                    875.0,
+                    1125.0
+                  ],
+                  "z": [
+                    12875.0,
+                    13125.0
+                  ],
+                  "kote": [
+                    "+2'375",
+                    "+2'625"
+                  ]
+                }
+              ],
+              "text": [
+                "DE-0001 slab: s 0–3000 mm, UK +2'900 OK +3'150",
+                "EL-0001 duct: s 875–1125 mm, UK +2'375 OK +2'625"
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Schnitt entlang Linie als Polygonliste mit Höhenbändern",
       "level": "lesen",
       "side_effect": "keiner",
@@ -10492,10 +10558,43 @@
         "plan",
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ViewSectionText",
+        "type": "object",
+        "properties": {
+          "from": {
+            "description": "Anfang der Schnittlinie (Lage in der Ebene)",
+            "$ref": "struktura://schema/place/v1#/$defs/PointRef"
+          },
+          "to": {
+            "description": "Ende der Schnittlinie",
+            "$ref": "struktura://schema/place/v1#/$defs/PointRef"
+          },
+          "depth": {
+            "description": "Sichttiefe je Seite der Linie, Standard 0 mm (nur Geschnittenes)",
+            "$ref": "struktura://schema/place/v1#/$defs/Length"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "$id": "struktura://command/view.section_text/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/view.section_text/v1/output"
+      },
       "mcp_name": "view_section_text"
     },
     {

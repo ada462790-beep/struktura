@@ -17,6 +17,7 @@ pub mod polyline;
 pub mod ports;
 pub mod resize;
 pub mod scene;
+pub mod section;
 pub mod select;
 pub mod snap;
 pub mod system;
@@ -48,6 +49,10 @@ pub fn readers() -> Vec<(
             std::sync::Arc::new(ports::ConnectorCheckReader),
         ),
         ("model.measure", std::sync::Arc::new(measure::MeasureReader)),
+        (
+            "view.section_text",
+            std::sync::Arc::new(section::SectionTextReader),
+        ),
         (
             "fitting.select",
             std::sync::Arc::new(select::FittingSelectReader),
