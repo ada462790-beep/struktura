@@ -447,6 +447,107 @@ fn parse_cursor(c: &str, rev: i64) -> Result<usize, CommandError> {
     Ok(o)
 }
 
+// ───────────────────────────── check.list_findings (Paket 46) ─────────────────────────────
+
+/// Schwere eines Prüfer-Hinweises.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FindingSeverity {
+    Error,
+    Warning,
+}
+
+/// Hinweise `HW-…` eines Prüflaufs `PF-…`, seitenweise über `limit`/`cursor` (C §1.4).
+/// Felder von Claude am 15.12.2026 im Auftrag «alles selber» festgelegt: `{run?, severity?}`.
+#[command(name = "check.list_findings", level = "lesen", side_effect = "keiner", milestone = "I1", profiles = ["core"], output = Value)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CheckListFindings {
+    /// Prüflauf `PF-…`; ohne Angabe der jüngste.
+    pub run: Option<String>,
+    /// Nur `error` oder nur `warning`.
+    pub severity: Option<FindingSeverity>,
+}
+
+impl Execute for CheckListFindings {
+    fn execute(self, ctx: &Context) -> Result<Value, CommandError> {
+        let snap = &ctx.snapshot;
+        let st = &snap.state;
+        let lbl = |e: &Entity| {
+            e.short_id
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| e.id.0.to_string())
+        };
+        let run_entity = match &self.run {
+            Some(r) => {
+                let id = resolve(st, r, "/run")?;
+                st.entity(&id)
+                    .filter(|e| e.category == "check_run")
+                    .ok_or_else(|| {
+                        CommandError::validation("/run", &format!("«{r}» ist kein Prüflauf"))
+                    })?
+            }
+            None => st
+                .entities
+                .values()
+                .filter(|e| e.category == "check_run")
+                .max_by_key(|e| e.short_id.map(|s| s.number()))
+                .map(AsRef::as_ref)
+                .ok_or_else(|| {
+                    CommandError::new(ErrorCode::E_NOT_FOUND, "Noch kein Prüflauf".to_string())
+                        .suggest("check.run", json!({"checker": "topology"}))
+                })?,
+        };
+        let run = lbl(run_entity);
+        let sev = self.severity.map(|s| match s {
+            FindingSeverity::Error => "error",
+            FindingSeverity::Warning => "warning",
+        });
+        let mut all: Vec<(u32, Value)> = st
+            .entities
+            .values()
+            .filter(|e| e.category == "finding")
+            .filter_map(|e| {
+                let d = &e.components.get("finding")?.data;
+                (d["run"] == run.as_str() && sev.is_none_or(|s| d["severity"] == s)).then(|| {
+                    let mut row = json!({"id": lbl(e)});
+                    if let (Value::Object(m), Value::Object(x)) = (&mut row, d.clone()) {
+                        m.extend(x);
+                    }
+                    (e.short_id.map_or(0, |s| s.number()), row)
+                })
+            })
+            .collect();
+        all.sort_by_key(|(n, _)| *n);
+        let limit = ctx
+            .common
+            .get("limit")
+            .and_then(Value::as_u64)
+            .unwrap_or(50)
+            .clamp(1, 500) as usize;
+        let offset = match ctx.common.get("cursor").and_then(Value::as_str) {
+            None => 0,
+            Some(c) => parse_cursor(c, snap.rev)?,
+        };
+        let page: Vec<Value> = all
+            .iter()
+            .skip(offset)
+            .take(limit)
+            .map(|(_, v)| v.clone())
+            .collect();
+        let next = (offset + page.len() < all.len())
+            .then(|| format!("c{}-{}", snap.rev, offset + page.len()));
+        Ok(json!({
+            "run": run,
+            "checker": run_entity.components.get("check_run").map(|c| c.data["checker"].clone()),
+            "total": all.len(),
+            "returned": page.len(),
+            "items": page,
+            "next_cursor": next,
+        }))
+    }
+}
+
 // ───────────────────────────── model.summary ─────────────────────────────
 
 /// Deterministische Textzusammenfassung je Projekt oder Geschoss (B-5.8.2).

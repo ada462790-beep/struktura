@@ -98,17 +98,27 @@ impl ExternalPlanner for EntityAlignPlanner {
     }
 }
 
-/// Gerader, waagrechter Kanal mit Hülle.
-struct Straight {
-    a: P3,
-    b: P3,
-    hull: Hull,
+/// Gerader Kanal mit Hülle.
+pub(crate) struct Straight {
+    pub a: P3,
+    pub b: P3,
+    pub hull: Hull,
 }
 
 fn straight(
     st: &State,
     id: &EntityId,
     library: Option<&std::path::Path>,
+) -> Result<Option<Straight>, CommandError> {
+    straight_any(st, id, library, true)
+}
+
+/// Gerader Kanal (2 Achspunkte) mit Hülle; `horizontal` verlangt eine waagrechte Achse.
+pub(crate) fn straight_any(
+    st: &State,
+    id: &EntityId,
+    library: Option<&std::path::Path>,
+    horizontal: bool,
 ) -> Result<Option<Straight>, CommandError> {
     let Some(e) = st.entity(id) else {
         return Ok(None);
@@ -131,7 +141,7 @@ fn straight(
             ])
         })
         .collect();
-    if pts.len() != 2 || (pts[1][2] - pts[0][2]).abs() > 1e-6 {
+    if pts.len() != 2 || (horizontal && (pts[1][2] - pts[0][2]).abs() > 1e-6) {
         return Ok(None);
     }
     let item = e

@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 56,
+  "implemented": 58,
   "commands": [
     {
       "command": "ahu.check",
@@ -997,7 +997,37 @@
     },
     {
       "command": "check.list_findings",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "severity": "warning",
+            "limit": 1
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "run": "PF-0001",
+              "checker": "topology",
+              "total": 2,
+              "returned": 1,
+              "items": [
+                {
+                  "id": "HW-0001",
+                  "code": "TOPO_OPEN_END",
+                  "severity": "warning",
+                  "refs": [
+                    "EL-0001.port[a]"
+                  ],
+                  "message": "Offenes Ende EL-0001.port[a] (Ø 250)",
+                  "run": "PF-0001",
+                  "status": "open"
+                }
+              ],
+              "next_cursor": "c6-1"
+            }
+          }
+        }
+      ],
       "purpose": "Hinweise/Fehler (HW) eines Prüflaufs, paginiert",
       "level": "lesen",
       "side_effect": "keiner",
@@ -1006,10 +1036,56 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "CheckListFindings",
+        "description": "Hinweise `HW-…` eines Prüflaufs `PF-…`, seitenweise über `limit`/`cursor` (C §1.4).\nFelder von Claude am 15.12.2026 im Auftrag «alles selber» festgelegt: `{run?, severity?}`.",
+        "type": "object",
+        "properties": {
+          "run": {
+            "description": "Prüflauf `PF-…`; ohne Angabe der jüngste.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "severity": {
+            "description": "Nur `error` oder nur `warning`.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/FindingSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$defs": {
+          "FindingSeverity": {
+            "description": "Schwere eines Prüfer-Hinweises.",
+            "type": "string",
+            "enum": [
+              "error",
+              "warning"
+            ]
+          }
+        },
+        "$id": "struktura://command/check.list_findings/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/check.list_findings/v1/output"
+      },
       "mcp_name": "check_list_findings"
     },
     {
@@ -1029,7 +1105,42 @@
     },
     {
       "command": "check.run",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "checker": "topology",
+            "system": "SY-0001",
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "run": "PF-0001",
+              "checker": "topology",
+              "elements": 3,
+              "summary": {
+                "findings": 2,
+                "errors": 0,
+                "warnings": 2
+              },
+              "findings": [
+                {
+                  "id": "HW-0001",
+                  "code": "TOPO_OPEN_END",
+                  "severity": "warning",
+                  "refs": [
+                    "EL-0001.port[a]"
+                  ],
+                  "message": "Offenes Ende EL-0001.port[a] (Ø 250)",
+                  "run": "PF-0001",
+                  "status": "open"
+                }
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Prüfung starten; Art über `checker` (Untertabelle 3.48a); Prüflauf `PF-…` mit Hinweisen `HW-…`, übernommen wie ein CalcRun (Z14)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -1038,10 +1149,71 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "CheckRun",
+        "description": "Prüflauf starten (Felder von Claude festgelegt, 15.12.2026).",
+        "type": "object",
+        "properties": {
+          "checker": {
+            "description": "Prüfer (C 3.48a); ab I1: `topology`, `clash`, `clearance`.",
+            "$ref": "#/$defs/Checker"
+          },
+          "system": {
+            "description": "Nur Elemente dieses Teilsystems bzw. dieser Anlage.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refs": {
+            "description": "Nur diese Elemente.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "$defs": {
+          "Checker": {
+            "description": "Prüfer nach C 3.48a.",
+            "type": "string",
+            "enum": [
+              "topology",
+              "rules",
+              "ids",
+              "clash",
+              "clearance",
+              "fire",
+              "plausibility",
+              "assumptions",
+              "geometry",
+              "cast_in",
+              "acoustics_382_5"
+            ]
+          }
+        },
+        "required": [
+          "checker"
+        ],
+        "$id": "struktura://command/check.run/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/check.run/v1/output"
+      },
       "mcp_name": "check_run"
     },
     {
