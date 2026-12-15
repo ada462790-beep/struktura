@@ -39,12 +39,12 @@ abgewiesen; ein Fehler hat immer einen Text. In CI läuft der Test 2 s, der Abna
 STK_FUZZ_SECS=3600 STK_FUZZ_SEED=20261215 cargo test --release -p stk-library --test fuzz_import -- --nocapture
 ```
 
-Ergebnis Abnahmelauf: FUZZ_ERGEBNIS
+Ergebnis Abnahmelauf 15.12.2026: **2'541'279 Läufe in 3'600 s, kein Absturz, keine verletzte Prüfung** (Saat 20261215, davon 26'245 lesbare Textmutationen; Release, 4 Kerne).
 
 ### Quelle der Daten
 
 TROX Produktdatenblatt VFR, PD-03/2026 DE/de, Seiten 7 (Bestellschlüssel) und 9–10 (Masse,
-Gewichte), www.trox.de. Das Skript `tools/make_trox_vfr.py` erzeugt die Datei und nennt die
+Gewichte), www.trox.de. Das Skript `fixtures/catalogs/hersteller/make_trox_vfr.py` erzeugt die Datei und nennt die
 Quelle. Die Daten sind `untrusted` (K09) und liegen unter `fixtures/`, nicht unter `catalogs/`.
 
 ## Offene Fragen

@@ -1,4 +1,4 @@
-"""Erzeugt fixtures/catalogs/hersteller/trox-vfr.json (Paket 16, Katalog-Spike).
+"""Erzeugt trox-vfr.json daneben (Paket 16, Katalog-Spike).
 
 Quelle: TROX Produktdatenblatt VFR, PD-03/2026 DE/de, Seiten 7 (Bestellschlüssel) und 9–10
 (Abmessungen, Gewichte), https://www.trox.de/drosselklappen/vfr-f0a5d180d3088880
@@ -53,6 +53,6 @@ doc = {"format": "struktura-catalog", "format_version": 0,
                    "trust": "untrusted",
                    "note": "Katalog-Spike Paket 16: Testdaten aus öffentlichem Datenblatt, nicht freigegeben."},
        "types": types}
-out = pathlib.Path(__file__).resolve().parents[1] / "fixtures/catalogs/hersteller/trox-vfr.json"
+out = pathlib.Path(__file__).resolve().parent / "trox-vfr.json"
 out.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 print(out, len(types), "Typen", sum(len(t["sizes"]) for t in types), "Artikel")
