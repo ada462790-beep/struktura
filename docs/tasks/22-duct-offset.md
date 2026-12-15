@@ -1,6 +1,6 @@
 # Paket 22 (Welle B): `duct.offset` – Kanal mit Etagenbogen versetzen
 
-Status: fertig zur Prüfung; eine offene Frage (Bedeutung von `from`/`to`)
+Status: fertig zur Prüfung; offen nur der Golden-Fall (Normwerte)
 
 ## Inhalt
 
@@ -35,14 +35,12 @@ Tests: `crates/stk-place/tests/offset.rs` (5 Tests, brauchen den IFC-Worker), Ei
 
 1. Eingabefelder freigegeben: `element`, `from`/`to` als Achsstationen `<EL>.achse.at[mm=…]`
    (`to` optional), `height` (HeightSpec), `lateral` (LateralSpec), `fittings.offset`.
+2. `from … to` ist der Abschnitt, der ganz in der neuen Lage liegt; die Etagen liegen davor und
+   danach (Karte «Abschnitt in neuer Lage»).
 
 ## Offene Fragen
 
-1. **Bedeutung von `from`/`to`.** C sagt dazu nichts. Umgesetzt ist: `from … to` ist der Abschnitt,
-   der ganz in der neuen Lage liegt; die Etagen liegen davor und danach. So kann man direkt «vor
-   und nach dem Unterzug» angeben, und `flattest` kann den Abschnitt nicht verkürzen. Die andere
-   Lesart wäre: `from`/`to` = Beginn und Ende der Etagen (Etagen innerhalb). Auftraggeber fragen.
-2. Golden-Fall erst mit den Normwerten SN EN 1506 (wie Paket 21).
+1. Golden-Fall erst mit den Normwerten SN EN 1506 (wie Paket 21).
 
 ## Übergabenotiz
 
