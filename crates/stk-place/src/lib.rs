@@ -22,6 +22,7 @@ pub mod section;
 pub mod select;
 pub mod snap;
 pub mod system;
+pub mod topology;
 pub mod update;
 
 /// Leser für `model.snap_points`, zum Einhängen in `Session::readers`.
@@ -74,6 +75,10 @@ pub fn planners() -> Vec<(
         (
             "duct.create_polyline",
             std::sync::Arc::new(polyline::DuctPolylinePlanner),
+        ),
+        (
+            "network.rebuild_topology",
+            std::sync::Arc::new(topology::RebuildTopologyPlanner),
         ),
         (
             "duct.create",
