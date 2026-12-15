@@ -75,14 +75,35 @@ impl Execute for FittingInsert {
 
 /// Katalogdaten des Formstücks.
 #[derive(Debug, Clone)]
-struct FitKit {
-    type_ref: String,
-    size: String,
-    article: Option<String>,
-    ports: Vec<PortTpl>,
+pub(crate) struct FitKit {
+    pub type_ref: String,
+    pub size: String,
+    pub article: Option<String>,
+    pub ports: Vec<PortTpl>,
     /// Bogen: Radius, Einstecktiefe, Winkelreihe.
-    bend: Option<(f64, f64, Vec<f64>)>,
-    untrusted: bool,
+    pub bend: Option<(f64, f64, Vec<f64>)>,
+    pub untrusted: bool,
+}
+
+/// Katalogdaten eines Formstücks der Art `kind` (Befehlsart) für Typ und Grösse.
+pub(crate) fn fit_kit(
+    kind: &str,
+    type_ref: &str,
+    size: &str,
+    library: Option<&std::path::Path>,
+) -> Result<FitKit, CommandError> {
+    load_fit(
+        &FittingInsert {
+            kind: kind.into(),
+            type_ref: type_ref.into(),
+            size: Value::String(size.into()),
+            params: None,
+            placement: Value::Null,
+            orientation: None,
+            insulation: None,
+        },
+        library,
+    )
 }
 
 /// Art im Befehl ↔ `fitting_kind` im Katalog.
