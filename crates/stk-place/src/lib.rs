@@ -12,6 +12,7 @@ pub mod polyline;
 pub mod ports;
 pub mod resize;
 pub mod scene;
+pub mod select;
 pub mod snap;
 pub mod system;
 pub mod update;
@@ -40,6 +41,10 @@ pub fn readers() -> Vec<(
         (
             "connector.check",
             std::sync::Arc::new(ports::ConnectorCheckReader),
+        ),
+        (
+            "fitting.select",
+            std::sync::Arc::new(select::FittingSelectReader),
         ),
     ]
 }
