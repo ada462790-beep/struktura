@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 27,
+  "implemented": 28,
   "commands": [
     {
       "command": "ahu.check",
@@ -3426,7 +3426,49 @@
     },
     {
       "command": "library.import",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "path": "kataloge/trox-vfr.json"
+          },
+          "output": {
+            "ok": true,
+            "proposal": null,
+            "result": {
+              "catalog": "trox.vfr",
+              "imported": [
+                "trox.vfr.a2.e01",
+                "…"
+              ],
+              "articles": 120,
+              "rejected": [],
+              "articles_rejected": 0
+            },
+            "next": [
+              "library_import"
+            ]
+          }
+        },
+        {
+          "input": {
+            "path": "kataloge/trox-vfr.json",
+            "apply": true
+          },
+          "output": {
+            "ok": true,
+            "proposal": null,
+            "result": {
+              "catalog": "trox.vfr",
+              "articles": 120,
+              "rejected": [],
+              "applied": {
+                "types": 12,
+                "articles": 120
+              }
+            }
+          }
+        }
+      ],
       "purpose": "Bauteilkatalog im Struktura-Katalogformat (JSON/CSV: Typen, Grössenreihen, Port-Schablonen, Hersteller, Artikelnummern, Quelle) in die Bürobibliothek importieren; Herstellerdaten `untrusted` bis zur Bestätigung (A25)",
       "level": "verwalten",
       "side_effect": "Modell",
@@ -3435,10 +3477,37 @@
       "profiles": [
         "admin"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "LibraryImport",
+        "description": "Importiert einen Katalog (Format v0) in die Bürobibliothek; Herstellerdaten bleiben `untrusted`.",
+        "type": "object",
+        "properties": {
+          "path": {
+            "description": "Katalogdatei (JSON, Format v0) in einem freigegebenen Ordner.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "$id": "struktura://command/library.import/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/library.import/v1/output"
+      },
       "mcp_name": "library_import"
     },
     {

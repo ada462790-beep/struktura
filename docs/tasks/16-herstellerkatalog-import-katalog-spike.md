@@ -49,12 +49,10 @@ Quelle. Die Daten sind `untrusted` (K09) und liegen unter `fixtures/`, nicht unt
 
 ## Offene Fragen
 
-1. **`library.import` als Befehl.** Laut Register: Stufe `verwalten`, Seiteneffekt `Modell`, Job.
-   Die Bürobibliothek ist aber eine eigene Datei ausserhalb der `.stk` (A25). Der Schreibpfad
-   (Changeset → Vorschlag → Übernahme) kennt keinen Schritt, der beim Übernehmen in die Bibliothek
-   schreibt. Wann soll der Befehl schreiben: sofort (wie die CLI), erst beim Übernehmen eines
-   Vorschlags, oder nie ohne `apply`? Und welche Eingabefelder (Vorschlag: `path`, `dry_run`)?
-   Bis dahin importiert die CLI `struktura library import`, jetzt mit Bericht je Typ.
+1. ~~**`library.import` als Befehl: wann schreiben?**~~ **Entscheid Auftraggeber 15.12.2026: nur mit
+   `apply`.** Umgesetzt: ohne `apply` nur der Bericht, mit `apply` schreibt der Befehl in die
+   Bibliothek; kein Changeset, kein Vorschlag (neue Planer-Art `outside_model` in
+   `stk-core/src/jobs.rs`). Offen bleibt die Freigabe des Eingabefelds `path` (Entwurf).
 2. **CSV.** Das Register nennt JSON/CSV; umgesetzt ist nur JSON (Format v0). Ein CSV-Format ist
    nicht beschrieben.
 3. **Fehlende Herstellerangaben.** Das Datenblatt nennt die Einstecktiefe der Stutzen, den
@@ -68,7 +66,9 @@ Quelle. Die Daten sind `untrusted` (K09) und liegen unter `fixtures/`, nicht unt
 
 - **Fertig:** `stk-library/src/import.rs` (Abweisung je Typ), CLI mit Bericht, TROX-Katalog,
   Tests `import_partial.rs` (4) und `fuzz_import.rs`, Z51-Messung, 1-h-Fuzzing.
-- **Nicht fertig:** Befehl `library.import` in der Sitzung (Offene Frage 1), CSV (Frage 2).
+- **Fertig (15.12., nach Entscheid):** Befehl `library.import` (`stk-library/src/job.rs`), Doku
+  `docs/commands/library.import.md`, Tests `import_command.rs` (4).
+- **Nicht fertig:** CSV (Frage 2); Freigabe Eingabefeld `path`.
 - **Annahmen:** Ein Artikel = eine Zeile der Grössenliste; der Bestellschlüssel ist die
   Artikelnummer; jede Variante (Material × Antrieb) ist ein eigener Typ.
 - **Prüfen:** `cargo test -p stk-library`; `struktura library import --library /tmp/l.stklib

@@ -9,7 +9,13 @@
 pub mod commands;
 pub mod format;
 pub mod import;
+pub mod job;
 pub mod sizes;
 pub mod store;
 
 pub use store::{Library, LibraryError};
+
+/// Planer für `library.import` (Sitzung, Job-Muster).
+pub fn import_planner() -> std::sync::Arc<dyn stk_core::jobs::ExternalPlanner> {
+    std::sync::Arc::new(job::LibraryImportPlanner)
+}

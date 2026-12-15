@@ -39,11 +39,14 @@ pub fn attach_workers<C: stk_foundation::id::Clock + Clone>(session: &mut stk_co
     session
         .readers
         .insert("model.snap_points".into(), stk_place::snap_reader());
+    session
+        .planners
+        .insert("library.import".into(), stk_library::import_planner());
     session.services.library = stk_library::store::default_path();
 }
 
 /// `struktura library import`: Kataloge (Format v0) in die Bürobibliothek. Pflegearbeit ausserhalb
-/// eines Projekts (A25); der Befehl `library.import` mit Stufe `verwalten` folgt mit den Jobs.
+/// eines Projekts (A25); in der Sitzung macht dasselbe der Befehl `library.import` (Stufe verwalten).
 pub fn library_import(
     library: Option<&std::path::Path>,
     files: &[&std::path::Path],
