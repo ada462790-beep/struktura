@@ -20,7 +20,7 @@ use stk_model::{Component, ShortId};
 
 use crate::features::P3;
 use crate::polyline::{
-    ChainIn, Hull, Vertex, apply_lateral, build_chain, clash, len_json, load_kit_for, sub3, unit3,
+    ChainIn, Hull, Vertex, apply_lateral, build_chain, clash, len_json, load_kit_cat, sub3, unit3,
 };
 use crate::scene::{Scene, kote, mm_num};
 use crate::snap;
@@ -104,7 +104,7 @@ impl ExternalPlanner for DuctUpdatePlanner {
             .map_err(|_| CommandError::internal("duct.update: falsche Vorbereitung"))?;
         let inp: DuctUpdate = serde_json::from_value(input)
             .map_err(|e| CommandError::validation("", &e.to_string()))?;
-        plan_update(&inp, &prep.raw, prep.library.as_deref(), ctx)
+        plan_update(&inp, &prep.raw, prep.library.as_deref(), ctx, "duct")
     }
 
     fn wants_blobs(&self) -> bool {
@@ -133,11 +133,12 @@ pub(crate) fn ins_thickness(v: &Value, field: &str) -> Result<f64, CommandError>
 }
 
 #[allow(clippy::too_many_lines)]
-fn plan_update(
+pub(crate) fn plan_update(
     inp: &DuctUpdate,
     raw: &Map<String, Value>,
     library: Option<&std::path::Path>,
     ctx: &mut PlanCtx<'_>,
+    cat: &str,
 ) -> Result<Planned, CommandError> {
     let scene = Scene::new(ctx.state, ctx.blobs);
     let state = ctx.state;
@@ -176,12 +177,18 @@ fn plan_update(
         .and_then(|c| c.data["axis"].as_array().cloned())
         .unwrap_or_default();
     let item = e.components.get("catalog_item");
-    if e.category != "duct" || axis.len() != 2 || item.is_none() {
+    if e.category != cat || axis.len() != 2 || item.is_none() {
         return Err(CommandError::validation(
             "/element",
             &format!(
-                "«{}» ist kein gerader Kanal aus dem Katalog (Kategorie {})",
-                inp.element, e.category
+                "«{}» ist kein {} aus dem Katalog (Kategorie {})",
+                inp.element,
+                if cat == "pipe" {
+                    "gerades Rohr"
+                } else {
+                    "gerader Kanal"
+                },
+                e.category
             ),
         ));
     }
@@ -190,12 +197,12 @@ fn plan_update(
         return Err(CommandError::internal("Achse ohne Koordinaten"));
     };
     let old_type = item["type"].as_str().unwrap_or_default().to_string();
-    let old_kit = load_kit_for(&old_type, &item["size"], library)?;
+    let old_kit = load_kit_cat(&old_type, &item["size"], library, cat)?;
     let type_ref = inp.type_ref.clone().unwrap_or_else(|| old_type.clone());
     let kit = if type_ref == old_type {
         old_kit.clone()
     } else {
-        load_kit_for(&type_ref, &item["size"], library).map_err(|mut er| {
+        load_kit_cat(&type_ref, &item["size"], library, cat).map_err(|mut er| {
             if er.field.as_deref() == Some("/size") {
                 er.field = Some("/type".into());
             }
@@ -239,7 +246,11 @@ fn plan_update(
     if geom && u[2].abs() > 1e-6 {
         return Err(CommandError::validation(
             "/element",
-            "Höhe und Seite ändert duct.update vorerst nur an waagrechten Kanälen",
+            if cat == "pipe" {
+                "Höhe und Seite ändert pipe.update nur an waagrechten Rohren; geneigte Züge mit pipe.set_slope"
+            } else {
+                "Höhe und Seite ändert duct.update vorerst nur an waagrechten Kanälen"
+            },
         ));
     }
     let base = scene.level_base(a[2]).map_or(0.0, |(_, z)| z);

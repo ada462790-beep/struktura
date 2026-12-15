@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 64,
+  "implemented": 65,
   "commands": [
     {
       "command": "ahu.check",
@@ -7872,7 +7872,40 @@
     },
     {
       "command": "pipe.update",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "element": "EL-0001",
+            "height": {
+              "edge": "axis",
+              "datum": "DE-0001.uk",
+              "offset": "-300 mm"
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "element": "EL-0001",
+              "changed": [
+                "height"
+              ],
+              "heights": [
+                {
+                  "element": "EL-0001",
+                  "edge": "axis",
+                  "envelope": "body",
+                  "z": {
+                    "value": 2600.0,
+                    "unit": "mm"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Nennweite, Werkstoff, Lage, Höhenbezug oder Dämmung ändern; Formstücke und Verbinder werden nachgeführt (§6.0)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -7882,10 +7915,60 @@
         "hlk",
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "PipeUpdate",
+        "type": "object",
+        "properties": {
+          "element": {
+            "$ref": "struktura://schema/place/v1#/$defs/Ref"
+          },
+          "height": {
+            "$ref": "struktura://schema/place/v1#/$defs/HeightSpec"
+          },
+          "lateral": {
+            "$ref": "struktura://schema/place/v1#/$defs/LateralSpec"
+          },
+          "insulation": {
+            "description": "null = Dämmung entfernen",
+            "anyOf": [
+              {
+                "$ref": "struktura://schema/place/v1#/$defs/InsulationSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "$ref": "struktura://schema/place/v1#/$defs/TypeRef"
+          },
+          "size": {
+            "description": "Nennweite aus der Grössenreihe; allein angeben",
+            "$ref": "struktura://schema/place/v1#/$defs/SizeSpec"
+          },
+          "fittings": {
+            "$ref": "struktura://schema/place/v1#/$defs/FittingPolicy"
+          }
+        },
+        "required": [
+          "element"
+        ],
+        "$id": "struktura://command/pipe.update/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/pipe.update/v1/output"
+      },
       "mcp_name": "pipe_update"
     },
     {

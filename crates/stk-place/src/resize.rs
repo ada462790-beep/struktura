@@ -21,7 +21,7 @@ use stk_model::{Component, EntityId, ShortId};
 use crate::features::{P3, dot};
 use crate::place::{port_templates, subsystem_of};
 use crate::polyline::{
-    len_json, len3, lib_type, load_kit_for, mul3, open_library, q3, qn, sub3, unit3,
+    len_json, len3, lib_type, load_kit_cat, mul3, open_library, q3, qn, sub3, unit3,
 };
 use crate::scene::{PortAt, Scene, mm_num};
 
@@ -95,7 +95,7 @@ impl ExternalPlanner for DuctResizePlanner {
             .map_err(|_| CommandError::internal("duct.resize: falsche Vorbereitung"))?;
         let inp: DuctResize = serde_json::from_value(input)
             .map_err(|e| CommandError::validation("", &e.to_string()))?;
-        plan_resize(&inp, library.as_deref(), ctx)
+        plan_resize(&inp, library.as_deref(), ctx, "duct")
     }
 
     fn wants_blobs(&self) -> bool {
@@ -195,10 +195,11 @@ pub(crate) fn find_reducer(
 }
 
 #[allow(clippy::too_many_lines)]
-fn plan_resize(
+pub(crate) fn plan_resize(
     inp: &DuctResize,
     library: Option<&std::path::Path>,
     ctx: &mut PlanCtx<'_>,
+    cat: &str,
 ) -> Result<Planned, CommandError> {
     let scene = Scene::new(ctx.state, ctx.blobs);
     let state = ctx.state;
@@ -226,18 +227,24 @@ fn plan_resize(
         .get("placement")
         .and_then(|c| c.data["axis"].as_array().map(Vec::len))
         == Some(2);
-    let Some(item) = item.filter(|_| e.category == "duct" && axis_ok) else {
+    let Some(item) = item.filter(|_| e.category == cat && axis_ok) else {
         return Err(CommandError::validation(
             "/element",
             &format!(
-                "«{}» ist kein gerader Kanal aus dem Katalog (Kategorie {})",
-                inp.element, e.category
+                "«{}» ist kein {} aus dem Katalog (Kategorie {})",
+                inp.element,
+                if cat == "pipe" {
+                    "gerades Rohr"
+                } else {
+                    "gerader Kanal"
+                },
+                e.category
             ),
         ));
     };
     let type_ref = item["type"].as_str().unwrap_or_default().to_string();
-    let old = load_kit_for(&type_ref, &item["size"], library)?;
-    let new = load_kit_for(&type_ref, &inp.size, library).map_err(|mut er| {
+    let old = load_kit_cat(&type_ref, &item["size"], library, cat)?;
+    let new = load_kit_cat(&type_ref, &inp.size, library, cat).map_err(|mut er| {
         if er.field.as_deref() == Some("/type") && er.code == ErrorCode::E_SIZE_NOT_IN_SERIES {
             er.field = Some("/size".into());
         }
@@ -411,7 +418,7 @@ fn plan_resize(
     let u = unit3(sub3(b, a));
     let pjd = |name: &str, p: P3, nrm: P3| {
         json!({"name": name, "position": q3(p), "normal": qn(nrm), "d": mm_num(new.d), "shape": "round",
-               "joint": "push", "gender": new.duct_gender, "insertion": 0.0})
+               "joint": new.joint, "gender": new.duct_gender, "insertion": 0.0})
     };
     let pc = e
         .components
