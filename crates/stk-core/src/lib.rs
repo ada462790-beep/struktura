@@ -5,6 +5,7 @@
 
 pub mod actor;
 pub mod approver;
+pub mod cel;
 pub mod changeset;
 pub mod cmds;
 pub mod ops;

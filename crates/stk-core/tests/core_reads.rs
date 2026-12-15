@@ -211,8 +211,22 @@ fn query_paginates_with_stale_cursor() {
         .call("model.query", json!({"cursor": cur}))
         .expect_err("stale");
     assert_eq!(code(&e), "E_CURSOR_STALE");
+    // CEL-Nachfilter (Paket 14): gültig → Treffer, ungültig → E_VALIDATION auf /where.
+    let r = s
+        .call(
+            "model.query",
+            json!({"where": "has(e.level) && e.name != 'EG'"}),
+        )
+        .expect("cel");
+    let all = s
+        .call("model.query", json!({"filter": {"category": "level"}}))
+        .expect("alle");
+    assert_eq!(
+        r["result"]["total"].as_u64(),
+        all["result"]["total"].as_u64().map(|n| n - 1)
+    );
     let e = s
-        .call("model.query", json!({"where": "has(e.level)"}))
+        .call("model.query", json!({"where": "e.level.order >"}))
         .expect_err("cel");
     assert_eq!(
         (code(&e), e["error"]["field"].as_str()),
