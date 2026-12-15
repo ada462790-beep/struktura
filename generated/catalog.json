@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 42,
+  "implemented": 43,
   "commands": [
     {
       "command": "ahu.check",
@@ -3412,7 +3412,43 @@
     },
     {
       "command": "fitting.update",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "element": "EL-0002",
+            "params": {
+              "angle": "45°"
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "element": "EL-0002",
+              "changed": [
+                "angle"
+              ],
+              "angle": "45°",
+              "ports_open": [
+                "EL-0002.port[b]"
+              ],
+              "outlet": {
+                "position": [
+                  1101.51,
+                  5245.06,
+                  13000.0
+                ],
+                "normal": [
+                  0.707106781,
+                  0.707106781,
+                  0.0
+                ]
+              }
+            }
+          }
+        }
+      ],
       "purpose": "Formstück-Parameter ändern (Radius/Segmente, Winkel, Länge Übergang, Abzweigart T/Sattel/Hosenstück) innerhalb der Katalogvarianten bzw. der Herstellergrenzen bei `angle_mode`/`size_mode` stetig (A25)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -3421,10 +3457,48 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "FittingUpdate",
+        "type": "object",
+        "properties": {
+          "element": {
+            "$ref": "struktura://schema/place/v1#/$defs/Ref"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "angle": {
+                "$ref": "struktura://schema/place/v1#/$defs/Angle"
+              },
+              "radius": {
+                "$ref": "struktura://schema/place/v1#/$defs/Length"
+              }
+            },
+            "additionalProperties": false
+          },
+          "type": {
+            "$ref": "struktura://schema/place/v1#/$defs/TypeRef"
+          }
+        },
+        "required": [
+          "element"
+        ],
+        "$id": "struktura://command/fitting.update/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/fitting.update/v1/output"
+      },
       "mcp_name": "fitting_update"
     },
     {
