@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 50,
+  "implemented": 51,
   "commands": [
     {
       "command": "ahu.check",
@@ -6037,7 +6037,45 @@
     },
     {
       "command": "network.describe",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "system": "SY-0001"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "system": "SY-0001",
+              "root": "EL-0001",
+              "segments": [
+                {
+                  "id": "TS-1",
+                  "parent": null,
+                  "elements": [
+                    "EL-0001"
+                  ],
+                  "length": 2000.0,
+                  "sizes": [
+                    "250"
+                  ],
+                  "parts": [],
+                  "flow": null,
+                  "end": "open",
+                  "children": []
+                }
+              ],
+              "lines": [
+                "SY-0001 ab EL-0001: 1 Teilstrecken, 1 Elemente",
+                "TS-1 EL-0001 · Ø 250 · 2.00 m · – m³/h → offen"
+              ],
+              "open_ends": 2,
+              "unreached": [],
+              "cycle": false,
+              "total_flow": null
+            }
+          }
+        }
+      ],
       "purpose": "Netz als Text: Baum Gerät → Teilstrecken → Endpunkte mit Volumenströmen",
       "level": "lesen",
       "side_effect": "keiner",
@@ -6049,10 +6087,42 @@
         "hlk",
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "NetworkDescribe",
+        "description": "Netz als Text (Felder von Claude festgelegt, 15.12.2026).",
+        "type": "object",
+        "properties": {
+          "system": {
+            "description": "Teilsystem (z. B. `SY-0001`) oder Anlage (`AN-0001`).",
+            "type": "string"
+          },
+          "from": {
+            "description": "Startelement; ohne Angabe das erste Gerät, sonst das erste Element mit offenem Ende.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "system"
+        ],
+        "$id": "struktura://command/network.describe/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/network.describe/v1/output"
+      },
       "mcp_name": "network_describe"
     },
     {
