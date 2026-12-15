@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 35,
+  "implemented": 37,
   "commands": [
     {
       "command": "ahu.check",
@@ -1582,7 +1582,73 @@
     },
     {
       "command": "connector.list",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "refs": [
+              "EL-0003"
+            ]
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "count": 2,
+              "items": [
+                {
+                  "port": "EL-0003.port[a]",
+                  "element": "EL-0003",
+                  "category": "fitting",
+                  "shape": "round",
+                  "d": 250,
+                  "joint": "push",
+                  "gender": "male",
+                  "medium": "air",
+                  "position": [
+                    6300,
+                    11710,
+                    13225
+                  ],
+                  "normal": [
+                    0,
+                    -1,
+                    0
+                  ],
+                  "level": "3.OG",
+                  "kote": "+2'725",
+                  "system": "SY-0001",
+                  "status": "connected",
+                  "connected_to": "EL-0001.port[b]"
+                },
+                {
+                  "port": "EL-0003.port[b]",
+                  "element": "EL-0003",
+                  "category": "fitting",
+                  "shape": "round",
+                  "d": 250,
+                  "joint": "push",
+                  "gender": "male",
+                  "medium": "air",
+                  "position": [
+                    6590,
+                    12000,
+                    13225
+                  ],
+                  "normal": [
+                    1,
+                    0,
+                    0
+                  ],
+                  "level": "3.OG",
+                  "kote": "+2'725",
+                  "system": "SY-0001",
+                  "status": "connected",
+                  "connected_to": "EL-0002.port[a]"
+                }
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Ports einer oder mehrerer Entitäten mit Medium, Form, Dimension, Verbindungsart, Richtung, Lage und Status (offen/verbunden mit)",
       "level": "lesen",
       "side_effect": "keiner",
@@ -1591,10 +1657,61 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ConnectorList",
+        "description": "Ports einer oder mehrerer Entitäten mit Lage und Status.",
+        "type": "object",
+        "properties": {
+          "refs": {
+            "description": "Entitäten (Kurz-ID, `kategorie:name` oder UUID), mindestens eine.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "status": {
+            "description": "Filter: alle (Standard), nur offene oder nur verbundene Ports.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PortStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$defs": {
+          "PortStatus": {
+            "description": "Status eines Ports für `connector.list`.",
+            "type": "string",
+            "enum": [
+              "all",
+              "open",
+              "connected"
+            ]
+          }
+        },
+        "required": [
+          "refs"
+        ],
+        "$id": "struktura://command/connector.list/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/connector.list/v1/output"
+      },
       "mcp_name": "connector_list"
     },
     {
@@ -5070,7 +5187,72 @@
     },
     {
       "command": "network.open_ends",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "system": "SY-0001"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "count": 2,
+              "open_ends": [
+                {
+                  "port": "EL-0001.port[a]",
+                  "element": "EL-0001",
+                  "category": "duct",
+                  "shape": "round",
+                  "d": 250,
+                  "joint": "push",
+                  "gender": "female",
+                  "medium": "air",
+                  "position": [
+                    6300,
+                    0,
+                    13225
+                  ],
+                  "normal": [
+                    0,
+                    -1,
+                    0
+                  ],
+                  "level": "3.OG",
+                  "kote": "+2'725",
+                  "system": "SY-0001",
+                  "status": "open",
+                  "connected_to": null
+                },
+                {
+                  "port": "EL-0002.port[b]",
+                  "element": "EL-0002",
+                  "category": "duct",
+                  "shape": "round",
+                  "d": 250,
+                  "joint": "push",
+                  "gender": "female",
+                  "medium": "air",
+                  "position": [
+                    18000,
+                    12000,
+                    13225
+                  ],
+                  "normal": [
+                    1,
+                    0,
+                    0
+                  ],
+                  "level": "3.OG",
+                  "kote": "+2'725",
+                  "system": "SY-0001",
+                  "status": "open",
+                  "connected_to": null
+                }
+              ],
+              "notes": []
+            }
+          }
+        }
+      ],
       "purpose": "Offene Enden und nicht angeschlossene Endpunkte",
       "level": "lesen",
       "side_effect": "keiner",
@@ -5080,10 +5262,42 @@
         "lueftung_rechnen",
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "NetworkOpenEnds",
+        "description": "Offene Enden des Netzes (Ports ohne Verbindung).",
+        "type": "object",
+        "properties": {
+          "system": {
+            "description": "Nur dieses Teilsystem (`SY-…`, `subsystem:ZUL-1`) oder diese Anlage (`AN-…`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "level": {
+            "description": "Nur Ports in diesem Geschoss (`level:3.OG`, Kurz-ID); Zuordnung über die Höhe (FBOK).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "$id": "struktura://command/network.open_ends/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/network.open_ends/v1/output"
+      },
       "mcp_name": "network_open_ends"
     },
     {

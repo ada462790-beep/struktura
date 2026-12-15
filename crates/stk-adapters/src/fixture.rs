@@ -74,9 +74,9 @@ pub fn generate(cmds: &Path, out: &Path) -> Result<FixtureResult, String> {
     session
         .planners
         .insert("ifc.import".into(), stk_ifc::import_planner());
-    session
-        .readers
-        .insert("model.snap_points".into(), stk_place::snap_reader());
+    for (name, r) in stk_place::readers() {
+        session.readers.insert(name.into(), r);
+    }
     for (name, p) in stk_place::planners() {
         session.planners.insert(name.into(), p);
     }
