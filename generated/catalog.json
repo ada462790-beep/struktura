@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 45,
+  "implemented": 46,
   "commands": [
     {
       "command": "ahu.check",
@@ -2870,7 +2870,40 @@
     },
     {
       "command": "entity.move",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "refs": [
+              "EL-0001",
+              "EL-0003",
+              "EL-0002"
+            ],
+            "offset": [
+              "0 mm",
+              "500 mm",
+              "0 mm"
+            ],
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "moved": [
+                "EL-0001",
+                "EL-0003",
+                "EL-0002"
+              ],
+              "offset": [
+                0.0,
+                500.0,
+                0.0
+              ],
+              "unbound": []
+            }
+          }
+        }
+      ],
       "purpose": "Entitäten verschieben (Versatz oder Referenz)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -2880,10 +2913,65 @@
         "architektur",
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "EntityMove",
+        "type": "object",
+        "properties": {
+          "refs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "struktura://schema/place/v1#/$defs/Ref"
+            }
+          },
+          "offset": {
+            "description": "Versatz [x, y, z]",
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "$ref": "struktura://schema/place/v1#/$defs/Length"
+            }
+          },
+          "from": {
+            "$ref": "struktura://schema/place/v1#/$defs/PointRef"
+          },
+          "to": {
+            "$ref": "struktura://schema/place/v1#/$defs/PointRef"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "offset"
+            ]
+          },
+          {
+            "required": [
+              "from",
+              "to"
+            ]
+          }
+        ],
+        "required": [
+          "refs"
+        ],
+        "$id": "struktura://command/entity.move/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/entity.move/v1/output"
+      },
       "mcp_name": "entity_move"
     },
     {
