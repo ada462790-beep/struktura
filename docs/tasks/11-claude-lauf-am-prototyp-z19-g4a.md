@@ -106,7 +106,7 @@ Ein echter MCP-Lauf mit Claude Code gehört in G4 (Paket 20 bzw. die nächste Ev
 
 | Nr. | Befund | Folge |
 |---|---|---|
-| B1 | CLI `call` läuft ohne `--as` als Mensch; Agentenregeln (A05) greifen nicht | Künftige Läufe mit `--as agent:<id>:<stufe>`; offen: soll die CLI ohne `--as` bei `CLAUDECODE`-Umgebung warnen? → Offene Frage 1 |
+| B1 | CLI `call` läuft ohne `--as` als Mensch; Agentenregeln (A05) greifen nicht | entschieden 15.12.: bleibt so; Evaluationsläufe mit `--as agent:<id>:<stufe>` |
 | B2 | `E_READ_ONLY_REFERENCE` aus `entity.set`/`entity.delete` kam mit UUID, ohne `hint`, ohne `suggested_calls` (Verstoss gegen CLAUDE.md «Fehler») | **behoben** in diesem Branch: gemeinsamer Fehlerbau in `cmds::read_only_error` (Kurz-ID, Feld `/refs`, Hinweis, Folgeaufruf `model.get`); Test in `stk-ifc/tests/import.rs` |
 | B3 | `model.snap_points`: Standardradius 1 m um einen Punkt auf FBOK-Höhe findet die Decke 2,9 m darüber nicht; leere Liste ohne Hinweis | `note` bei leerer Liste (nächstes Objekt ausserhalb des Radius); hängt an der offenen Radius-Frage (Paket 18) |
 | B4 | `model.resolve "3.OG"` und Filter `level: "3.OG"` scheitern; Name mit Punkt muss nach C §1.3 in Anführungszeichen, die Meldung sagt das nicht | Hinweis mit der zitierten Form `level:"3.OG"` und der Kurz-ID |
@@ -120,8 +120,9 @@ Ein echter MCP-Lauf mit Claude Code gehört in G4 (Paket 20 bzw. die nächste Ev
 
 ## Offene Fragen
 
-1. B1: Soll `struktura call` ohne `--as` weiter als Mensch laufen? Vorschlag: ja (Mensch an der
-   Konsole), aber Evaluationsläufe setzen `--as agent:…` verbindlich. Entscheidet der Auftraggeber.
+1. ~~B1: Soll `struktura call` ohne `--as` weiter als Mensch laufen?~~ **Entscheid 15.12.2026:** ja,
+   ohne `--as` gilt die Konsole als Mensch; Evaluationsläufe setzen `--as agent:<id>:<stufe>`
+   verbindlich (Auftraggeber hat den Entscheid an Claude übergeben).
 
 ## Übergabenotiz
 
