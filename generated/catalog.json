@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 48,
+  "implemented": 49,
   "commands": [
     {
       "command": "ahu.check",
@@ -5525,7 +5525,27 @@
     },
     {
       "command": "model.measure",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "a": "level:\"3.OG\".ffb",
+            "b": "DE-0001.uk"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "kind": "distance",
+              "distance": 2900.0,
+              "mode": "senkrecht",
+              "dx": null,
+              "dy": null,
+              "dz": 2900.0,
+              "horizontal": null,
+              "text": "Abstand senkrecht 2900 mm"
+            }
+          }
+        }
+      ],
       "purpose": "Abstand, Länge, Fläche oder lichte Höhe zwischen Referenzen messen",
       "level": "lesen",
       "side_effect": "keiner",
@@ -5536,10 +5556,45 @@
         "architektur",
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ModelMeasure",
+        "type": "object",
+        "properties": {
+          "a": {
+            "description": "Punkt, Port, Höhenbezug (nur Höhe) oder bei kind=length ein Element",
+            "$ref": "struktura://schema/place/v1#/$defs/PointRef"
+          },
+          "b": {
+            "$ref": "struktura://schema/place/v1#/$defs/PointRef"
+          },
+          "kind": {
+            "enum": [
+              "distance",
+              "length",
+              "clear_height"
+            ],
+            "default": "distance"
+          }
+        },
+        "required": [
+          "a"
+        ],
+        "$id": "struktura://command/model.measure/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/model.measure/v1/output"
+      },
       "mcp_name": "model_measure"
     },
     {
