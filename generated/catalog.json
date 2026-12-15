@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 59,
+  "implemented": 60,
   "commands": [
     {
       "command": "ahu.check",
@@ -10997,7 +10997,36 @@
     },
     {
       "command": "view.render_svg",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "level": "GE-0001",
+            "labels": false
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "level": "EG",
+              "unit": "mm",
+              "view_box": [
+                0,
+                0,
+                1000,
+                1000
+              ],
+              "counts": {
+                "ducts": 0,
+                "fittings": 0,
+                "parts": 0,
+                "walls": 0,
+                "beams": 0
+              },
+              "refs": [],
+              "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -1000 1000 1000\" data-level=\"EG\" data-unit=\"mm\">…</svg>"
+            }
+          }
+        }
+      ],
       "purpose": "2D-Ausschnitt als vereinfachtes SVG mit Kurz-IDs",
       "level": "lesen",
       "side_effect": "keiner",
@@ -11006,10 +11035,61 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ViewRenderSvg",
+        "type": "object",
+        "properties": {
+          "level": {
+            "description": "Geschoss, z. B. GE-0001 oder level:\"3.OG\"",
+            "type": "string"
+          },
+          "area": {
+            "description": "Ausschnitt (zwei Ecken); ohne Angabe alles auf dem Geschoss",
+            "type": "object",
+            "properties": {
+              "from": {
+                "$ref": "struktura://schema/place/v1#/$defs/PointRef"
+              },
+              "to": {
+                "$ref": "struktura://schema/place/v1#/$defs/PointRef"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ]
+          },
+          "labels": {
+            "description": "Kurz-IDs anschreiben",
+            "type": "boolean",
+            "default": true
+          },
+          "reference": {
+            "description": "Referenzschicht (Wände, Unterzüge) zeigen",
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "level"
+        ],
+        "$id": "struktura://command/view.render_svg/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/view.render_svg/v1/output"
+      },
       "mcp_name": "view_render_svg"
     },
     {
