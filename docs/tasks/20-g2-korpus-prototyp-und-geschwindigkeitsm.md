@@ -36,6 +36,8 @@ sondern nur in den Projektdateien. Hier stehen nur Kennwerte, keine Namen, Orte 
 | K1-b | Werkplan, Stand 2 | 46,9 MB | |
 | K1-c | Werkplan, Stand 3 | 47,5 MB | zweimal identisch hochgeladen |
 | K2 | Zehnder ComfoAir SL 220 (MEPcontent, Revit-Exporter 2017) | 0,8 MB | einzelnes Gerät |
+| K3 | Zehnder Luftdurchlässe CLD/CLD-P (MEPcontent, IFC4), 3 Typen | je 0,25 MB | 5 Uploads, 3 verschieden |
+| K4 | Trimble-Nova-Dateien `.n4d`/`.nbup`, 7 Stände | 0,07–1,2 MB | Nachtrag 15.12.; `.nbup` = Sicherungskopie |
 
 Inhalt K1-c (IFC4, ReferenceView): 8'548 `IfcMember`, 6'029 `IfcPlate`, 1'296
 `IfcBuildingElementProxy`, 131 `IfcColumn`, 86 `IfcBeam`, 3 `IfcStair`, 9 Geschosse in 3
@@ -49,6 +51,7 @@ Gebäuden. Es gibt kein `IfcWall`, `IfcSlab` und kein `IfcSpace`.
 | `ifc.import` K1-c (Referenz) | 33,3 s, 16'106 Entitäten, `.stk` 81 MB | Z03 150 MB < 90 s: hochgerechnet ≈ 105 s für 150 MB echten Holzbau, knapp darüber (synthetisch 42,5 s) |
 | `ifc.import` K2 | 1,7 s, 4 Entitäten | – |
 | `model.snap_points` auf K1-c, CLI-Aufruf mit Prozessstart und Indexbau | 116–124 ms | Z04 p95 < 50 ms gilt in der Sitzung (Index im Speicher); hier nicht gemessen |
+| `ifc.import` K3 (je Typ) | 0,37–0,39 s, je 2 `IfcAirTerminal` | – |
 | Symlink auf Datei ausserhalb des Projektordners | `E_PERMISSION` mit Hinweis | richtig abgewiesen |
 
 ## Befunde
@@ -60,6 +63,8 @@ Gebäuden. Es gibt kein `IfcWall`, `IfcSlab` und kein `IfcSpace`.
 | B3 | **Georeferenz fehlerhaft und nicht LV95.** K1-a: `IfcMapConversion` mit Rechts-/Hochwert, aber CRS `EPSG:4326` (geografisch), x-Achse (0, 0) und Massstab 0,001. K1-b/c: UTM 32N (`EPSG:32632`), nicht LV95 (`EPSG:2056`). `ref_model.align by_georef` übernimmt beides ohne Warnung als Projektgeoreferenz. | Prüfung der MapConversion (Nullachse, geografisches CRS mit Metern, Massstab gegen Einheit) mit Warnung; Hinweis bei Nicht-LV95 |
 | B4 | **Geräteexport ohne Anschlüsse.** K2 hat kein `IfcDistributionPort`; Abmessungen nur in Revit-Psets («Dimensions»: B 534, T 540, H 1938 mm). Die Georeferenz ist der Revit-Standardort (Boston). | Ports für Geräte aus dem Katalog (A25), nicht aus der IFC; `by_georef` für Herstellerobjekte nie automatisch |
 | B5 | Doppelte Geschossnamen («Gartengeschoss» zweimal, je Gebäude) und drei Geschosse auf 0 mm. `level_map auto` nach Name ist damit nicht eindeutig. | Zuordnung braucht Gebäude als Schlüssel |
+| B7 | **Nova-Dateien enthalten kein Kanalnetz.** K4 sind OLE-Verbunddateien (Ströme `Header`, `Version`, `Bitmap`, `Elements`); `Elements` ist ein binäres, nicht öffentlich beschriebenes Nova-Format. Lesbar sind nur Texte: Jede Datei ist ein Produktblock aus einem IFC-Import (`*IFC1`…`*IFC5`, `BlockElement`) mit je einem Zehnder-Gerät oder -Durchlass und dessen Revit-Psets; eine Datei hat zusätzlich einen Plankopf. Keine Kanal-, Formstück- oder Netzobjekte. | Z17 mit K4 nicht messbar. Nova-Dateien direkt lesen hiesse ein proprietäres Format nachbauen: nicht vorgesehen; Nova-Daten kommen über IFC-Export |
+| B8 | **Luftdurchlässe ohne Anschlüsse.** K3 hat wie K2 kein `IfcDistributionPort`; Grösse nur im Typnamen («H115 mm x 90 mm»). | Bestätigt B4: Ports aus dem Katalog |
 | B6 | `W_IFC_GEOMETRY_FALLBACK` für 3 Treppen und 1 Proxy; Zähler `warnings: 5` passt nicht zur Summe der Einträge (4 + 1 ohne Geometrie). | Zähler prüfen |
 
 ## Z49 und Schätzung I1
@@ -93,6 +98,9 @@ entspricht der heutigen Planung. Grundlage für eine echte Messung ist Z49 monat
 1. **Korpus für Z17.** Für die Netzrekonstruktion braucht es Lüftungsmodelle, also IFC-Exporte
    mit Kanälen und Formstücken aus mindestens 3 der 4 Autorenwerkzeuge (z. B. Revit, Nova, DDS-CAD,
    Plancal/LiCAD). Kann der Auftraggeber solche Dateien beschaffen?
+   Stand 15.12.: Der Auftraggeber hat keine. K3/K4 enthalten kein Netz (B7, B8). Die öffentlichen
+   buildingSMART-Beispiele (Sample-Test-Files, `Building-Hvac.ifc`) haben nur 1 Kanalstück und
+   2 Durchlässe ohne Ports, zu wenig für Z17. Z17 bleibt offen, bis Lüftungs-IFCs vorliegen.
 2. **Weltlage eines Geschosses (B1).** Vorschlag: z_Welt = z der Gebäudeplatzierung + `Elevation`,
    wenn alle Geschossplatzierungen auf derselben Höhe liegen; sonst z der Geschossplatzierung.
    Das steht so weder in A noch in C.
@@ -103,7 +111,7 @@ entspricht der heutigen Planung. Grundlage für eine echte Messung ist Z49 monat
 
 ## Übergabenotiz
 
-- **Fertig:** Sichtung, Import- und Zeitmessung, Befunde B1–B6, Z49-Auswertung mit Schätzung.
+- **Fertig:** Sichtung, Import- und Zeitmessung, Befunde B1–B8 (B7/B8 Nachtrag K3/K4), Z49-Auswertung mit Schätzung.
 - **Nicht fertig:** Z17 (kein Netz im Korpus), Änderung R2.2, Fixes zu B1–B6.
 - **Annahmen:** Die drei identischen Uploads zählen als eine Datei; Messungen auf 4 Kernen,
   Release-Build.
