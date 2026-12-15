@@ -1990,7 +1990,62 @@
     },
     {
       "command": "duct.create",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "type": "lib:test.rund.rohr",
+            "size": "250",
+            "system": "SY-0001",
+            "route": {
+              "points": [
+                {
+                  "xyz": [
+                    "1000 mm",
+                    "1000 mm",
+                    "0 mm"
+                  ]
+                },
+                {
+                  "xyz": [
+                    "1000 mm",
+                    "4000 mm",
+                    "0 mm"
+                  ]
+                }
+              ],
+              "height": {
+                "edge": "axis",
+                "datum": "DE-0001.uk",
+                "offset": "-400 mm"
+              }
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "elements": [
+                "EL-0001"
+              ],
+              "lengths": [
+                {
+                  "element": "EL-0001",
+                  "axis": {
+                    "value": 3000.0,
+                    "unit": "mm"
+                  },
+                  "cut": {
+                    "value": 3000.0,
+                    "unit": "mm"
+                  },
+                  "joints_estimated": 0
+                }
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Kanalstück rund/eckig mit Katalogtyp und Grösse aus der Grössenreihe zwischen zwei Punkten/Anschlüssen anlegen; Höhenbezug `height`, Dämmung `insulation`, Verbinder nach A13; Abstand/Kollision live auf der Montagehülle im `dry_run` (A26, F16; Schema §6.0.4)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -2000,10 +2055,58 @@
         "lueftung_planen",
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "DuctCreate",
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "struktura://schema/place/v1#/$defs/TypeRef"
+          },
+          "size": {
+            "$ref": "struktura://schema/place/v1#/$defs/SizeSpec"
+          },
+          "system": {
+            "description": "Teilsystem, z. B. 'system:ZUL-1' oder 'SY-0002'",
+            "$ref": "struktura://schema/ref/entity"
+          },
+          "route": {
+            "description": "genau zwei Punkte",
+            "$ref": "struktura://schema/place/v1#/$defs/Route"
+          },
+          "roll": {
+            "description": "nur eckig/flachoval: Drehung um die Achse; 0 = Breite waagrecht (B-4.1 Run.roll)",
+            "$ref": "struktura://schema/place/v1#/$defs/Angle"
+          },
+          "insulation": {
+            "$ref": "struktura://schema/place/v1#/$defs/InsulationSpec",
+            "default": null
+          },
+          "fittings": {
+            "$ref": "struktura://schema/place/v1#/$defs/FittingPolicy"
+          }
+        },
+        "required": [
+          "type",
+          "size",
+          "system",
+          "route"
+        ],
+        "$id": "struktura://command/duct.create/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/duct.create/v1/output"
+      },
       "mcp_name": "duct_create"
     },
     {
