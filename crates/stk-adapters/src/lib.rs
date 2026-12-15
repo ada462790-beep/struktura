@@ -39,11 +39,14 @@ pub fn attach_workers<C: stk_foundation::id::Clock + Clone>(session: &mut stk_co
     session
         .readers
         .insert("model.snap_points".into(), stk_place::snap_reader());
+    session
+        .planners
+        .insert("library.import".into(), stk_library::import_planner());
     session.services.library = stk_library::store::default_path();
 }
 
 /// `struktura library import`: Kataloge (Format v0) in die Bürobibliothek. Pflegearbeit ausserhalb
-/// eines Projekts (A25); der Befehl `library.import` mit Stufe `verwalten` folgt mit den Jobs.
+/// eines Projekts (A25); in der Sitzung macht dasselbe der Befehl `library.import` (Stufe verwalten).
 pub fn library_import(
     library: Option<&std::path::Path>,
     files: &[&std::path::Path],
@@ -58,10 +61,28 @@ pub fn library_import(
         let text = std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?;
         let doc: serde_json::Value =
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", f.display()))?;
-        let (key, n, hash) = lib
-            .import(&doc, Some(f))
+        let r = lib
+            .import_partial(&doc, Some(f))
             .map_err(|e| format!("{}: {e}", f.display()))?;
-        out.push_str(&format!("{key}: {n} Typen, b3:{}\n", &hash[..12]));
+        out.push_str(&format!(
+            "{}: {} Typen ({} Artikel) importiert, {} Typen ({} Artikel) abgewiesen, b3:{}\n",
+            r.catalog,
+            r.imported.len(),
+            r.articles,
+            r.rejected.len(),
+            r.articles_rejected,
+            &r.hash[..12]
+        ));
+        for x in &r.rejected {
+            out.push_str(&format!(
+                "  abgewiesen {} ({}):\n",
+                x.key.as_deref().unwrap_or("?"),
+                x.index
+            ));
+            for g in &x.reasons {
+                out.push_str(&format!("    {}: {}\n", g.pointer, g.message));
+            }
+        }
     }
     Ok(out)
 }

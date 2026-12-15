@@ -62,6 +62,23 @@ pub trait ExternalPlanner: Send + Sync {
         prepared: Prepared,
         ctx: &mut PlanCtx<'_>,
     ) -> Result<Planned, CommandError>;
+
+    /// `true`: Der Befehl ändert nichts im Modell, sondern etwas daneben (z. B. die
+    /// Bürobibliothek, A25). Dann gibt es weder Ops noch Vorschlag: ohne `apply` nur den Bericht
+    /// aus `plan`, mit `apply` (und ohne `dry_run`) zusätzlich [`ExternalPlanner::commit`].
+    fn outside_model(&self) -> bool {
+        false
+    }
+
+    /// Schreibt den Seiteneffekt ausserhalb des Modells. `result` ist das Ergebnis von `plan`.
+    fn commit(
+        &self,
+        _input: &Value,
+        _result: &Value,
+        _services: &Services,
+    ) -> Result<Value, CommandError> {
+        Ok(Value::Null)
+    }
 }
 
 /// Wie lange ein Befehl mit «Job ja» höchstens auf das Ergebnis wartet (C §1.7).

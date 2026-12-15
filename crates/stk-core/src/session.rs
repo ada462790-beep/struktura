@@ -859,6 +859,19 @@ impl<C: Clock + Clone> Session<C> {
             None => (*snap.state).clone(),
         };
         let (mut planned, _) = self.plan(name, own.clone(), &overlay, !dry_run)?;
+        if let Some(p) = self.planners.get(name).cloned()
+            && p.outside_model()
+        {
+            return self.outside_model(
+                name,
+                version,
+                &own,
+                planned,
+                &*p,
+                apply && !dry_run,
+                snap.rev,
+            );
+        }
         if !(name == "ifc.import" || name.starts_with("ref_model.")) {
             read_only_guard(&overlay, &planned.ops)?;
         }
@@ -928,6 +941,43 @@ impl<C: Clock + Clone> Session<C> {
             env["next"] = json!(["history_undo"]);
         }
         Ok(env)
+    }
+
+    /// Befehl mit Seiteneffekt ausserhalb des Modells (z. B. `library.import`, A25): kein
+    /// Changeset, kein Vorschlag; ohne `apply` nur der Bericht.
+    #[allow(clippy::too_many_arguments)]
+    fn outside_model(
+        &mut self,
+        name: &str,
+        version: u32,
+        own: &Value,
+        planned: Planned,
+        planner: &dyn ExternalPlanner,
+        commit: bool,
+        rev: i64,
+    ) -> Result<Value, CommandError> {
+        if !planned.ops.is_empty() {
+            return Err(CommandError::internal(&format!(
+                "{name}: Befehl ausserhalb des Modells hat Ops"
+            )));
+        }
+        let mut result = planned.result;
+        let applied = if commit {
+            result["applied"] = planner.commit(own, &result, &self.services)?;
+            true
+        } else {
+            false
+        };
+        let tool = name.replace('.', "_");
+        Ok(json!({
+            "ok": true, "command": name, "command_version": version,
+            "revision": {"variant": "main", "base": rev, "after": null},
+            "proposal": null,
+            "result": result, "diff": [], "warnings": [],
+            "notes": if applied { json!([]) } else { json!(["Nur Bericht; mit \"apply\": true schreiben."]) },
+            "next": if applied { json!([]) } else { json!([tool]) },
+            "untrusted": planned.untrusted.iter().map(|p| json!({"path": format!("/result{p}"), "source": name})).collect::<Vec<_>>()
+        }))
     }
 
     /// Befehl mit «Job ja» und externem Planer (C §1.7): vorbereiten im Thread, höchstens 5 s

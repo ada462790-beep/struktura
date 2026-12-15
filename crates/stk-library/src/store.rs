@@ -128,7 +128,7 @@ impl Library {
         Ok(())
     }
 
-    fn type_keys_except(&self, catalog: &str) -> Result<BTreeSet<String>, LibraryError> {
+    pub(crate) fn type_keys_except(&self, catalog: &str) -> Result<BTreeSet<String>, LibraryError> {
         let mut st = self
             .conn
             .prepare("SELECT key FROM type WHERE catalog <> ?1")?;
@@ -151,6 +151,15 @@ impl Library {
         if !findings.is_empty() {
             return Err(LibraryError::Lint(findings));
         }
+        self.write_catalog(doc)
+    }
+
+    /// Schreibt einen geprüften Katalog (ersetzt dessen frühere Version).
+    pub(crate) fn write_catalog(
+        &mut self,
+        doc: &Value,
+    ) -> Result<(String, usize, String), LibraryError> {
+        let cat = doc["catalog"]["key"].as_str().unwrap_or("").to_string();
         let hash = Hash::of(doc).to_hex();
         let tx = self.conn.transaction()?;
         tx.execute("DELETE FROM type WHERE catalog = ?1", params![cat])?;
