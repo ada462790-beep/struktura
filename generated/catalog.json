@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 37,
+  "implemented": 39,
   "commands": [
     {
       "command": "ahu.check",
@@ -1425,7 +1425,76 @@
     },
     {
       "command": "connector.check",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "a": "EL-0001.port[b]",
+            "b": "EL-0002.port[b]"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "compatible": true,
+              "joint": "nipple",
+              "parts": [
+                {
+                  "kind": "nipple",
+                  "type": "lib:test.rund.nippel",
+                  "size": "250",
+                  "article": null,
+                  "length": {
+                    "value": 80.0,
+                    "unit": "mm"
+                  }
+                }
+              ],
+              "reason": null,
+              "connected": false,
+              "checks": {
+                "medium": {
+                  "ok": true,
+                  "a": "air",
+                  "b": "air"
+                },
+                "shape": {
+                  "ok": true,
+                  "a": "round",
+                  "b": "round"
+                },
+                "dimension": {
+                  "ok": true,
+                  "a": 250.0,
+                  "b": 250.0
+                },
+                "free": {
+                  "ok": true,
+                  "a": null,
+                  "b": null
+                },
+                "gender": {
+                  "a": "female",
+                  "b": "female",
+                  "joint": "nipple"
+                },
+                "position": {
+                  "gap": {
+                    "value": 2000.0,
+                    "unit": "mm"
+                  },
+                  "angle": "180°",
+                  "aligned": false
+                }
+              },
+              "notes": [
+                "Ports liegen nicht aufeinander: connector.connect legt den Weg dazwischen"
+              ],
+              "next": [
+                "connector_connect"
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Zwei Ports auf Verträglichkeit prüfen (Medium, Form, Dimension, Verbindungsart, Geschlecht, Richtung, Lage); liefert nötige Formstücke und Verbinder aus dem Katalog oder den Grund der Unverträglichkeit (A13)",
       "level": "lesen",
       "side_effect": "keiner",
@@ -1434,10 +1503,37 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ConnectorCheck",
+        "type": "object",
+        "properties": {
+          "a": {
+            "$ref": "struktura://schema/place/v1#/$defs/ConnectorRef"
+          },
+          "b": {
+            "$ref": "struktura://schema/place/v1#/$defs/ConnectorRef"
+          }
+        },
+        "required": [
+          "a",
+          "b"
+        ],
+        "$id": "struktura://command/connector.check/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/connector.check/v1/output"
+      },
       "mcp_name": "connector_check"
     },
     {
@@ -1565,7 +1661,23 @@
     },
     {
       "command": "connector.disconnect",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "a": "EL-0001.port[b]",
+            "b": "EL-0002.port[b]",
+            "dry_run": true
+          },
+          "output": {
+            "ok": false,
+            "error": {
+              "code": "E_VALIDATION",
+              "message": "EL-0001.port[b] und EL-0002.port[b] sind nicht miteinander verbunden",
+              "field": "/b"
+            }
+          }
+        }
+      ],
       "purpose": "Verbindung zweier Ports lösen; automatisch gesetzte Formstücke werden auf Wunsch (`remove_fittings`) mit entfernt",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -1574,10 +1686,42 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ConnectorDisconnect",
+        "type": "object",
+        "properties": {
+          "a": {
+            "$ref": "struktura://schema/place/v1#/$defs/ConnectorRef"
+          },
+          "b": {
+            "$ref": "struktura://schema/place/v1#/$defs/ConnectorRef"
+          },
+          "remove_fittings": {
+            "description": "Verbinder bzw. Formstück zwischen a und b mit entfernen",
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "a",
+          "b"
+        ],
+        "$id": "struktura://command/connector.disconnect/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/connector.disconnect/v1/output"
+      },
       "mcp_name": "connector_disconnect"
     },
     {

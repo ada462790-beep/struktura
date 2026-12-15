@@ -9,6 +9,7 @@ pub mod netz;
 pub mod offset;
 pub mod place;
 pub mod polyline;
+pub mod ports;
 pub mod scene;
 pub mod snap;
 pub mod system;
@@ -34,6 +35,10 @@ pub fn readers() -> Vec<(
             "connector.list",
             std::sync::Arc::new(netz::ConnectorListReader),
         ),
+        (
+            "connector.check",
+            std::sync::Arc::new(ports::ConnectorCheckReader),
+        ),
     ]
 }
 
@@ -56,6 +61,10 @@ pub fn planners() -> Vec<(
             std::sync::Arc::new(offset::DuctOffsetPlanner),
         ),
         ("part.place", std::sync::Arc::new(place::PartPlacePlanner)),
+        (
+            "connector.disconnect",
+            std::sync::Arc::new(ports::ConnectorDisconnectPlanner),
+        ),
         (
             "fitting.insert",
             std::sync::Arc::new(fitting::FittingInsertPlanner),
