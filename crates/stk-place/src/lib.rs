@@ -10,6 +10,7 @@ pub mod offset;
 pub mod place;
 pub mod polyline;
 pub mod ports;
+pub mod resize;
 pub mod scene;
 pub mod snap;
 pub mod system;
@@ -65,6 +66,10 @@ pub fn planners() -> Vec<(
         (
             "duct.update",
             std::sync::Arc::new(update::DuctUpdatePlanner),
+        ),
+        (
+            "duct.resize",
+            std::sync::Arc::new(resize::DuctResizePlanner),
         ),
         (
             "connector.disconnect",

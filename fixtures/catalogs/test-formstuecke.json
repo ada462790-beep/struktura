@@ -6,7 +6,11 @@
     "title": "Testkatalog Formstücke rund (keine Normwerte)",
     "version": "0.1",
     "manufacturer": "Test",
-    "validity": {"date": "2026-12-15", "source": "Testdaten Paket 25, frei erfunden", "license": "CC0"},
+    "validity": {
+      "date": "2026-12-15",
+      "source": "Testdaten Paket 25, frei erfunden",
+      "license": "CC0"
+    },
     "trust": "untrusted",
     "note": "Nur für Tests. Ersetzt keine Normreihe; Reduktionen und Endkappen nach SN EN 1506 folgen mit den Normwerten."
   },
@@ -17,24 +21,119 @@
       "category": "fitting",
       "fitting_kind": "reducer",
       "shape": "round",
-      "medium": ["Luft"],
-      "columns": [
-        {"name": "d", "dimension": "length", "title": "Eintritt"},
-        {"name": "d2", "dimension": "length", "title": "Austritt"},
-        {"name": "l", "dimension": "length", "title": "Baulänge"},
-        {"name": "insertion", "dimension": "length"}
+      "medium": [
+        "Luft"
       ],
-      "size_mode": {"mode": "list"},
+      "columns": [
+        {
+          "name": "d",
+          "dimension": "length",
+          "title": "Eintritt"
+        },
+        {
+          "name": "d2",
+          "dimension": "length",
+          "title": "Austritt"
+        },
+        {
+          "name": "l",
+          "dimension": "length",
+          "title": "Baulänge"
+        },
+        {
+          "name": "insertion",
+          "dimension": "length"
+        }
+      ],
+      "size_mode": {
+        "mode": "list"
+      },
       "sizes": [
-        {"key": "250/160", "values": {"d": "250 mm", "d2": "160 mm", "l": "200 mm", "insertion": "40 mm"}},
-        {"key": "250/200", "values": {"d": "250 mm", "d2": "200 mm", "l": "150 mm", "insertion": "40 mm"}},
-        {"key": "315/250", "values": {"d": "315 mm", "d2": "250 mm", "l": "150 mm", "insertion": "40 mm"}}
+        {
+          "key": "250/160",
+          "values": {
+            "d": "250 mm",
+            "d2": "160 mm",
+            "l": "200 mm",
+            "insertion": "40 mm"
+          }
+        },
+        {
+          "key": "250/200",
+          "values": {
+            "d": "250 mm",
+            "d2": "200 mm",
+            "l": "150 mm",
+            "insertion": "40 mm"
+          }
+        },
+        {
+          "key": "315/250",
+          "values": {
+            "d": "315 mm",
+            "d2": "250 mm",
+            "l": "150 mm",
+            "insertion": "40 mm"
+          }
+        }
       ],
       "ports": [
-        {"name": "port[a]", "shape": "round", "dimension": [{"column": "d"}], "joint": "push", "gender": "male", "insertion": {"column": "insertion"}, "flow": "both",
-         "frame": {"position": ["0 mm", "0 mm", "0 mm"], "direction": [-1, 0, 0]}},
-        {"name": "port[b]", "shape": "round", "dimension": [{"column": "d2"}], "joint": "push", "gender": "male", "insertion": {"column": "insertion"}, "flow": "both",
-         "frame": {"position": [{"column": "l"}, "0 mm", "0 mm"], "direction": [1, 0, 0]}}
+        {
+          "name": "port[a]",
+          "shape": "round",
+          "dimension": [
+            {
+              "column": "d"
+            }
+          ],
+          "joint": "push",
+          "gender": "male",
+          "insertion": {
+            "column": "insertion"
+          },
+          "flow": "both",
+          "frame": {
+            "position": [
+              "0 mm",
+              "0 mm",
+              "0 mm"
+            ],
+            "direction": [
+              -1,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "name": "port[b]",
+          "shape": "round",
+          "dimension": [
+            {
+              "column": "d2"
+            }
+          ],
+          "joint": "push",
+          "gender": "male",
+          "insertion": {
+            "column": "insertion"
+          },
+          "flow": "both",
+          "frame": {
+            "position": [
+              {
+                "column": "l"
+              },
+              "0 mm",
+              "0 mm"
+            ],
+            "direction": [
+              1,
+              0,
+              0
+            ]
+          }
+        }
       ]
     },
     {
@@ -43,20 +142,182 @@
       "category": "fitting",
       "fitting_kind": "end_cap",
       "shape": "round",
-      "medium": ["Luft"],
-      "columns": [
-        {"name": "d", "dimension": "length"},
-        {"name": "insertion", "dimension": "length"}
+      "medium": [
+        "Luft"
       ],
-      "size_mode": {"mode": "list"},
+      "columns": [
+        {
+          "name": "d",
+          "dimension": "length"
+        },
+        {
+          "name": "insertion",
+          "dimension": "length"
+        }
+      ],
+      "size_mode": {
+        "mode": "list"
+      },
       "sizes": [
-        {"key": "160", "values": {"d": "160 mm", "insertion": "40 mm"}},
-        {"key": "250", "values": {"d": "250 mm", "insertion": "40 mm"}},
-        {"key": "315", "values": {"d": "315 mm", "insertion": "40 mm"}}
+        {
+          "key": "160",
+          "values": {
+            "d": "160 mm",
+            "insertion": "40 mm"
+          }
+        },
+        {
+          "key": "250",
+          "values": {
+            "d": "250 mm",
+            "insertion": "40 mm"
+          }
+        },
+        {
+          "key": "315",
+          "values": {
+            "d": "315 mm",
+            "insertion": "40 mm"
+          }
+        }
       ],
       "ports": [
-        {"name": "port[a]", "shape": "round", "dimension": [{"column": "d"}], "joint": "push", "gender": "male", "insertion": {"column": "insertion"}, "flow": "both",
-         "frame": {"position": ["0 mm", "0 mm", "0 mm"], "direction": [-1, 0, 0]}}
+        {
+          "name": "port[a]",
+          "shape": "round",
+          "dimension": [
+            {
+              "column": "d"
+            }
+          ],
+          "joint": "push",
+          "gender": "male",
+          "insertion": {
+            "column": "insertion"
+          },
+          "flow": "both",
+          "frame": {
+            "position": [
+              "0 mm",
+              "0 mm",
+              "0 mm"
+            ],
+            "direction": [
+              -1,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "test.formstueck.reduktion_muffe",
+      "name": "Testreduktion rund, grosse Seite mit Muffe",
+      "category": "fitting",
+      "fitting_kind": "reducer",
+      "shape": "round",
+      "medium": [
+        "Luft"
+      ],
+      "columns": [
+        {
+          "name": "d",
+          "dimension": "length",
+          "title": "Eintritt (Muffe)"
+        },
+        {
+          "name": "d2",
+          "dimension": "length",
+          "title": "Austritt"
+        },
+        {
+          "name": "l",
+          "dimension": "length",
+          "title": "Baulänge"
+        },
+        {
+          "name": "insertion",
+          "dimension": "length"
+        }
+      ],
+      "size_mode": {
+        "mode": "list"
+      },
+      "sizes": [
+        {
+          "key": "250/200",
+          "values": {
+            "d": "250 mm",
+            "d2": "200 mm",
+            "l": "180 mm",
+            "insertion": "40 mm"
+          }
+        },
+        {
+          "key": "250/160",
+          "values": {
+            "d": "250 mm",
+            "d2": "160 mm",
+            "l": "220 mm",
+            "insertion": "40 mm"
+          }
+        }
+      ],
+      "ports": [
+        {
+          "name": "port[a]",
+          "shape": "round",
+          "dimension": [
+            {
+              "column": "d"
+            }
+          ],
+          "joint": "push",
+          "gender": "female",
+          "flow": "both",
+          "frame": {
+            "position": [
+              "0 mm",
+              "0 mm",
+              "0 mm"
+            ],
+            "direction": [
+              -1,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "name": "port[b]",
+          "shape": "round",
+          "dimension": [
+            {
+              "column": "d2"
+            }
+          ],
+          "joint": "push",
+          "gender": "male",
+          "insertion": {
+            "column": "insertion"
+          },
+          "flow": "both",
+          "frame": {
+            "position": [
+              {
+                "column": "l"
+              },
+              "0 mm",
+              "0 mm"
+            ],
+            "direction": [
+              1,
+              0,
+              0
+            ]
+          }
+        }
       ]
     }
   ]
