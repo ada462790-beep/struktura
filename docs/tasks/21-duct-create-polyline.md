@@ -1,6 +1,6 @@
 # Paket 21 (Welle B): `duct.create_polyline` mit Anlage und Teilsystem
 
-Status: fertig zur Prüfung, Offene Fragen beim Auftraggeber
+Status: fertig zur Prüfung; offen nur der Golden-Fall (Normwerte)
 
 ## Inhalt
 
@@ -12,7 +12,7 @@ Meshes der Referenzschicht über `PlanCtx::blobs`.
 ## Abnahme
 
 - Leitbeispiel (Testkatalog rund, keine Normwerte): Zug Ø 250 entlang Achse C, OK 50 mm unter UK
-  Rohdecke → OK +13'350 (FBOK 3.OG +10'500), Achse 300 mm vor der Wandachse, Bogen 90° nach
+  Rohdecke → OK +2'850 ab FBOK 3.OG, Achse 300 mm vor der Wandachse, Bogen 90° nach
   Typregel, `W_CLASH` am Unterzug mit 150 mm Überdeckung, keine `W_CLEARANCE` zur Decke.
 - Bogenport liegt auf Rohrport (Z42, 0,01 mm); `part_of` und `connects` gesetzt; Replay bitgleich.
 - Nippel zwischen zwei Rohren in einer Flucht und am Anschluss an ein offenes Rohrende (A13).
@@ -21,20 +21,20 @@ Meshes der Referenzschicht über `PlanCtx::blobs`.
 
 Tests: `crates/stk-place/tests/polyline.rs` (7 Tests, brauchen den IFC-Worker).
 
+## Entscheide (Auftraggeber, 15.12.2026)
+
+1. **Sollabstand 30 mm** (C §6.0.4) bestätigt; Konstante `CLEARANCE`, bis es die Projektregel
+   `clearance_rules` gibt.
+2. **Koten ab FBOK.** `heights[].z`, der Hinweis zum Höhenbezug und die Koten in `W_CLASH` stehen
+   ab FBOK des Geschosses, in dem der Zug liegt (höchstes Geschoss mit FBOK ≤ Achse); ohne Geschoss
+   ab Projektnull. C §6.0.3 entsprechend angepasst.
+3. **Beispiel C §6.0.4 an A13 angepasst:** drei Punkte ergeben zwei Rohre und einen Bogen, keinen
+   Nippel (Stösse über die Lieferlänge sind die Menge `joints_estimated`).
+4. **Wandseiten vorerst `seite.a`/`seite.b`/`achse`**; Beispiel in C auf `seite.a` umgestellt.
+
 ## Offene Fragen
 
-1. **Sollabstand 30 mm.** C §6.0.4 nennt `clearance_rules` 30 mm als «Platzhalter, prüfen». Er
-   steht als Konstante `CLEARANCE` im Code, bis es die Regel im Projekt gibt. Stimmt der Wert?
-2. **Kote in `heights[].z`: ab Projektnull oder ab FBOK?** C §6.0.3 sagt «in mm ab Projektnull»,
-   das Beispiel in C §6.0.4 zeigt 2'850 (ab FBOK 3.OG). Umgesetzt ist «ab Projektnull» (Text vor
-   Beispiel); im Leitbeispiel ergibt das +13'350. Widerspruch in C, nicht selbst entschieden.
-3. **Nippel im Beispiel C §6.0.4.** Das Beispiel hat bei drei Punkten drei Rohre und einen
-   Nippel zwischen EL-0451 und EL-0452. Nach A13 sind Stösse über die Lieferlänge eine Menge
-   (`joints_estimated`), keine Elemente; dann gibt es bei drei Punkten zwei Rohre und keinen Nippel.
-   Umgesetzt ist A13. Soll das Beispiel in C angepasst werden?
-4. **Wandseiten heissen `seite.a`/`seite.b`** (Paket 18), das Beispiel in C nennt
-   `WD-0118.seite.innen`. «innen/aussen» braucht eine Zuordnung zum Raum; bis dahin gelten a/b/achse.
-5. **Golden-Fall mit Normwerten.** Der Golden-Fall des Leitbeispiels kommt erst mit den
+1. **Golden-Fall mit Normwerten.** Der Golden-Fall des Leitbeispiels kommt erst mit den
    freigegebenen Normmassen SN EN 1506 (Paket 15); bis dahin laufen die Tests mit dem Testkatalog.
 
 ## Übergabenotiz

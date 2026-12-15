@@ -23,7 +23,8 @@ use crate::features::P3;
 use crate::scene::{Line2, PortAt, Scene, kote, mm_num, signed_mm};
 use crate::snap;
 
-/// Sollabstand Leitung–Decke/Unterzug/Wand (C §6.0.4: «30 mm (Platzhalter, prüfen)»).
+/// Sollabstand Leitung–Decke/Unterzug/Wand: 30 mm (C §6.0.4, bestätigt vom Auftraggeber am
+/// 15.12.2026); wird zur Projektregel `clearance_rules`, sobald es sie gibt.
 pub const CLEARANCE: f64 = 0.030;
 /// Winkel gelten als gleich bis 0,01°.
 const ANGLE_TOL: f64 = 0.01;
@@ -524,15 +525,7 @@ fn plan(
             } else {
                 satz
             };
-            height_note = Some(format!(
-                "{satz} → {} ({})",
-                kote(z_edge),
-                if bindable {
-                    "gebunden"
-                } else {
-                    "nicht gebunden"
-                }
-            ));
+            height_note = Some((satz.clone(), z_edge, bindable));
             binding = Some((edge.to_string(), envelope.to_string(), satz));
             Some(z_edge - shift)
         }
@@ -652,8 +645,16 @@ fn plan(
             mm_num(axis_off)
         ));
     }
-    if let Some(n) = height_note {
-        notes.insert(0, n);
+    // Koten in Worten und in `heights` ab FBOK des Geschosses, in dem der Zug liegt
+    // (Entscheid Auftraggeber 15.12.2026); ohne Geschoss ab Projektnull.
+    let base = scene.level_base(verts[0].p[2]).map_or(0.0, |(_, z)| z);
+    if let Some((satz, z_edge, bindable)) = height_note {
+        let b = if bindable {
+            "gebunden"
+        } else {
+            "nicht gebunden"
+        };
+        notes.insert(0, format!("{satz} → {} ({b})", kote(z_edge - base)));
     }
 
     for w in verts.windows(2) {
@@ -889,7 +890,7 @@ fn plan(
         });
         if let Some((edge, envelope, satz)) = &binding {
             let sh = hull.edge_shift(edge, envelope, "/route/height/edge")?;
-            heights.push(json!({"element": sid.to_string(), "edge": edge, "envelope": envelope, "z": len_json(s.a[2] + sh), "binding": satz}));
+            heights.push(json!({"element": sid.to_string(), "edge": edge, "envelope": envelope, "z": len_json(s.a[2] + sh - base), "binding": satz}));
         }
         let joints_est = kit
             .delivery
@@ -1060,7 +1061,7 @@ fn plan(
     let obstacles = scene.obstacles();
     for (s, (_, sid)) in straights.iter().zip(&ids) {
         for ob in &obstacles {
-            if let Some(w) = clash(s.a, s.b, &hull, ob, sid) {
+            if let Some(w) = clash(s.a, s.b, &hull, ob, sid, base) {
                 warnings.push(w);
             }
         }
@@ -1219,7 +1220,14 @@ fn apply_lateral(verts: &mut [Vertex], line: &Line2, off: f64) -> Result<(), Com
 }
 
 /// Kollision bzw. Abstand eines geraden Stücks mit einem Hindernis (Hüllquader).
-fn clash(a: P3, b: P3, hull: &Hull, ob: &crate::scene::Obstacle, sid: &ShortId) -> Option<Value> {
+fn clash(
+    a: P3,
+    b: P3,
+    hull: &Hull,
+    ob: &crate::scene::Obstacle,
+    sid: &ShortId,
+    base: f64,
+) -> Option<Value> {
     let (ol, oh) = ob.bbox;
     // Hüllquader des Stücks: Körper bzw. Montagehülle.
     let boxes = |r_side: f64, r_top: f64, r_bot: f64| -> (P3, P3) {
@@ -1256,10 +1264,10 @@ fn clash(a: P3, b: P3, hull: &Hull, ob: &crate::scene::Obstacle, sid: &ShortId) 
     let msg = |env: &str, dz: f64, top: f64, bot: f64| {
         format!(
             "Kanal (OK {}, UK {}) überdeckt {what} {} (Referenz, UK {}) um {} mm ({env})",
-            kote(top),
-            kote(bot),
+            kote(top - base),
+            kote(bot - base),
             ob.label,
-            kote(ol[2]),
+            kote(ol[2] - base),
             mm_num(dz)
         )
     };
@@ -1297,7 +1305,7 @@ fn clash(a: P3, b: P3, hull: &Hull, ob: &crate::scene::Obstacle, sid: &ShortId) 
         .fold(f64::NEG_INFINITY, f64::max);
         return Some(
             json!({"code": "W_CLEARANCE", "entities": [sid.to_string(), ob.label], "envelope": "mounting",
-            "message": format!("Abstand Montagehülle zu {what} {} ist {} mm, Soll {} mm (Platzhalter C §6.0.4)", ob.label, mm_num(gap), mm_num(CLEARANCE)),
+            "message": format!("Abstand Montagehülle zu {what} {} ist {} mm, Soll {} mm", ob.label, mm_num(gap), mm_num(CLEARANCE)),
             "gap": len_json(gap)}),
         );
     }

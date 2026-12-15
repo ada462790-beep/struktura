@@ -171,6 +171,15 @@ impl<'a> Scene<'a> {
         }
     }
 
+    /// Geschoss, in dem die Höhe `z` liegt: das höchste mit FBOK ≤ z (Name, FBOK in m).
+    pub fn level_base(&self, z: f64) -> Option<(String, f64)> {
+        stk_core::reads::level_elevations(self.state)
+            .into_iter()
+            .filter_map(|(e, _, f)| Some((e.name.clone().unwrap_or_default(), f?)))
+            .filter(|(_, f)| *f <= z + 1e-6)
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+    }
+
     /// Höhe (m, Projektnull) eines Bezugs `datum` (C §6.0.1 HeightSpec).
     pub fn datum_z(&self, datum: &Value, field: &str) -> Result<(f64, String, bool), CommandError> {
         if let Some(z) = datum.get("z") {

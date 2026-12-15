@@ -1604,7 +1604,7 @@ Dieser Abschnitt ist die **einzige Quelle** für die Parameter der Platzierbefeh
 
 #### 6.0.3 Gemeinsame Ausgabe der Platzierbefehle
 
-`result` aller platzierenden Befehle enthält: `elements[]` (Kurz-IDs neuer bzw. geänderter Kanal-/Rohrelemente), `fittings[]` (`{id, kind, rule, type, size, article, angle?, radius?, auto: true|false}`, `rule` als Satz, z. B. «Richtungswechsel 90° → Bogen R = 1,0·d»), `connectors[]` (automatisch gesetzte Verbinder `{id, kind: "nipple" | "coupling" | "flange_pair" | "adapter" | "flex", article}`, `flex` = Flexschlauch nach `terminal_link` mit `length` und `bend_radius_min` bzw. Verbindungen ohne Element `{kind: "weld" | "press" | "push", count}`), `ports_open[]`, `heights[]` (`{element, edge, envelope, z, binding}` in mm ab Projektnull und als Satz), `lengths[]` (`{element, axis, cut, joints_estimated}`: Achslänge zwischen Bezugsebenen, Zuschnittlänge mit Einstecktiefen, geschätzte Stösse nach Lieferlänge, A13), `warnings[]` (C §4.1, darunter `W_CLASH`, `W_CLEARANCE` mit `envelope` und Gegenstück) und `notes[]`. Ist `dry_run: true`, ist die Ausgabe gleich, nur ohne gespeicherten Vorschlag.
+`result` aller platzierenden Befehle enthält: `elements[]` (Kurz-IDs neuer bzw. geänderter Kanal-/Rohrelemente), `fittings[]` (`{id, kind, rule, type, size, article, angle?, radius?, auto: true|false}`, `rule` als Satz, z. B. «Richtungswechsel 90° → Bogen R = 1,0·d»), `connectors[]` (automatisch gesetzte Verbinder `{id, kind: "nipple" | "coupling" | "flange_pair" | "adapter" | "flex", article}`, `flex` = Flexschlauch nach `terminal_link` mit `length` und `bend_radius_min` bzw. Verbindungen ohne Element `{kind: "weld" | "press" | "push", count}`), `ports_open[]`, `heights[]` (`{element, edge, envelope, z, binding}` in mm ab FBOK des Geschosses, in dem das Element liegt (ohne Geschoss ab Projektnull), und als Satz), `lengths[]` (`{element, axis, cut, joints_estimated}`: Achslänge zwischen Bezugsebenen, Zuschnittlänge mit Einstecktiefen, geschätzte Stösse nach Lieferlänge, A13), `warnings[]` (C §4.1, darunter `W_CLASH`, `W_CLEARANCE` mit `envelope` und Gegenstück) und `notes[]`. Ist `dry_run: true`, ist die Ausgabe gleich, nur ohne gespeicherten Vorschlag.
 
 #### 6.0.4 `duct.create_polyline` und `pipe.create_polyline`
 
@@ -1640,27 +1640,27 @@ Dieser Abschnitt ist die **einzige Quelle** für die Parameter der Platzierbefeh
                  {"intersect": ["grid:C", "grid:2"]},
                  {"intersect": ["grid:C", "grid:6"]}],
       "height":  {"edge": "top", "datum": "DE-0031.uk", "offset": "-50 mm"},
-      "lateral": {"edge": "axis", "datum": "WD-0118.seite.innen", "distance": "300 mm"}},
+      "lateral": {"edge": "axis", "datum": "WD-0118.seite.a", "distance": "300 mm"}},
     "insulation": null,
     "fittings": {"mode": "auto", "connectors": "auto"},
     "proposal_id": "VS-0102", "dry_run": true}
 ← {"ok": true, "dry_run": true, "proposal": {"id": "VS-0102", "status": "pending"},
    "result": {
-     "elements": ["EL-0450", "EL-0451", "EL-0452"],
-     "fittings": [{"id": "EL-0453", "kind": "bend", "angle": "90°", "radius": {"value": 250, "unit": "mm"},
+     "elements": ["EL-0450", "EL-0451"],
+     "fittings": [{"id": "EL-0452", "kind": "bend", "angle": "90°", "radius": {"value": 250, "unit": "mm"},
                    "rule": "Richtungswechsel 90° → Bogen R = 1,0·d (Typregel)", "type": "lib:norm.sn_en_1506.bogen_90",
                    "size": "250", "article": null, "auto": true}],
-     "connectors": [{"id": "EL-0454", "kind": "nipple", "between": ["EL-0451", "EL-0452"], "article": null}],
-     "ports_open": ["EL-0452.port[b]"],
+     "connectors": [],
+     "ports_open": ["EL-0451.port[b]"],
      "heights": [{"element": "EL-0450", "edge": "top", "envelope": "body", "z": {"value": 2850, "unit": "mm"},
                   "binding": "OK = UK DE-0031 −50 mm"}],
      "lengths": [{"element": "EL-0451", "axis": {"value": 5960, "unit": "mm"}, "cut": {"value": 6020, "unit": "mm"},
                   "joints_estimated": 1}]},
-   "diff": {"created": 5, "modified": 0, "deleted": 0,
-            "summary": "+3 Kanäle Ø 250, +1 Bogen 90°, +1 Nippel (ZUL-1, 3.OG)"},
+   "diff": {"created": 3, "modified": 0, "deleted": 0,
+            "summary": "+2 Kanäle Ø 250, +1 Bogen 90° (ZUL-1, 3.OG)"},
    "warnings": [{"code": "W_CLASH", "entities": ["EL-0451", "TR-0007"], "envelope": "body",
                  "message": "Kanal (OK +2'850, UK +2'600) überdeckt Unterzug TR-0007 (Referenz, UK +2'700) um 150 mm"}],
-   "notes": ["OK = UK DE-0031 −50 mm → +2'850 (gebunden)", "Achse 300 mm vor WD-0118.seite.innen (gebunden)"],
+   "notes": ["OK = UK DE-0031 −50 mm → +2'850 (gebunden)", "Achse 300 mm vor WD-0118.seite.a (gebunden)"],
    "next": ["duct_offset", "connector_connect", "part_place"]}
 ```
 

@@ -157,11 +157,11 @@ fn leitbeispiel_dry_run_bend_heights_lengths_clash() {
         r["ports_open"],
         json!(["EL-0001.port[a]", "EL-0002.port[b]"])
     );
-    // OK = UK DE-0001 −50 mm → +13'350 (ab Projektnull; FBOK 3.OG +10'500)
+    // OK = UK DE-0001 −50 mm → +2'850 ab FBOK 3.OG (Projektnull +13'350)
     let h = &r["heights"][0];
     assert_eq!(h["edge"], json!("top"));
     assert_eq!(h["envelope"], json!("body"));
-    assert_eq!(mmv(&h["z"]), 13350.0);
+    assert_eq!(mmv(&h["z"]), 2850.0);
     assert_eq!(h["binding"], json!("OK = UK DE-0001 −50 mm"));
     // Achse 300 mm vor der Wandachse (x = 6000) → x = 6300. Strecke 1: y 0 → 12000, am Bogen
     // gekürzt um R·tan 45° + Einstecktiefe = 250 + 40; Zuschnitt + 40 (Stutzen im Rohr).
@@ -170,7 +170,8 @@ fn leitbeispiel_dry_run_bend_heights_lengths_clash() {
     assert_eq!(mmv(&l[0]["cut"]), 12000.0 - 290.0 + 40.0);
     assert_eq!(l[0]["joints_estimated"], json!(3)); // Lieferlänge 3000 mm
     assert_eq!(mmv(&l[1]["axis"]), 18000.0 - 6300.0 - 290.0);
-    // Unterzug TR-0001: OK Kanal +13'350, UK Unterzug +13'200 → 150 mm Überdeckung.
+    // Unterzug TR-0001: OK Kanal +2'850, UK Unterzug +2'700 → 150 mm Überdeckung.
+    assert!(clash_msg_ok(&env), "{}", env["warnings"]);
     let w = env["warnings"].as_array().expect("warnings");
     let clash: Vec<&Value> = w.iter().filter(|x| x["code"] == "W_CLASH").collect();
     assert_eq!(clash.len(), 1, "{w:?}");
@@ -182,7 +183,7 @@ fn leitbeispiel_dry_run_bend_heights_lengths_clash() {
     let notes = env["notes"].as_array().expect("notes");
     assert_eq!(
         notes[0],
-        json!("OK = UK DE-0001 −50 mm → +13'350 (gebunden)")
+        json!("OK = UK DE-0001 −50 mm → +2'850 (gebunden)")
     );
     assert!(
         notes
@@ -265,7 +266,7 @@ fn collinear_point_gives_nipple_and_connector_start_nipple() {
     assert_eq!(mmv(&r["lengths"][0]["axis"]), 1960.0);
     assert_eq!(mmv(&r["lengths"][0]["cut"]), 2000.0);
     assert_eq!(r["heights"][0]["edge"], json!("axis"));
-    assert_eq!(mmv(&r["heights"][0]["z"]), 12900.0);
+    assert_eq!(mmv(&r["heights"][0]["z"]), 2400.0);
     // Weiter am offenen Ende: Rohr an Rohr → Nippel am Anschluss (A13).
     let env = s
         .call(
@@ -476,4 +477,14 @@ fn system_errors() {
         .expect_err("wasser");
     assert_eq!(err_code(&e), "E_VALIDATION");
     assert_eq!(e["error"]["field"], json!("/kind"));
+}
+
+fn clash_msg_ok(env: &Value) -> bool {
+    env["warnings"].as_array().is_some_and(|w| {
+        w.iter().any(|x| {
+            x["message"]
+                .as_str()
+                .is_some_and(|m| m.contains("OK +2'850, UK +2'600") && m.contains("UK +2'700"))
+        })
+    })
 }
