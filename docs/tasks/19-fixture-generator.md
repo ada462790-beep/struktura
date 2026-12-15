@@ -36,9 +36,15 @@ eingecheckt werden sie erst nach Freigabe durch den Auftraggeber (`fixtures/gold
 
 **Nicht fertig**
 - Leitbeispiel-Geometrie (Decke DE-0031, Unterzug TR-0007): wartet auf die Offene Frage oben.
-- Golden-Hashes nicht eingecheckt (Freigabe); CI-Schritt `cargo xtask golden` folgt mit ihnen.
+- Golden-Hashes fx-mini und fx-katalog eingecheckt, CI-Schritt `cargo xtask golden` aktiv (Freigabe 15.12.2026).
 
 **Prüfen**: `cargo xtask golden`, `cargo test -p stk-adapters --test fixture`.
 
 **Entscheid 14.12.2026 (Auftraggeber):** Leitbeispiel über IFC-Referenz (`ifc.import`, Modus
 `reference`, C §6.6). Das baut Paket 13; danach kommt das Leitbeispiel-IFC in `fx-katalog`/`fx-mini`.
+
+## Entscheid 15.12.2026: Golden-Hashes eingecheckt
+
+Der Auftraggeber hat die offenen Entscheide an Claude übergeben («mach 1-4 was du denkst»). Die Hashes
+von fx-mini und fx-katalog sind wie erzeugt eingecheckt (zweimal gleich erzeugt). Neue Normmasse
+ändern die Kataloghashes; das geht dann sichtbar über eine neue Freigabe.
