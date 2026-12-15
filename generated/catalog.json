@@ -1721,7 +1721,7 @@
                   "edge": "top",
                   "envelope": "body",
                   "z": {
-                    "value": 13350,
+                    "value": 2850,
                     "unit": "mm"
                   },
                   "binding": "OK = UK DE-0001 −50 mm"
@@ -1757,7 +1757,7 @@
               }
             ],
             "notes": [
-              "OK = UK DE-0001 −50 mm → +13'350 (gebunden)",
+              "OK = UK DE-0001 −50 mm → +2'850 (gebunden)",
               "Achse 300 mm vor WD-0001.achse (gebunden)"
             ],
             "next": [
