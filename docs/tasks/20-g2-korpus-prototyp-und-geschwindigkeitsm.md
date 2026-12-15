@@ -1,6 +1,6 @@
 # Paket 20: G2-Korpus-Prototyp und Geschwindigkeitsmessung
 
-Status: offen
+Status: Teilergebnis, Offene Fragen beim Auftraggeber
 Woche (Vollzeit): 10–12
 
 ## Inhalt
@@ -10,3 +10,114 @@ Woche (Vollzeit): 10–12
 ## Abnahme
 
 Z17-Teilwerte gemessen; Bottom-up-Schätzung I1 mit Unsicherheitsband ersetzt die Annahme in R2.2
+
+## Kurzfassung (15.12.2026)
+
+- **Z17 ist mit diesem Korpus nicht messbar.** Die Dateien enthalten kein Lüftungsnetz: Es gibt
+  keine Kanäle, Formstücke oder Anschlüsse (`IfcDuctSegment`, `IfcDuctFitting`,
+  `IfcDistributionPort` = 0). Für Z17 braucht es Haustechnik-Exporte aus mindestens 3 von 4
+  Autorenwerkzeugen (Offene Frage 1).
+- **Der Referenzimport trägt echte Dateien.** 47,5 MB in 33 s, 16'106 Objekte, keine Abstürze.
+  Dabei kamen sechs Befunde zutage (B1–B6), drei davon wichtig für das Platzieren.
+- **Z49:** 28 von 86 I1-Befehlen sind implementiert, jeder mit Registereintrag, Makro-Prüfung,
+  Doku und Tests. Das geschah in rund 18 Stunden Kalenderzeit (14.12. 18:51 bis 15.12. 13:03),
+  Infrastruktur eingerechnet. «Volle DoD» lässt sich nicht maschinell bestätigen, weil
+  `cargo xtask dod` noch fehlt. Die Schätzung für I1 steht unten; R2.2 ändere ich nicht ohne
+  Auftrag (Offene Frage 3).
+
+## Korpus
+
+Die Dateien stammen aus einem echten Projekt des Auftraggebers und liegen **nicht im Repo**,
+sondern nur in den Projektdateien. Hier stehen nur Kennwerte, keine Namen, Orte oder Koordinaten.
+
+| Kennung | Inhalt | Grösse | Hinweis |
+|---|---|---|---|
+| K1-a | Werkplan Holzbau (cadwork 32), Stand 1 | 46,8 MB | dreimal identisch hochgeladen |
+| K1-b | Werkplan, Stand 2 | 46,9 MB | |
+| K1-c | Werkplan, Stand 3 | 47,5 MB | zweimal identisch hochgeladen |
+| K2 | Zehnder ComfoAir SL 220 (MEPcontent, Revit-Exporter 2017) | 0,8 MB | einzelnes Gerät |
+| K3 | Zehnder Luftdurchlässe CLD/CLD-P (MEPcontent, IFC4), 3 Typen | je 0,25 MB | 5 Uploads, 3 verschieden |
+| K4 | Trimble-Nova-Dateien `.n4d`/`.nbup`, 7 Stände | 0,07–1,2 MB | Nachtrag 15.12.; `.nbup` = Sicherungskopie |
+
+Inhalt K1-c (IFC4, ReferenceView): 8'548 `IfcMember`, 6'029 `IfcPlate`, 1'296
+`IfcBuildingElementProxy`, 131 `IfcColumn`, 86 `IfcBeam`, 3 `IfcStair`, 9 Geschosse in 3
+Gebäuden. Es gibt kein `IfcWall`, `IfcSlab` und kein `IfcSpace`.
+
+## Messungen
+
+| Messung | Ergebnis | Ziel |
+|---|---|---|
+| `ifc.inspect` K1 (je Datei) | 1,15–1,17 s | Z02 öffnen < 5 s: erfüllt |
+| `ifc.import` K1-c (Referenz) | 33,3 s, 16'106 Entitäten, `.stk` 81 MB | Z03 150 MB < 90 s: hochgerechnet ≈ 105 s für 150 MB echten Holzbau, knapp darüber (synthetisch 42,5 s) |
+| `ifc.import` K2 | 1,7 s, 4 Entitäten | – |
+| `model.snap_points` auf K1-c, CLI-Aufruf mit Prozessstart und Indexbau | 116–124 ms | Z04 p95 < 50 ms gilt in der Sitzung (Index im Speicher); hier nicht gemessen |
+| `ifc.import` K3 (je Typ) | 0,37–0,39 s, je 2 `IfcAirTerminal` | – |
+| Symlink auf Datei ausserhalb des Projektordners | `E_PERMISSION` mit Hinweis | richtig abgewiesen |
+
+## Befunde
+
+| Nr. | Befund | Folge |
+|---|---|---|
+| B1 | **Geschosshöhen und Geometrie in verschiedenen Bezügen.** Grundstück und Gebäude liegen bei z = 446,6 m (Meereshöhe). Die Geschosse tragen ihre Höhe nur im Attribut `Elevation` (−3,5 bis 15,9 m, relativ), ihre Platzierung bleibt auf 446,6 m. Die Geometrie importieren wir in Weltkoordinaten (Unterzug UK bei 450,65 m). Geschosszuordnung nach Höhe und «Höhe ab FBOK» sind damit um 446,6 m verschoben. | Regel nötig, wie die Weltlage eines Geschosses bestimmt wird (Offene Frage 2) |
+| B2 | **cadwork-Klassen sagen wenig über das Bauteil.** Wände kommen als `IfcPlate`/`IfcMember` mit Namen «Wand», Türen als Platten, Räume als `IfcBuildingElementProxy` mit Raumnamen. Nach R11 werden 15'886 von 16'106 Objekten `ifc_object` ohne Kurz-ID; Fangmerkmale für Decke und Wand (`uk`, `seite.a`) entstehen keine. | Zuordnungsregeln nach Name/Pset je Autorenwerkzeug (z. B. über `ref_model.assign_property`), sonst kein Fang an Holzbauwänden und -decken |
+| B3 | **Georeferenz fehlerhaft und nicht LV95.** K1-a: `IfcMapConversion` mit Rechts-/Hochwert, aber CRS `EPSG:4326` (geografisch), x-Achse (0, 0) und Massstab 0,001. K1-b/c: UTM 32N (`EPSG:32632`), nicht LV95 (`EPSG:2056`). `ref_model.align by_georef` übernimmt beides ohne Warnung als Projektgeoreferenz. | Prüfung der MapConversion (Nullachse, geografisches CRS mit Metern, Massstab gegen Einheit) mit Warnung; Hinweis bei Nicht-LV95 |
+| B4 | **Geräteexport ohne Anschlüsse.** K2 hat kein `IfcDistributionPort`; Abmessungen nur in Revit-Psets («Dimensions»: B 534, T 540, H 1938 mm). Die Georeferenz ist der Revit-Standardort (Boston). | Ports für Geräte aus dem Katalog (A25), nicht aus der IFC; `by_georef` für Herstellerobjekte nie automatisch |
+| B5 | Doppelte Geschossnamen («Gartengeschoss» zweimal, je Gebäude) und drei Geschosse auf 0 mm. `level_map auto` nach Name ist damit nicht eindeutig. | Zuordnung braucht Gebäude als Schlüssel |
+| B7 | **Nova-Dateien enthalten kein Kanalnetz.** K4 sind OLE-Verbunddateien (Ströme `Header`, `Version`, `Bitmap`, `Elements`); `Elements` ist ein binäres, nicht öffentlich beschriebenes Nova-Format. Lesbar sind nur Texte: Jede Datei ist ein Produktblock aus einem IFC-Import (`*IFC1`…`*IFC5`, `BlockElement`) mit je einem Zehnder-Gerät oder -Durchlass und dessen Revit-Psets; eine Datei hat zusätzlich einen Plankopf. Keine Kanal-, Formstück- oder Netzobjekte. | Z17 mit K4 nicht messbar. Nova-Dateien direkt lesen hiesse ein proprietäres Format nachbauen: nicht vorgesehen; Nova-Daten kommen über IFC-Export |
+| B8 | **Luftdurchlässe ohne Anschlüsse.** K3 hat wie K2 kein `IfcDistributionPort`; Grösse nur im Typnamen («H115 mm x 90 mm»). | Bestätigt B4: Ports aus dem Katalog |
+| B6 | `W_IFC_GEOMETRY_FALLBACK` für 3 Treppen und 1 Proxy; Zähler `warnings: 5` passt nicht zur Summe der Einträge (4 + 1 ohne Geometrie). | Zähler prüfen |
+
+## Z49 und Schätzung I1
+
+**Gemessen (Pakete 1–19, Solo + Claude):** 28 Befehle implementiert, 28 mit Doku, alle mit Tests
+und Registerabgleich. Kalenderzeit 14.12. 18:51 bis 15.12. 13:03 (≈ 18 h), 59 Commits, dazu
+Infrastruktur (Register, `.stk`, Actor, MCP, IFC-Worker, CEL, Bibliothek, Generatoren, Fixtures,
+Referenzschicht, Fang, Katalog-Import).
+
+**Was die Zahl nicht zeigt:** Der Engpass war schon in diesen zwei Tagen die Freigabe durch den
+Auftraggeber: Eingabefelder, Normwerte, ADR, Golden-Hashes. Sieben Freigaben sind noch offen.
+Von den 58 fehlenden I1-Befehlen sind die meisten Platzierbefehle (`duct.*`, `fitting.insert`,
+`connector.connect`, Kollision auf der Montagehülle). Sie brauchen die Normmasse SN EN 1506/1505
+und die UI-Parität Z48, die der Auftraggeber selbst prüft.
+
+**Bottom-up-Schätzung I1 (VZ, Schätzung H, nicht E):**
+
+| Annahme | optimistisch | wahrscheinlich | pessimistisch |
+|---|---|---|---|
+| Aufwand je Platzierbefehl gegenüber bisher | ×2 | ×3 | ×5 |
+| Freigaben des Auftraggebers je Woche | 10 | 5 | 2 |
+| UI (Tauri) und Parität Z48 | 4 Wochen | 8 Wochen | 16 Wochen |
+| **I1 erreicht** | **≈ M3** | **≈ M5** | **≈ M9** |
+
+R2.2 plant I1 bei M9 (VZ). Die Schätzung liegt damit im Band oder davor; das pessimistische Ende
+entspricht der heutigen Planung. Grundlage für eine echte Messung ist Z49 monatlich ab M4 mit
+`cargo xtask dod`.
+
+## Offene Fragen
+
+1. **Korpus für Z17.** Für die Netzrekonstruktion braucht es Lüftungsmodelle, also IFC-Exporte
+   mit Kanälen und Formstücken aus mindestens 3 der 4 Autorenwerkzeuge (z. B. Revit, Nova, DDS-CAD,
+   Plancal/LiCAD). Kann der Auftraggeber solche Dateien beschaffen?
+   Stand 15.12.: Der Auftraggeber hat keine. K3/K4 enthalten kein Netz (B7, B8). Die öffentlichen
+   buildingSMART-Beispiele (Sample-Test-Files, `Building-Hvac.ifc`) haben nur 1 Kanalstück und
+   2 Durchlässe ohne Ports, zu wenig für Z17. Z17 bleibt offen, bis Lüftungs-IFCs vorliegen.
+   **Entscheid Auftraggeber 15.12.:** Z17 verschoben, bis eine Lüftungs-IFC vorliegt; I1 läuft
+   ohne Z17 weiter.
+2. **Weltlage eines Geschosses (B1).** Vorschlag: z_Welt = z der Gebäudeplatzierung + `Elevation`,
+   wenn alle Geschossplatzierungen auf derselben Höhe liegen; sonst z der Geschossplatzierung.
+   Das steht so weder in A noch in C.
+3. **R2.2 nachführen?** Die Schätzung oben ersetzt die Annahme in R2.2 erst, wenn der
+   Auftraggeber das freigibt (`docs/konzept/` nur mit Auftrag).
+4. **Dürfen anonymisierte Ausschnitte des Korpus als Testdaten ins Repo?** Ohne Erlaubnis bleiben
+   die Dateien draussen.
+
+## Übergabenotiz
+
+- **Fertig:** Sichtung, Import- und Zeitmessung, Befunde B1–B8 (B7/B8 Nachtrag K3/K4), Z49-Auswertung mit Schätzung.
+- **Nicht fertig:** Z17 (kein Netz im Korpus), Änderung R2.2, Fixes zu B1–B6.
+- **Annahmen:** Die drei identischen Uploads zählen als eine Datei; Messungen auf 4 Kernen,
+  Release-Build.
+- **Prüfen:** Dateien aus den Projektdateien in einen Projektordner kopieren, dann
+  `struktura call p.stk ifc.inspect '{"path":"<datei>.ifc"}'` und
+  `struktura call p.stk ifc.import '{"path":"<datei>.ifc","apply":true}'`.
+- **CLAUDE.md fehlt:** Wo Korpusdateien des Auftraggebers liegen dürfen (nicht im Repo).
