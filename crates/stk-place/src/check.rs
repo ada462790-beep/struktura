@@ -233,7 +233,7 @@ fn topology(st: &State, ids: &BTreeSet<EntityId>) -> Vec<Value> {
 }
 
 /// Kollisionen bzw. Abstände der geraden Kanäle gegen die Referenzschicht und untereinander.
-fn geometry(
+pub(crate) fn geometry(
     st: &State,
     ids: &BTreeSet<EntityId>,
     library: Option<&std::path::Path>,

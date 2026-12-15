@@ -599,6 +599,22 @@ pub struct ProposalWithdraw {
     pub proposal: String,
 }
 
+/// Vorschlag gegen den aktuellen Stand prüfen, ohne zu übernehmen; liefert `anomalies[]` mit
+/// Risiko (A06). Felder von Claude am 15.12.2026 im Auftrag «alles selber» festgelegt.
+#[command(name = "proposal.check", level = "lesen", side_effect = "keiner", job = true, milestone = "I1", profiles = ["core"], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProposalCheck {
+    #[schemars(regex(pattern = r"^VS-[0-9]{4,}$"))]
+    pub proposal: String,
+}
+
+impl Execute for ProposalCheck {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+
 /// Offenen Vorschlag verwerfen (Geste des Menschen, X18); Begründung Pflicht (C §1.4).
 #[command(name = "proposal.reject", level = "uebernehmen", side_effect = "Vorschlag", milestone = "I1", profiles = [], output = Value)]
 #[derive(Debug, Deserialize, JsonSchema)]
