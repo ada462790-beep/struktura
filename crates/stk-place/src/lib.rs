@@ -4,6 +4,7 @@
 
 pub mod connect;
 pub mod features;
+pub mod fitting;
 pub mod offset;
 pub mod place;
 pub mod polyline;
@@ -35,6 +36,10 @@ pub fn planners() -> Vec<(
             std::sync::Arc::new(offset::DuctOffsetPlanner),
         ),
         ("part.place", std::sync::Arc::new(place::PartPlacePlanner)),
+        (
+            "fitting.insert",
+            std::sync::Arc::new(fitting::FittingInsertPlanner),
+        ),
         (
             "system.create",
             std::sync::Arc::new(system::SystemCreatePlanner),
