@@ -48,6 +48,7 @@ pub fn template() -> Option<&'static (tempfile::TempDir, PathBuf, PathBuf)> {
             "test-abzweig.json",
             "test-bauteile.json",
             "test-formstuecke.json",
+            "test-press.json",
         ] {
             let doc: Value = serde_json::from_str(
                 &std::fs::read_to_string(root().join("fixtures/catalogs").join(f))

@@ -42,6 +42,9 @@ pub struct DuctCreatePolyline {
     pub roll: Option<Value>,
     pub insulation: Option<Value>,
     pub fittings: Option<Value>,
+    /// Nur `pipe.*` (C §6.0.4); bei Kanälen abgewiesen.
+    #[serde(default)]
+    pub slope: Option<Value>,
 }
 
 impl JsonSchema for DuctCreatePolyline {
@@ -80,6 +83,8 @@ impl Execute for DuctCreatePolyline {
 /// Aufgelöste Katalogwerte für einen Zug (in m).
 #[derive(Debug, Clone)]
 pub(crate) struct Kit {
+    /// `duct` oder `pipe` (Kategorie des Katalogtyps und der erzeugten Elemente).
+    pub category: String,
     pub type_ref: String,
     pub size: String,
     pub d: f64,
@@ -88,6 +93,8 @@ pub(crate) struct Kit {
     pub allowance_bottom: f64,
     pub allowance_side: f64,
     pub duct_gender: String,
+    /// Verbindungsart der Enden (A13), aus dem Katalog; Standard `push`.
+    pub joint: String,
     pub bend: Option<BendKit>,
     pub nipple: Option<NippleKit>,
     pub untrusted: bool,
@@ -176,6 +183,12 @@ pub(crate) fn lib_type(
 }
 
 fn load_kit(input: &DuctCreatePolyline, services: &Services) -> Result<Kit, CommandError> {
+    if input.slope.is_some() {
+        return Err(CommandError::validation(
+            "/slope",
+            "Gefälle gibt es nur bei Rohren (pipe.*)",
+        ));
+    }
     load_kit_for(&input.type_ref, &input.size, services.library.as_deref())
 }
 
@@ -223,26 +236,41 @@ pub(crate) fn load_kit_for(
     size: &Value,
     library: Option<&std::path::Path>,
 ) -> Result<Kit, CommandError> {
+    load_kit_cat(type_ref, size, library, "duct")
+}
+
+/// Wie [`load_kit_for`], für Kanäle (`duct`) oder Rohre (`pipe`).
+pub(crate) fn load_kit_cat(
+    type_ref: &str,
+    size: &Value,
+    library: Option<&std::path::Path>,
+    category: &str,
+) -> Result<Kit, CommandError> {
     let lib = open_library(library)?;
     let t = lib_type(&lib, type_ref, "/type")?;
     let doc = &t.doc;
-    if doc["category"] != "duct" {
+    let (what, query) = if category == "pipe" {
+        ("Rohrtyp", "rohr")
+    } else {
+        ("Kanaltyp", "kanal")
+    };
+    if doc["category"] != category {
         return Err(CommandError::validation(
             "/type",
             &format!(
-                "«{}» ist kein Kanaltyp (Kategorie {})",
+                "«{}» ist kein {what} (Kategorie {})",
                 type_ref, doc["category"]
             ),
         )
         .suggest(
             "library.search",
-            json!({"query": "kanal", "category": "duct"}),
+            json!({"query": query, "category": category}),
         ));
     }
     if doc["shape"] != "round" {
         return Err(CommandError::validation(
             "/type",
-            "Paket 21 platziert nur runde Kanäle; eckig folgt mit den Generatoren eckig",
+            "Platziert werden nur runde Querschnitte; eckig folgt mit den Generatoren eckig",
         ));
     }
     let (key, custom) = size_key(size)?;
@@ -307,6 +335,7 @@ pub(crate) fn load_kit_for(
         None => None,
     };
     Ok(Kit {
+        category: category.to_string(),
         type_ref: type_ref.to_string(),
         size: key,
         d,
@@ -315,6 +344,10 @@ pub(crate) fn load_kit_for(
         allowance_bottom: q(&doc["support_allowance"]["bottom"]).unwrap_or(0.0),
         allowance_side: q(&doc["support_allowance"]["side"]).unwrap_or(0.0),
         duct_gender,
+        joint: doc["ports"][0]["joint"]
+            .as_str()
+            .unwrap_or("push")
+            .to_string(),
         bend,
         nipple,
         untrusted,
@@ -439,7 +472,7 @@ pub(crate) struct Vertex {
 }
 
 #[allow(clippy::too_many_lines)]
-fn plan(
+pub(crate) fn plan(
     inp: &DuctCreatePolyline,
     kit: &Kit,
     ctx: &mut PlanCtx<'_>,
@@ -465,6 +498,26 @@ fn plan(
         ));
     }
     let sys_label = sys_e.name.clone().unwrap_or_default();
+    // Rohre gehören in Rohrnetz-Teilsysteme (VL/RL), Kanäle in Luft-Teilsysteme.
+    let kind = sys_e
+        .components
+        .get("subsystem")
+        .and_then(|c| c.data["kind"].as_str())
+        .unwrap_or_default()
+        .to_string();
+    let pipe_kind = matches!(kind.as_str(), "VL" | "RL" | "KON");
+    if (kit.category == "pipe") != pipe_kind {
+        let (what, need) = if kit.category == "pipe" {
+            ("Rohre", "einem Rohrnetz-Teilsystem (VL/RL/KON)")
+        } else {
+            ("Kanäle", "einem Luft-Teilsystem (ZUL/ABL/AUL/FOL/UML)")
+        };
+        return Err(CommandError::validation(
+            "/system",
+            &format!("{what} gehören in {need}; «{sys_label}» ist {kind}"),
+        )
+        .hint("Passendes Teilsystem mit system.create_subsystem anlegen."));
+    }
 
     // Formstück-Politik
     let pol = inp.fittings.clone().unwrap_or(json!({}));
@@ -634,8 +687,9 @@ fn plan(
             port: None,
         });
     }
-    // Anschlusspunkte müssen auf der Zughöhe liegen (Etagen folgen mit duct.offset).
-    if let Some(z) = axis_z {
+    // Anschlusspunkte müssen auf der Zughöhe liegen (Etagen folgen mit duct.offset); mit Gefälle
+    // wird das nach dem Neigen geprüft.
+    if let Some(z) = axis_z.filter(|_| inp.slope.is_none()) {
         for (i, v) in verts.iter().enumerate() {
             if v.port.is_some() && (v.p[2] - z).abs() > 5e-4 {
                 return Err(CommandError::new(ErrorCode::E_DOES_NOT_FIT, format!("Anschluss liegt auf {}, der Zug auf {} (Achse)", kote(v.p[2]), kote(z)))
@@ -682,6 +736,103 @@ fn plan(
             mm_num(axis_off)
         ));
     }
+    // Gefälle (nur pipe.*, C §6.0 SlopeSpec): Höhenbindung gilt am Bezugspunkt, die übrigen
+    // Punkte fallen bzw. steigen mit der waagrechten Lauflänge.
+    let mut slope_out = Value::Null;
+    if let Some(sl) = &inp.slope {
+        let (ratio, text) = slope_ratio(sl.get("value").unwrap_or(&Value::Null))?;
+        let n = verts.len();
+        let anchor = match sl.get("anchor") {
+            None => 0,
+            Some(Value::String(a)) if a == "start" => 0,
+            Some(Value::String(a)) if a == "end" => n - 1,
+            Some(a) => {
+                let r = a
+                    .as_str()
+                    .or_else(|| a.get("connector").and_then(Value::as_str))
+                    .unwrap_or_default();
+                let p = scene.port(r, "/slope/anchor")?;
+                match (&verts[0].port, &verts[n - 1].port) {
+                    (Some(q), _) if q.owner == p.owner && q.name == p.name => 0,
+                    (_, Some(q)) if q.owner == p.owner && q.name == p.name => n - 1,
+                    _ => {
+                        return Err(CommandError::validation(
+                            "/slope/anchor",
+                            &format!("{r} ist weder Anfangs- noch Endanschluss des Zugs"),
+                        ));
+                    }
+                }
+            }
+        };
+        let dir = sl
+            .get("direction")
+            .and_then(Value::as_str)
+            .unwrap_or("to_end");
+        let sign = match dir {
+            "to_end" | "flow" => -1.0,
+            "to_start" => 1.0,
+            "to_drain_point" => {
+                return Err(CommandError::new(
+                    ErrorCode::E_ENUM,
+                    "Richtung «to_drain_point» braucht Entleerungspunkte; folgt mit pipe.set_slope",
+                )
+                .field("/slope/direction")
+                .hint("to_end, to_start oder flow angeben"));
+            }
+            o => {
+                return Err(CommandError::new(
+                    ErrorCode::E_ENUM,
+                    format!("Richtung «{o}» gibt es nicht"),
+                )
+                .field("/slope/direction"));
+            }
+        };
+        if sl.get("direction").is_none() {
+            notes.push(
+                "Gefällerichtung ohne Angabe: fallend zum Ende (slope_rules fehlen noch)".into(),
+            );
+        }
+        if dir == "flow" {
+            notes.push("Fliessrichtung = Zugrichtung (Anfang → Ende) angenommen".into());
+        }
+        let mut run = vec![0.0; n];
+        for i in 1..n {
+            let d = sub3(verts[i].p, verts[i - 1].p);
+            run[i] = run[i - 1] + (d[0] * d[0] + d[1] * d[1]).sqrt();
+        }
+        let z0 = verts[anchor].p[2];
+        for i in 0..n {
+            let z = z0 + sign * ratio * (run[i] - run[anchor]);
+            if let Some(p) = &verts[i].port {
+                if (p.position[2] - z).abs() > 5e-4 {
+                    return Err(CommandError::new(
+                        ErrorCode::E_DOES_NOT_FIT,
+                        format!(
+                            "Anschluss liegt auf {}, das Gefälle ergibt dort {}",
+                            kote(p.position[2]),
+                            kote(z)
+                        ),
+                    )
+                    .field(format!("/route/points/{i}"))
+                    .hint(
+                        "Bezugspunkt (anchor) an diesen Anschluss legen oder das Gefälle anpassen.",
+                    ));
+                }
+            } else {
+                verts[i].p[2] = z;
+            }
+        }
+        notes.push(format!(
+            "Gefälle {text} {}",
+            if sign < 0.0 {
+                "fallend zum Ende"
+            } else {
+                "steigend zum Ende"
+            }
+        ));
+        slope_out = json!({"value": text, "ratio": ratio, "anchor": if anchor == 0 { "start" } else { "end" },
+                           "direction": dir, "drop": len_json(ratio * run[n - 1])});
+    }
     // Koten in Worten und in `heights` ab FBOK des Geschosses, in dem der Zug liegt
     // (Entscheid Auftraggeber 15.12.2026); ohne Geschoss ab Projektnull.
     let base = scene.level_base(verts[0].p[2]).map_or(0.0, |(_, z)| z);
@@ -713,6 +864,7 @@ fn plan(
                 "height": route.get("height"),
                 "lateral": route.get("lateral"),
                 "insulation": inp.insulation.clone().unwrap_or(Value::Null),
+                "slope": inp.slope.clone(),
             }),
             insulation: inp.insulation.clone().unwrap_or(Value::Null),
             mode,
@@ -759,7 +911,12 @@ fn plan(
     }
     let n_el = segs.len();
     let summary = format!(
-        "+{n_el} Kanäle Ø {}, +{} Bögen, +{} Nippel ({sys_label})",
+        "+{n_el} {} Ø {}, +{} Bögen, +{} Nippel ({sys_label})",
+        if kit.category == "pipe" {
+            "Rohre"
+        } else {
+            "Kanäle"
+        },
         kit.size,
         fittings_out.len(),
         connectors_out.len()
@@ -774,17 +931,52 @@ fn plan(
             "ports_open": ports_open,
             "heights": heights,
             "lengths": lengths,
+            "slope": slope_out,
         }),
         untrusted,
         warnings,
         notes,
-        next: vec![
-            "duct_offset".into(),
-            "connector_connect".into(),
-            "part_place".into(),
-        ],
+        next: if kit.category == "pipe" {
+            vec![
+                "pipe_set_slope".into(),
+                "connector_connect".into(),
+                "part_place".into(),
+            ]
+        } else {
+            vec![
+                "duct_offset".into(),
+                "connector_connect".into(),
+                "part_place".into(),
+            ]
+        },
         ..Default::default()
     })
+}
+
+/// Gefälle «1 %», «10 ‰» bzw. «0.01» als Verhältnis (0 < s ≤ 0,5).
+pub(crate) fn slope_ratio(v: &Value) -> Result<(f64, String), CommandError> {
+    let s = v.as_str().map(str::trim).unwrap_or_default();
+    let bad = || {
+        CommandError::new(ErrorCode::E_UNIT, format!("Gefälle «{s}» nicht lesbar"))
+            .field("/slope/value")
+            .hint("Gefälle als \"1 %\" oder \"10 ‰\" angeben")
+    };
+    let (num, k) = if let Some(x) = s.strip_suffix('%') {
+        (x, 0.01)
+    } else if let Some(x) = s.strip_suffix('‰') {
+        (x, 0.001)
+    } else {
+        return Err(bad());
+    };
+    let x: f64 = num.trim().replace(',', ".").parse().map_err(|_| bad())?;
+    let r = x * k;
+    if !(r > 0.0 && r <= 0.5) {
+        return Err(CommandError::validation(
+            "/slope/value",
+            "Gefälle grösser 0 und höchstens 50 %",
+        ));
+    }
+    Ok((r, s.to_string()))
 }
 
 /// Eingabe für [`build_chain`]: eine aufgelöste Polylinie (m) mit Formstück-Politik.
@@ -1000,7 +1192,7 @@ pub(crate) fn build_chain(c: &ChainIn<'_>, ctx: &mut PlanCtx<'_>) -> Result<Chai
     let port_json = |name: &str, pos: P3, nrm: P3, gender: &str, insertion: f64| {
         json!({
             "name": name, "position": q3(pos), "normal": qn(nrm), "d": mm_num(kit.d), "shape": "round",
-            "joint": "push", "gender": gender, "insertion": mm_num(insertion)
+            "joint": kit.joint, "gender": gender, "insertion": mm_num(insertion)
         })
     };
     let mut lengths = Vec::new();
@@ -1051,7 +1243,7 @@ pub(crate) fn build_chain(c: &ChainIn<'_>, ctx: &mut PlanCtx<'_>) -> Result<Chai
         ops.push(Op::Create {
             id,
             short_id: Some(sid),
-            category: "duct".into(),
+            category: kit.category.clone(),
             name: None,
             components: comps,
             ref_model: None,
@@ -1512,6 +1704,7 @@ impl From<DuctCreate> for DuctCreatePolyline {
             roll: d.roll,
             insulation: d.insulation,
             fittings: d.fittings,
+            slope: None,
         }
     }
 }

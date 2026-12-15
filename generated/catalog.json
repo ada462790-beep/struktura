@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 61,
+  "implemented": 63,
   "commands": [
     {
       "command": "ahu.check",
@@ -7515,7 +7515,64 @@
     },
     {
       "command": "pipe.create",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "type": "lib:test.press.rohr",
+            "size": "32",
+            "system": "SY-0002",
+            "route": {
+              "points": [
+                {
+                  "xyz": [
+                    "1000 mm",
+                    "5000 mm",
+                    "0 mm"
+                  ]
+                },
+                {
+                  "xyz": [
+                    "4000 mm",
+                    "5000 mm",
+                    "0 mm"
+                  ]
+                }
+              ],
+              "height": {
+                "edge": "bottom",
+                "datum": "DE-0001.uk",
+                "offset": "-300 mm"
+              }
+            },
+            "slope": {
+              "value": "5 ‰",
+              "anchor": "end",
+              "direction": "to_start"
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "elements": [
+                "EL-0001"
+              ],
+              "fittings": [],
+              "slope": {
+                "value": "5 ‰",
+                "ratio": 0.005,
+                "anchor": "end",
+                "direction": "to_start",
+                "drop": {
+                  "value": 15.0,
+                  "unit": "mm"
+                }
+              }
+            }
+          }
+        }
+      ],
       "purpose": "Rohrstück mit Katalogtyp, Werkstoff und DN aus der Grössenreihe zwischen zwei Punkten/Anschlüssen anlegen; Höhenbezug, optional Gefälle und Dämmung (A26, F15, F16; Schema §6.0.4)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -7525,15 +7582,136 @@
         "hlk",
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "PipeCreate",
+        "description": "genau zwei Punkte (Anfang, Ende)",
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "struktura://schema/place/v1#/$defs/TypeRef"
+          },
+          "size": {
+            "$ref": "struktura://schema/place/v1#/$defs/SizeSpec"
+          },
+          "system": {
+            "description": "Teilsystem, z. B. 'SY-0002'",
+            "$ref": "struktura://schema/ref/entity"
+          },
+          "route": {
+            "$ref": "struktura://schema/place/v1#/$defs/Route"
+          },
+          "insulation": {
+            "$ref": "struktura://schema/place/v1#/$defs/InsulationSpec",
+            "default": null
+          },
+          "fittings": {
+            "$ref": "struktura://schema/place/v1#/$defs/FittingPolicy"
+          },
+          "slope": {
+            "description": "nur pipe.*",
+            "$ref": "struktura://schema/place/v1#/$defs/SlopeSpec"
+          }
+        },
+        "required": [
+          "type",
+          "size",
+          "system",
+          "route"
+        ],
+        "$id": "struktura://command/pipe.create/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/pipe.create/v1/output"
+      },
       "mcp_name": "pipe_create"
     },
     {
       "command": "pipe.create_polyline",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "type": "lib:test.press.rohr",
+            "size": "20",
+            "system": "SY-0002",
+            "route": {
+              "points": [
+                {
+                  "xyz": [
+                    "1000 mm",
+                    "1000 mm",
+                    "0 mm"
+                  ]
+                },
+                {
+                  "xyz": [
+                    "5000 mm",
+                    "1000 mm",
+                    "0 mm"
+                  ]
+                },
+                {
+                  "xyz": [
+                    "5000 mm",
+                    "3000 mm",
+                    "0 mm"
+                  ]
+                }
+              ],
+              "height": {
+                "edge": "axis",
+                "datum": "DE-0001.uk",
+                "offset": "-200 mm"
+              }
+            },
+            "slope": {
+              "value": "1 %",
+              "anchor": "start",
+              "direction": "to_end"
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "elements": [
+                "EL-0001",
+                "EL-0002"
+              ],
+              "fittings": [
+                {
+                  "id": "EL-0003",
+                  "kind": "bend",
+                  "angle": "90°",
+                  "type": "lib:test.press.bogen",
+                  "size": "20"
+                }
+              ],
+              "slope": {
+                "value": "1 %",
+                "ratio": 0.01,
+                "anchor": "start",
+                "direction": "to_end",
+                "drop": {
+                  "value": 60.0,
+                  "unit": "mm"
+                }
+              }
+            }
+          }
+        }
+      ],
       "purpose": "Rohrzug aus `route` anlegen; Bögen (bei `bendable` gebogen statt Formstück), Reduktionen und Verbinder nach Formstück-Automatik, optional Gefälle `slope` und Dämmung (Schema §6.0.4)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -7543,10 +7721,57 @@
         "platzieren",
         "hlk"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "PipeCreatePolyline",
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "struktura://schema/place/v1#/$defs/TypeRef"
+          },
+          "size": {
+            "$ref": "struktura://schema/place/v1#/$defs/SizeSpec"
+          },
+          "system": {
+            "description": "Teilsystem, z. B. 'SY-0002'",
+            "$ref": "struktura://schema/ref/entity"
+          },
+          "route": {
+            "$ref": "struktura://schema/place/v1#/$defs/Route"
+          },
+          "insulation": {
+            "$ref": "struktura://schema/place/v1#/$defs/InsulationSpec",
+            "default": null
+          },
+          "fittings": {
+            "$ref": "struktura://schema/place/v1#/$defs/FittingPolicy"
+          },
+          "slope": {
+            "description": "nur pipe.*",
+            "$ref": "struktura://schema/place/v1#/$defs/SlopeSpec"
+          }
+        },
+        "required": [
+          "type",
+          "size",
+          "system",
+          "route"
+        ],
+        "$id": "struktura://command/pipe.create_polyline/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/pipe.create_polyline/v1/output"
+      },
       "mcp_name": "pipe_create_polyline"
     },
     {
@@ -10233,7 +10458,7 @@
       "input_schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "SystemCreateSubsystem",
-        "description": "Legt ein Teilsystem einer Anlage an (ZUL/ABL/AUL/FOL/UML).",
+        "description": "Legt ein Teilsystem einer Anlage an (ZUL/ABL/AUL/FOL/UML bzw. VL/RL/KON).",
         "type": "object",
         "properties": {
           "system": {
@@ -10242,7 +10467,7 @@
             "minLength": 1
           },
           "kind": {
-            "description": "Art: ZUL, ABL, AUL, FOL, UML.",
+            "description": "Art: ZUL, ABL, AUL, FOL, UML (Luft) bzw. VL, RL, KON (Rohrnetze).",
             "$ref": "#/$defs/SubsystemKind"
           },
           "name": {
@@ -10272,14 +10497,25 @@
         },
         "$defs": {
           "SubsystemKind": {
-            "description": "Art eines Lüftungs-Teilsystems.",
-            "type": "string",
-            "enum": [
-              "ZUL",
-              "ABL",
-              "AUL",
-              "FOL",
-              "UML"
+            "description": "Art eines Teilsystems: Luftarten (Lüftung) bzw. Vorlauf/Rücklauf (Rohrnetze, B-8.24;\nVL/RL/KON von Claude am 15.12.2026 im Auftrag «alles selber» ergänzt).",
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ZUL",
+                  "ABL",
+                  "AUL",
+                  "FOL",
+                  "UML",
+                  "VL",
+                  "RL"
+                ]
+              },
+              {
+                "description": "Kondensat (C §6.0.4, Beispiel `system:KON-1`).",
+                "type": "string",
+                "const": "KON"
+              }
             ]
           },
           "Tightness": {

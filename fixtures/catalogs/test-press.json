@@ -1,0 +1,453 @@
+{
+ "format": "struktura-catalog",
+ "format_version": 0,
+ "catalog": {
+  "key": "test.press",
+  "title": "Testkatalog Pressrohr (keine Normwerte)",
+  "version": "0.1",
+  "manufacturer": "Test",
+  "validity": {
+   "date": "2026-12-15",
+   "source": "Testdaten Paket 50, frei erfunden",
+   "license": "CC0"
+  },
+  "trust": "untrusted",
+  "note": "Nur für Tests. Masse frei erfunden; ersetzt keine Herstellerangaben."
+ },
+ "types": [
+  {
+   "key": "test.press.rohr",
+   "name": "Testrohr Press",
+   "category": "pipe",
+   "shape": "round",
+   "material": "Stahl verzinkt",
+   "medium": [
+    "Wasser"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length"
+    },
+    {
+     "name": "s",
+     "dimension": "length"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "15",
+     "values": {
+      "d": "18 mm",
+      "s": "1.5 mm"
+     },
+     "article_number": "T-P-15"
+    },
+    {
+     "key": "20",
+     "values": {
+      "d": "22 mm",
+      "s": "1.5 mm"
+     },
+     "article_number": "T-P-20"
+    },
+    {
+     "key": "25",
+     "values": {
+      "d": "28 mm",
+      "s": "1.5 mm"
+     },
+     "article_number": "T-P-25"
+    },
+    {
+     "key": "32",
+     "values": {
+      "d": "35 mm",
+      "s": "1.5 mm"
+     },
+     "article_number": "T-P-32"
+    },
+    {
+     "key": "40",
+     "values": {
+      "d": "42 mm",
+      "s": "1.5 mm"
+     },
+     "article_number": "T-P-40"
+    },
+    {
+     "key": "50",
+     "values": {
+      "d": "54 mm",
+      "s": "1.5 mm"
+     },
+     "article_number": "T-P-50"
+    }
+   ],
+   "preferred": [
+    "20",
+    "25",
+    "32"
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "press",
+     "gender": "female",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "press",
+     "gender": "female",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "length"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "delivery_length": "6000 mm",
+   "support_allowance": {
+    "bottom": "20 mm",
+    "side": "20 mm"
+   },
+   "system": {
+    "bend": "test.press.bogen",
+    "nipple": "test.press.nippel"
+   }
+  },
+  {
+   "key": "test.press.bogen",
+   "name": "Testbogen Press",
+   "category": "fitting",
+   "fitting_kind": "bend",
+   "shape": "round",
+   "medium": [
+    "Wasser"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length"
+    },
+    {
+     "name": "r",
+     "dimension": "length"
+    },
+    {
+     "name": "insertion",
+     "dimension": "length"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "angle_mode": {
+    "mode": "series",
+    "angles": [
+     15,
+     30,
+     45,
+     90
+    ]
+   },
+   "sizes": [
+    {
+     "key": "15",
+     "values": {
+      "d": "18 mm",
+      "r": "27 mm",
+      "insertion": "20 mm"
+     },
+     "article_number": "T-PB-15"
+    },
+    {
+     "key": "20",
+     "values": {
+      "d": "22 mm",
+      "r": "33 mm",
+      "insertion": "20 mm"
+     },
+     "article_number": "T-PB-20"
+    },
+    {
+     "key": "25",
+     "values": {
+      "d": "28 mm",
+      "r": "42 mm",
+      "insertion": "20 mm"
+     },
+     "article_number": "T-PB-25"
+    },
+    {
+     "key": "32",
+     "values": {
+      "d": "35 mm",
+      "r": "52 mm",
+      "insertion": "20 mm"
+     },
+     "article_number": "T-PB-32"
+    },
+    {
+     "key": "40",
+     "values": {
+      "d": "42 mm",
+      "r": "63 mm",
+      "insertion": "20 mm"
+     },
+     "article_number": "T-PB-40"
+    },
+    {
+     "key": "50",
+     "values": {
+      "d": "54 mm",
+      "r": "81 mm",
+      "insertion": "20 mm"
+     },
+     "article_number": "T-PB-50"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "press",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     },
+     "insertion": {
+      "column": "insertion"
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "press",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "r"
+       },
+       {
+        "column": "r"
+       },
+       "0 mm"
+      ],
+      "direction": [
+       0,
+       1,
+       0
+      ],
+      "angle_dependent": true
+     },
+     "insertion": {
+      "column": "insertion"
+     }
+    }
+   ]
+  },
+  {
+   "key": "test.press.nippel",
+   "name": "Testnippel Press",
+   "category": "connector",
+   "fitting_kind": "nipple",
+   "shape": "round",
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length"
+    },
+    {
+     "name": "l",
+     "dimension": "length"
+    },
+    {
+     "name": "insertion",
+     "dimension": "length"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "15",
+     "values": {
+      "d": "18 mm",
+      "l": "50 mm",
+      "insertion": "20 mm"
+     },
+     "article_number": "T-PN-15"
+    },
+    {
+     "key": "20",
+     "values": {
+      "d": "22 mm",
+      "l": "50 mm",
+      "insertion": "20 mm"
+     },
+     "article_number": "T-PN-20"
+    },
+    {
+     "key": "25",
+     "values": {
+      "d": "28 mm",
+      "l": "50 mm",
+      "insertion": "20 mm"
+     },
+     "article_number": "T-PN-25"
+    },
+    {
+     "key": "32",
+     "values": {
+      "d": "35 mm",
+      "l": "50 mm",
+      "insertion": "20 mm"
+     },
+     "article_number": "T-PN-32"
+    },
+    {
+     "key": "40",
+     "values": {
+      "d": "42 mm",
+      "l": "50 mm",
+      "insertion": "20 mm"
+     },
+     "article_number": "T-PN-40"
+    },
+    {
+     "key": "50",
+     "values": {
+      "d": "54 mm",
+      "l": "50 mm",
+      "insertion": "20 mm"
+     },
+     "article_number": "T-PN-50"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "press",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l",
+        "factor": -0.5
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     },
+     "insertion": {
+      "column": "insertion"
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "press",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l",
+        "factor": 0.5
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     },
+     "insertion": {
+      "column": "insertion"
+     }
+    }
+   ]
+  }
+ ]
+}
