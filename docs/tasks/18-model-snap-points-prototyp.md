@@ -16,6 +16,11 @@ p95 gegen Z04 auf einem Z01-Geschoss; 20 Lage-Property-Tests nach Z42; `DE-0031.
 C §6.0.8 legt für `radius` keinen Standardwert fest (Z43 ist der UI-Fangradius in Pixeln). Umgesetzt
 ist 1000 mm als Annahme. Frage an den Auftraggeber: Standardradius für Agenten?
 
+**Entscheid 15.12.2026:** Standardradius bleibt 1000 mm (Auftraggeber hat den Entscheid an Claude
+übergeben). Befund aus Paket 11 (B3): Ein Punkt auf FBOK-Höhe findet die Decke 2,9 m darüber mit
+1 m nicht, und die leere Liste sagt das nicht. Ein Hinweisfeld bei leerer Liste wäre ein neues
+Ausgabefeld und braucht eine eigene Freigabe.
+
 ## Übergabenotiz (14.12.2026)
 
 **Fertig**
