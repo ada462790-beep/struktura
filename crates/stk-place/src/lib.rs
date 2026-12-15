@@ -26,6 +26,7 @@ pub mod snap;
 pub mod system;
 pub mod topology;
 pub mod update;
+pub mod validate;
 
 /// Leser für `model.snap_points`, zum Einhängen in `Session::readers`.
 pub fn snap_reader() -> std::sync::Arc<dyn stk_core::jobs::ExternalReader> {
@@ -40,6 +41,10 @@ pub fn readers() -> Vec<(
 )> {
     vec![
         ("model.snap_points", snap_reader()),
+        (
+            "model.validate",
+            std::sync::Arc::new(validate::ValidateReader),
+        ),
         (
             "network.open_ends",
             std::sync::Arc::new(netz::OpenEndsReader),

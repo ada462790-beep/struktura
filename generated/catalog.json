@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 55,
+  "implemented": 56,
   "commands": [
     {
       "command": "ahu.check",
@@ -6131,7 +6131,31 @@
     },
     {
       "command": "model.validate",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "checks": [
+              "connections"
+            ]
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "valid": true,
+              "checks": [
+                "connections"
+              ],
+              "summary": {
+                "errors": 0,
+                "warnings": 0,
+                "entities": 12,
+                "relations": 9
+              },
+              "findings": []
+            }
+          }
+        }
+      ],
       "purpose": "Datenkonsistenz prüfen (verwaiste Beziehungen, Schemaverletzungen)",
       "level": "lesen",
       "side_effect": "keiner",
@@ -6140,10 +6164,51 @@
       "profiles": [
         "admin"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ModelValidate",
+        "description": "Datenkonsistenz prüfen (Felder von Claude festgelegt, 15.12.2026).",
+        "type": "object",
+        "properties": {
+          "checks": {
+            "description": "Auswahl der Prüfungen; ohne Angabe alle.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/$defs/Check"
+            }
+          }
+        },
+        "$defs": {
+          "Check": {
+            "description": "Prüfung von `model.validate`.",
+            "type": "string",
+            "enum": [
+              "relations",
+              "short_ids",
+              "connections",
+              "systems",
+              "geometry"
+            ]
+          }
+        },
+        "$id": "struktura://command/model.validate/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/model.validate/v1/output"
+      },
       "mcp_name": "model_validate"
     },
     {
