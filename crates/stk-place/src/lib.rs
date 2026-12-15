@@ -8,6 +8,7 @@ pub mod entmove;
 pub mod features;
 pub mod fitting;
 pub mod fitupdate;
+pub mod measure;
 pub mod netz;
 pub mod offset;
 pub mod partupdate;
@@ -46,6 +47,7 @@ pub fn readers() -> Vec<(
             "connector.check",
             std::sync::Arc::new(ports::ConnectorCheckReader),
         ),
+        ("model.measure", std::sync::Arc::new(measure::MeasureReader)),
         (
             "fitting.select",
             std::sync::Arc::new(select::FittingSelectReader),
