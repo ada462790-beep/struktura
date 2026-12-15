@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 63,
+  "implemented": 64,
   "commands": [
     {
       "command": "ahu.check",
@@ -7793,7 +7793,40 @@
     },
     {
       "command": "pipe.set_slope",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "element": "EL-0001",
+            "slope": {
+              "value": "1 %",
+              "anchor": "start",
+              "direction": "to_end"
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "elements": [
+                "EL-0001",
+                "EL-0003",
+                "EL-0002"
+              ],
+              "slope": {
+                "value": "1 %",
+                "ratio": 0.01,
+                "anchor": "start",
+                "direction": "to_end",
+                "drop": {
+                  "value": 60.0,
+                  "unit": "mm"
+                }
+              }
+            }
+          }
+        }
+      ],
       "purpose": "Gefälle eines Rohrzugs in ‰ oder % mit festem Bezugspunkt und Richtung setzen; Höhen der Folgeelemente werden abgeleitet, Mindestgefälle nach Regelsatz (`W_SLOPE_BELOW_MIN`, F15)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -7803,10 +7836,38 @@
         "platzieren",
         "hlk"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "PipeSetSlope",
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "ein Rohr oder Formstück des Zugs, z. B. 'EL-0001'",
+            "$ref": "struktura://schema/place/v1#/$defs/Ref"
+          },
+          "slope": {
+            "$ref": "struktura://schema/place/v1#/$defs/SlopeSpec"
+          }
+        },
+        "required": [
+          "element",
+          "slope"
+        ],
+        "$id": "struktura://command/pipe.set_slope/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/pipe.set_slope/v1/output"
+      },
       "mcp_name": "pipe_set_slope"
     },
     {

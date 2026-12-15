@@ -26,6 +26,7 @@ pub mod resize;
 pub mod scene;
 pub mod section;
 pub mod select;
+pub mod setslope;
 pub mod snap;
 pub mod svg;
 pub mod system;
@@ -126,6 +127,10 @@ pub fn planners() -> Vec<(
         (
             "pipe.create",
             std::sync::Arc::new(pipe::PipePlanner { two: true }),
+        ),
+        (
+            "pipe.set_slope",
+            std::sync::Arc::new(setslope::PipeSetSlopePlanner),
         ),
         (
             "ifc.export",
