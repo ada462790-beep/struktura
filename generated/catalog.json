@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 51,
+  "implemented": 52,
   "commands": [
     {
       "command": "ahu.check",
@@ -6242,7 +6242,30 @@
     },
     {
       "command": "network.rebuild_topology",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "system": "SY-0001",
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "added": [
+                {
+                  "a": "EL-0001.port[b]",
+                  "b": "AR-0001.port[a]"
+                }
+              ],
+              "stale": [],
+              "removed": [],
+              "skipped": [],
+              "kept": 0
+            }
+          }
+        }
+      ],
       "purpose": "Netzgraph aus Elementen neu aufbauen",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -6252,10 +6275,42 @@
         "lueftung_planen",
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "NetworkRebuildTopology",
+        "description": "Netzgraph neu aufbauen (Felder von Claude festgelegt, 15.12.2026).",
+        "type": "object",
+        "properties": {
+          "system": {
+            "description": "Teilsystem oder Anlage; ohne Angabe das ganze Modell.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "remove_stale": {
+            "description": "Verbindungen lösen, deren Ports nicht mehr zusammenliegen (Standard: nur melden).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "$id": "struktura://command/network.rebuild_topology/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/network.rebuild_topology/v1/output"
+      },
       "mcp_name": "network_rebuild_topology"
     },
     {
