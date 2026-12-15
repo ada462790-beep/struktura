@@ -66,6 +66,8 @@ pub struct Services {
     pub read_dirs: Vec<std::path::PathBuf>,
     /// Bürobibliothek `library.stklib` (A25), falls vorhanden.
     pub library: Option<std::path::PathBuf>,
+    /// Projekt-ID der geöffneten Datei (`PR-…`), für Herkunftsangaben im Export (A07).
+    pub project_id: Option<String>,
     /// Hilfsprozesse nach Namen (`ifc`, später `occt`).
     pub extensions: std::collections::BTreeMap<String, std::sync::Arc<dyn Extension>>,
 }
@@ -124,6 +126,68 @@ impl Services {
                 format!("«{path}» ist keine Datei"),
             )
             .field(field));
+        }
+        Ok(real)
+    }
+
+    /// Zielpfad zum Schreiben (Seiteneffekt Datei): Der Ordner muss in einem freigegebenen
+    /// Ordner liegen und existieren, die Endung muss `ext` sein (ohne Punkt, Kleinschreibung).
+    /// Relative Pfade gelten ab dem ersten freigegebenen Ordner (Projektordner).
+    pub fn allowed_write(
+        &self,
+        path: &str,
+        field: &str,
+        ext: &str,
+    ) -> Result<std::path::PathBuf, CommandError> {
+        use crate::ErrorCode;
+        let Some(base) = self.read_dirs.first() else {
+            return Err(CommandError::new(
+                ErrorCode::E_PERMISSION,
+                "Diese Sitzung hat keinen freigegebenen Ordner",
+            )
+            .field(field)
+            .hint("Die Sitzung mit einem Projekt öffnen (--project); der Projektordner ist freigegeben."));
+        };
+        let p = std::path::Path::new(path);
+        let p = if p.is_absolute() {
+            p.to_path_buf()
+        } else {
+            base.join(p)
+        };
+        let ok_ext = p
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case(ext));
+        let Some(name) = p.file_name().filter(|_| ok_ext).map(|n| n.to_owned()) else {
+            return Err(CommandError::validation(
+                field,
+                &format!("Zieldatei muss auf .{ext} enden"),
+            ));
+        };
+        let dir = p.parent().unwrap_or(base).canonicalize().map_err(|_| {
+            CommandError::new(
+                ErrorCode::E_NOT_FOUND,
+                format!("Ordner für «{path}» gibt es nicht"),
+            )
+            .field(field)
+            .hint("Pfad relativ zum Projektordner angeben; Ordner zuerst anlegen.")
+        })?;
+        let ok = self
+            .read_dirs
+            .iter()
+            .filter_map(|d| d.canonicalize().ok())
+            .any(|d| dir.starts_with(&d));
+        if !ok {
+            return Err(CommandError::new(
+                ErrorCode::E_PERMISSION,
+                format!("«{path}» liegt ausserhalb der freigegebenen Ordner"),
+            )
+            .field(field)
+            .hint("In den Projektordner exportieren; andere Ordner gibt der Mensch frei."));
+        }
+        let real = dir.join(name);
+        if real.is_dir() {
+            return Err(CommandError::validation(field, "Ziel ist ein Ordner"));
         }
         Ok(real)
     }

@@ -199,6 +199,13 @@ impl<C: Clock + Clone> Session<C> {
                 .map(Path::to_path_buf)
                 .into_iter()
                 .collect(),
+            project_id: actor
+                .store()
+                .sql()
+                .query_row("SELECT value FROM meta WHERE key = 'project_id'", [], |r| {
+                    r.get::<_, String>(0)
+                })
+                .ok(),
             ..Default::default()
         };
         Session {
@@ -983,6 +990,27 @@ impl<C: Clock + Clone> Session<C> {
             )));
         }
         let mut result = planned.result;
+        // Z14 (d): Befehle mit Seiteneffekt Datei brauchen für Agenten eine Bestätigung; headless
+        // darf eine Policy sie bestätigen (Grund `file_export`, K07).
+        if commit
+            && self.principal.author.kind == AuthorKind::Agent
+            && Catalog::get(name).is_some_and(|e| e.side_effect == "Datei")
+        {
+            let (_, at) = self.now();
+            let confirmed = matches!(
+                self.approver
+                    .as_ref()
+                    .map(|a| a.decide(&["file_export"], &[], 0, None, &at)),
+                Some(crate::approver::Decision::Confirm(_))
+            );
+            if !confirmed {
+                return Err(CommandError::new(
+                    ErrorCode::E_CONFIRMATION_REQUIRED,
+                    format!("{name} schreibt eine Datei; ein Mensch bestätigt das in Struktura (Z14 d)"),
+                )
+                .hint("Ohne apply den Bericht holen und dem Menschen zeigen; der Mensch exportiert selbst oder bestätigt."));
+            }
+        }
         let applied = if commit {
             result["applied"] = planner.commit(own, &result, &self.services)?;
             true
