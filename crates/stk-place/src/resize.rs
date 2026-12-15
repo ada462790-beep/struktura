@@ -104,21 +104,21 @@ impl ExternalPlanner for DuctResizePlanner {
 }
 
 /// Reduktion aus dem Katalog: Typ, Grösse, Länge zwischen den Ports, Einstecktiefen.
-struct Reducer {
-    type_ref: String,
-    size: String,
-    article: Option<String>,
-    l: f64,
+pub(crate) struct Reducer {
+    pub type_ref: String,
+    pub size: String,
+    pub article: Option<String>,
+    pub l: f64,
     /// (Ø, Einstecktiefe, Steckende) der Ports a und b.
-    ports: [(f64, f64, String); 2],
-    untrusted: bool,
+    pub ports: [(f64, f64, String); 2],
+    pub untrusted: bool,
 }
 
 /// Erste passende Reduktion: Grösse `big/small`, Port mit Ø `other_d` steckt nach A13 direkt an
 /// den Nachbarn (`other_gender`), der andere direkt in den Kanal (`duct_gender`). Liefert ausserdem,
 /// ob es die Grösse gab, aber nur mit unpassenden Steckenden.
 #[allow(clippy::too_many_arguments)]
-fn find_reducer(
+pub(crate) fn find_reducer(
     big: &str,
     small: &str,
     other_d: f64,
