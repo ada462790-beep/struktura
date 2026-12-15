@@ -25,6 +25,7 @@ pub mod scene;
 pub mod section;
 pub mod select;
 pub mod snap;
+pub mod svg;
 pub mod system;
 pub mod topology;
 pub mod update;
@@ -43,6 +44,7 @@ pub fn readers() -> Vec<(
 )> {
     vec![
         ("model.snap_points", snap_reader()),
+        ("view.render_svg", std::sync::Arc::new(svg::RenderSvgReader)),
         (
             "proposal.check",
             std::sync::Arc::new(propcheck::ProposalCheckReader),
