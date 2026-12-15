@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 41,
+  "implemented": 42,
   "commands": [
     {
       "command": "ahu.check",
@@ -3298,7 +3298,56 @@
     },
     {
       "command": "fitting.select",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "a": "EL-0001.port[b]",
+            "b": "EL-0002.port[a]"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "count": 2,
+              "candidates": [
+                {
+                  "kind": "bend",
+                  "type": "lib:test.rund.bogen",
+                  "size": "250",
+                  "article": null,
+                  "port_to_a": "port[a]",
+                  "port_to_b": "port[b]",
+                  "trust": "untrusted",
+                  "angles": [
+                    15.0,
+                    30.0,
+                    45.0,
+                    60.0,
+                    90.0
+                  ],
+                  "angle_needed": "90°",
+                  "exact": true
+                },
+                {
+                  "kind": "nipple",
+                  "type": "lib:test.rund.nippel",
+                  "size": "250",
+                  "article": null,
+                  "port_to_a": "port[a]",
+                  "port_to_b": "port[b]",
+                  "trust": "untrusted"
+                }
+              ],
+              "notes": [
+                "a → b: Richtungsänderung 90°, Abstand 2236.07 mm"
+              ],
+              "next": [
+                "fitting_insert",
+                "connector_connect"
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Passende Formstück-Typen und -Grössen aus dem Katalog für eine Anschlusssituation (zwei Ports oder Port + Richtung) liefern (Liste, kein Schreiben)",
       "level": "lesen",
       "side_effect": "keiner",
@@ -3307,10 +3356,58 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "FittingSelect",
+        "type": "object",
+        "properties": {
+          "a": {
+            "$ref": "struktura://schema/place/v1#/$defs/ConnectorRef"
+          },
+          "b": {
+            "$ref": "struktura://schema/place/v1#/$defs/ConnectorRef"
+          },
+          "kind": {
+            "enum": [
+              "bend",
+              "offset",
+              "offset_piece",
+              "tee",
+              "saddle",
+              "wye",
+              "cross",
+              "reduction",
+              "transition",
+              "nipple",
+              "coupling",
+              "end_cap",
+              "access_door",
+              "joint_adapter",
+              "flex"
+            ]
+          },
+          "fittings": {
+            "$ref": "struktura://schema/place/v1#/$defs/FittingPolicy"
+          }
+        },
+        "required": [
+          "a"
+        ],
+        "$id": "struktura://command/fitting.select/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/fitting.select/v1/output"
+      },
       "mcp_name": "fitting_select"
     },
     {
