@@ -100,6 +100,13 @@ pub fn length(v: &Value, field: &str) -> Result<f64, CommandError> {
 
 /// Löst eine Referenz nach C §1.3 auf: Kurz-ID oder `kategorie:name`.
 pub fn resolve(state: &State, r: &str, field: &str) -> Result<EntityId, CommandError> {
+    // UUID (A07, C §1.3): jede Entität ist auch über ihre interne ID ansprechbar.
+    if r.len() == 36
+        && let Ok(id) = serde_json::from_value::<EntityId>(json!(r))
+        && state.entity(&id).is_some()
+    {
+        return Ok(id);
+    }
     let found: Vec<&Entity> = if let Some((cat, name)) = r.split_once(':') {
         let name = name.trim_matches('"');
         state
