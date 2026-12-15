@@ -108,6 +108,9 @@ pub fn session() -> Option<(tempfile::TempDir, Session<SteppingClock>)> {
     for (n, p) in stk_place::planners() {
         s.planners.insert(n.into(), p);
     }
+    for (n, r) in stk_place::readers() {
+        s.readers.insert(n.into(), r);
+    }
     s.services.library = Some(lib.clone());
     Some((dir, s))
 }

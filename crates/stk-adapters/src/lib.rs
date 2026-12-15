@@ -36,9 +36,9 @@ pub fn attach_workers<C: stk_foundation::id::Clock + Clone>(session: &mut stk_co
     session
         .planners
         .insert("ifc.import".into(), stk_ifc::import_planner());
-    session
-        .readers
-        .insert("model.snap_points".into(), stk_place::snap_reader());
+    for (name, r) in stk_place::readers() {
+        session.readers.insert(name.into(), r);
+    }
     session
         .planners
         .insert("library.import".into(), stk_library::import_planner());

@@ -5,6 +5,7 @@
 pub mod connect;
 pub mod features;
 pub mod fitting;
+pub mod netz;
 pub mod offset;
 pub mod place;
 pub mod polyline;
@@ -15,6 +16,25 @@ pub mod system;
 /// Leser für `model.snap_points`, zum Einhängen in `Session::readers`.
 pub fn snap_reader() -> std::sync::Arc<dyn stk_core::jobs::ExternalReader> {
     std::sync::Arc::new(snap::SnapReader::default())
+}
+
+/// Alle Leser des Platzier-Kerns (`model.snap_points`, `network.open_ends`, `connector.list`),
+/// zum Einhängen in `Session::readers`.
+pub fn readers() -> Vec<(
+    &'static str,
+    std::sync::Arc<dyn stk_core::jobs::ExternalReader>,
+)> {
+    vec![
+        ("model.snap_points", snap_reader()),
+        (
+            "network.open_ends",
+            std::sync::Arc::new(netz::OpenEndsReader),
+        ),
+        (
+            "connector.list",
+            std::sync::Arc::new(netz::ConnectorListReader),
+        ),
+    ]
 }
 
 /// Planer der Platzier- und Systembefehle (Paket 21), zum Einhängen in `Session::planners`.
