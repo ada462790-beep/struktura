@@ -77,14 +77,14 @@ impl Execute for PartPlace {
 
 /// Port-Schablone eines Katalogtyps, aufgelöst für eine Grösse (lokal, m).
 #[derive(Debug, Clone)]
-struct PortTpl {
-    name: String,
-    pos: P3,
-    dir: P3,
-    d: f64,
-    gender: String,
-    insertion: f64,
-    joint: String,
+pub(crate) struct PortTpl {
+    pub name: String,
+    pub pos: P3,
+    pub dir: P3,
+    pub d: f64,
+    pub gender: String,
+    pub insertion: f64,
+    pub joint: String,
 }
 
 /// Katalogdaten des Bauteils.
@@ -106,7 +106,7 @@ struct Prep {
 }
 
 /// Wert einer Port-Schablone: Grösse mit Einheit oder Spalte × Faktor + Zuschlag (A25).
-fn val_m(v: &Value, row: &Value) -> Option<f64> {
+pub(crate) fn val_m(v: &Value, row: &Value) -> Option<f64> {
     match v {
         Value::String(s) => qm(s),
         Value::Number(n) => n.as_f64().map(|x| x / 1000.0),
@@ -163,6 +163,29 @@ fn load_part(inp: &PartPlace, library: Option<&std::path::Path>) -> Result<PartK
         _ => return Err(CommandError::validation("/size", "Grösse angeben")),
     };
     let row = sizes::resolve(doc, &inp.type_ref, &key)?;
+    let ports = port_templates(doc, &row, &inp.type_ref)?;
+    if ports.is_empty() {
+        return Err(CommandError::validation("/type", "Katalogtyp ohne Ports"));
+    }
+    Ok(PartKit {
+        type_ref: inp.type_ref.clone(),
+        size: key,
+        category: inp.category.clone(),
+        article: row["article_number"].as_str().map(str::to_string),
+        ports,
+        h: col_m(&row, "h"),
+        untrusted: t.trust != "confirmed_by_review",
+    })
+}
+
+/// Port-Schablonen eines Typs für eine Grössenzeile (lokal, m; nur runde Ports).
+pub(crate) fn port_templates(
+    doc: &Value,
+    row: &Value,
+    type_ref: &str,
+) -> Result<Vec<PortTpl>, CommandError> {
+    let row = row.clone();
+    let inp_type = type_ref;
     let mut ports = Vec::new();
     for p in doc["ports"].as_array().into_iter().flatten() {
         let name = p["name"].as_str().unwrap_or_default().to_string();
@@ -179,14 +202,14 @@ fn load_part(inp: &PartPlace, library: Option<&std::path::Path>) -> Result<PartK
         let (Some(pos), Some(dir), Some(d)) = (pos, dir, d) else {
             return Err(CommandError::new(
                 ErrorCode::E_NORM_VALUE_MISSING,
-                format!("{}: Port-Schablone {name} ist unvollständig", inp.type_ref),
+                format!("{}: Port-Schablone {name} ist unvollständig", inp_type),
             )
             .field("/type"));
         };
         if pos.len() != 3 || dir.len() != 3 {
             return Err(CommandError::new(
                 ErrorCode::E_NORM_VALUE_MISSING,
-                format!("{}: Lage von {name} unvollständig", inp.type_ref),
+                format!("{}: Lage von {name} unvollständig", inp_type),
             )
             .field("/type"));
         }
@@ -209,18 +232,7 @@ fn load_part(inp: &PartPlace, library: Option<&std::path::Path>) -> Result<PartK
             joint: p["joint"].as_str().unwrap_or("push").to_string(),
         });
     }
-    if ports.is_empty() {
-        return Err(CommandError::validation("/type", "Katalogtyp ohne Ports"));
-    }
-    Ok(PartKit {
-        type_ref: inp.type_ref.clone(),
-        size: key,
-        category: inp.category.clone(),
-        article: row["article_number"].as_str().map(str::to_string),
-        ports,
-        h: col_m(&row, "h"),
-        untrusted: t.trust != "confirmed_by_review",
-    })
+    Ok(ports)
 }
 
 /// Planer: Bauteiltyp im Vorbereiten, Kanaltyp (für Verbinder) erst im Planen.
@@ -284,21 +296,21 @@ fn qn(n: P3) -> Value {
 
 /// Drehung als Spalten (Bilder der lokalen x, y, z).
 #[derive(Debug, Clone, Copy)]
-struct Frame {
-    x: P3,
-    y: P3,
-    z: P3,
-    t: P3,
+pub(crate) struct Frame {
+    pub x: P3,
+    pub y: P3,
+    pub z: P3,
+    pub t: P3,
 }
 
 impl Frame {
-    fn rot(&self, v: P3) -> P3 {
+    pub(crate) fn rot(&self, v: P3) -> P3 {
         add3(
             add3(mul3(self.x, v[0]), mul3(self.y, v[1])),
             mul3(self.z, v[2]),
         )
     }
-    fn apply(&self, v: P3) -> P3 {
+    pub(crate) fn apply(&self, v: P3) -> P3 {
         add3(self.rot(v), self.t)
     }
 }
@@ -312,7 +324,7 @@ fn triad(f: P3, s: P3) -> (P3, P3, P3) {
 
 /// Drehung, die die lokale Richtung `fl` auf `fw` legt; lokal z bzw. x zeigt so weit wie
 /// möglich nach Welt-`up`, danach um `fw` gedreht um `roll` (Grad).
-fn align(fl: P3, fw: P3, up: P3, roll: f64) -> Frame {
+pub(crate) fn align(fl: P3, fw: P3, up: P3, roll: f64) -> Frame {
     let pick = |f: P3, a: P3, b: P3| {
         if len3(cross(unit3(f), a)) > 1e-6 {
             a
@@ -340,7 +352,7 @@ fn align(fl: P3, fw: P3, up: P3, roll: f64) -> Frame {
     }
 }
 
-fn angle_deg(v: Option<&Value>, field: &str) -> Result<f64, CommandError> {
+pub(crate) fn angle_deg(v: Option<&Value>, field: &str) -> Result<f64, CommandError> {
     match v {
         None => Ok(0.0),
         Some(Value::Number(n)) => Ok(n.as_f64().unwrap_or(0.0)),
@@ -354,7 +366,7 @@ fn angle_deg(v: Option<&Value>, field: &str) -> Result<f64, CommandError> {
     }
 }
 
-fn subsystem_of(state: &State, id: &EntityId) -> Option<EntityId> {
+pub(crate) fn subsystem_of(state: &State, id: &EntityId) -> Option<EntityId> {
     state
         .relations
         .values()

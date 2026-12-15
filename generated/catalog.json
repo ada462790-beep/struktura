@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 34,
+  "implemented": 35,
   "commands": [
     {
       "command": "ahu.check",
@@ -2698,7 +2698,72 @@
     },
     {
       "command": "fitting.insert",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "kind": "bend",
+            "type": "lib:test.rund.bogen",
+            "size": "250",
+            "params": {
+              "angle": "45°"
+            },
+            "placement": {
+              "connector": "EL-0001.port[b]"
+            },
+            "orientation": {
+              "rotation": "90°"
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "fittings": [
+                {
+                  "id": "EL-0002",
+                  "kind": "bend",
+                  "angle": "45°",
+                  "rule": "Bogen 45° gezielt gesetzt (Winkelreihe des Typs) – Katalogdaten nicht freigegeben",
+                  "type": "lib:test.rund.bogen",
+                  "size": "250",
+                  "article": null,
+                  "auto": false
+                }
+              ],
+              "ports_open": [
+                "EL-0002.port[b]"
+              ]
+            },
+            "next": [
+              "duct_create_polyline",
+              "connector_connect"
+            ]
+          }
+        },
+        {
+          "input": {
+            "kind": "bend",
+            "type": "lib:test.rund.bogen",
+            "size": "250",
+            "params": {
+              "angle": "37°"
+            },
+            "placement": {
+              "connector": "EL-0001.port[b]"
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": false,
+            "error": {
+              "code": "E_NO_FITTING",
+              "message": "Kein Bogen 37° in lib:test.rund.bogen (Winkelreihe)",
+              "field": "/params/angle"
+            }
+          }
+        }
+      ],
       "purpose": "Formstück oder Verbinder aus Katalog gezielt einfügen (Bogen, Etagenstück, T-Stück, Sattel, Hosenstück, Kreuzstück, Reduktion, Übergang, Nippel, Muffe, Endkappe, Revisionsöffnung, Verbindungsart-Adapter, Flexschlauch), Platzierung oder Treiberport (A23, Schema §6.0.7)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -2708,10 +2773,88 @@
         "lueftung_planen",
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "FittingInsert",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "bend",
+              "offset",
+              "offset_piece",
+              "tee",
+              "saddle",
+              "wye",
+              "cross",
+              "reduction",
+              "transition",
+              "nipple",
+              "coupling",
+              "end_cap",
+              "access_door",
+              "joint_adapter",
+              "flex"
+            ]
+          },
+          "type": {
+            "$ref": "struktura://schema/place/v1#/$defs/TypeRef"
+          },
+          "size": {
+            "$ref": "struktura://schema/place/v1#/$defs/SizeSpec"
+          },
+          "params": {
+            "description": "innerhalb der Katalogvarianten: angle, radius, segments, length, eccentric_side; bei angle_mode continuous jeder Winkel im Herstellerbereich",
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          },
+          "placement": {
+            "description": "connector = Treiberport (DrivenBy, A23); point = freie Platzierung mit Ausrichtung",
+            "$ref": "struktura://schema/place/v1#/$defs/Placement"
+          },
+          "orientation": {
+            "type": "object",
+            "properties": {
+              "outlet_towards": {
+                "$ref": "struktura://schema/place/v1#/$defs/PointRef"
+              },
+              "rotation": {
+                "$ref": "struktura://schema/place/v1#/$defs/Angle"
+              }
+            },
+            "additionalProperties": false
+          },
+          "insulation": {
+            "$ref": "struktura://schema/place/v1#/$defs/InsulationSpec"
+          }
+        },
+        "required": [
+          "kind",
+          "type",
+          "size",
+          "placement"
+        ],
+        "$id": "struktura://command/fitting.insert/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/fitting.insert/v1/output"
+      },
       "mcp_name": "fitting_insert"
     },
     {
