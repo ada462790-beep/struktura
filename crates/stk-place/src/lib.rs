@@ -2,6 +2,7 @@
 //!
 //! Paket 18: Fangmerkmale der Referenzschicht ([`features`]) und `model.snap_points` ([`snap`]).
 
+pub mod auto;
 pub mod connect;
 pub mod features;
 pub mod fitting;
@@ -69,6 +70,10 @@ pub fn planners() -> Vec<(
             std::sync::Arc::new(offset::DuctOffsetPlanner),
         ),
         ("part.place", std::sync::Arc::new(place::PartPlacePlanner)),
+        (
+            "fitting.auto_insert",
+            std::sync::Arc::new(auto::AutoInsertPlanner),
+        ),
         (
             "fitting.update",
             std::sync::Arc::new(fitupdate::FittingUpdatePlanner),

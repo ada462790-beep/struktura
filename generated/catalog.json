@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 43,
+  "implemented": 44,
   "commands": [
     {
       "command": "ahu.check",
@@ -3120,7 +3120,36 @@
     },
     {
       "command": "fitting.auto_insert",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "system": "SY-0001",
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "connected": [],
+              "fittings": [
+                {
+                  "id": "EL-0003",
+                  "kind": "bend",
+                  "angle": "90°",
+                  "type": "lib:test.rund.bogen",
+                  "size": "250",
+                  "between": [
+                    "EL-0001.port[b]",
+                    "EL-0002.port[a]"
+                  ],
+                  "auto": true
+                }
+              ],
+              "skipped": []
+            }
+          }
+        }
+      ],
       "purpose": "Fehlende Formstücke an Knickpunkten, Abzweigen und Querschnittswechseln nach Formstück-Automatik ergänzen (A23); ohne passendes Katalogteil `E_NO_FITTING`",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -3129,10 +3158,41 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "FittingAutoInsert",
+        "type": "object",
+        "properties": {
+          "system": {
+            "description": "Teilsystem oder Anlage; ohne system und elements: das ganze Modell",
+            "$ref": "struktura://schema/place/v1#/$defs/Ref"
+          },
+          "elements": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "struktura://schema/place/v1#/$defs/Ref"
+            }
+          },
+          "fittings": {
+            "$ref": "struktura://schema/place/v1#/$defs/FittingPolicy"
+          }
+        },
+        "$id": "struktura://command/fitting.auto_insert/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/fitting.auto_insert/v1/output"
+      },
       "mcp_name": "fitting_auto_insert"
     },
     {
