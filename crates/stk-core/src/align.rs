@@ -323,6 +323,7 @@ impl Plan for RefModelAlign {
             }),
             blobs: vec![],
             untrusted: vec![],
+            ..Default::default()
         })
     }
 }

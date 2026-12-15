@@ -3,9 +3,33 @@
 //! Paket 18: Fangmerkmale der Referenzschicht ([`features`]) und `model.snap_points` ([`snap`]).
 
 pub mod features;
+pub mod polyline;
+pub mod scene;
 pub mod snap;
+pub mod system;
 
 /// Leser für `model.snap_points`, zum Einhängen in `Session::readers`.
 pub fn snap_reader() -> std::sync::Arc<dyn stk_core::jobs::ExternalReader> {
     std::sync::Arc::new(snap::SnapReader::default())
+}
+
+/// Planer der Platzier- und Systembefehle (Paket 21), zum Einhängen in `Session::planners`.
+pub fn planners() -> Vec<(
+    &'static str,
+    std::sync::Arc<dyn stk_core::jobs::ExternalPlanner>,
+)> {
+    vec![
+        (
+            "duct.create_polyline",
+            std::sync::Arc::new(polyline::DuctPolylinePlanner),
+        ),
+        (
+            "system.create",
+            std::sync::Arc::new(system::SystemCreatePlanner),
+        ),
+        (
+            "system.create_subsystem",
+            std::sync::Arc::new(system::SubsystemCreatePlanner),
+        ),
+    ]
 }

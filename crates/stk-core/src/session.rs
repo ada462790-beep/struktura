@@ -742,6 +742,21 @@ impl<C: Clock + Clone> Session<C> {
         // Kurz-IDs: Zähler aus der Datei, lokal weitergezählt; reserviert wird nur beim Speichern.
         let mut next: BTreeMap<String, u32> = BTreeMap::new();
         let mut used: Vec<(String, u32)> = Vec::new();
+        let mut loaded: BTreeMap<Hash, Vec<u8>> = BTreeMap::new();
+        if external.as_ref().is_some_and(|p| p.wants_blobs()) {
+            for e in state.entities.values() {
+                if let Some(h) = e
+                    .components
+                    .get("ref_geometry")
+                    .and_then(|c| serde_json::from_value::<Hash>(c.data["mesh"].clone()).ok())
+                    && !loaded.contains_key(&h)
+                    && let Some(d) = self.actor.blob(&h).map_err(core_err)?
+                {
+                    loaded.insert(h, d);
+                }
+            }
+        }
+        let blobs = |h: &Hash| loaded.get(h).cloned();
         let actor = &mut self.actor;
         let ids = &mut self.ids;
         let mut new_id = || ids.next_id();
@@ -761,6 +776,7 @@ impl<C: Clock + Clone> Session<C> {
             state,
             new_id: &mut new_id,
             new_short: &mut new_short,
+            blobs: &blobs,
         };
         let de = |e: serde_json::Error| CommandError::validation("", &e.to_string());
         let planned = match name {
@@ -895,7 +911,7 @@ impl<C: Clock + Clone> Session<C> {
                 "ok": true, "dry_run": true, "command": name, "command_version": version,
                 "revision": {"variant": "main", "base": snap.rev, "after": null},
                 "proposal": proposal_id.map(|p| json!({"id": p, "status": "pending"})),
-                "result": planned.result, "diff": diff, "warnings": [], "notes": [], "next": [], "untrusted": []
+                "result": planned.result, "diff": diff, "warnings": planned.warnings, "notes": planned.notes, "next": planned.next, "untrusted": []
             }));
         }
         let (_, at) = self.now();
@@ -931,7 +947,8 @@ impl<C: Clock + Clone> Session<C> {
             "ok": true, "command": name, "command_version": version,
             "revision": {"variant": "main", "base": snap.rev, "after": null},
             "proposal": {"id": sid, "status": status, "requires_confirmation": false, "confirmation_id": null, "confirmation_reasons": []},
-            "result": planned.result, "diff": diff, "warnings": [], "notes": [], "next": ["proposal_accept"],
+            "result": planned.result, "diff": diff, "warnings": planned.warnings, "notes": planned.notes,
+            "next": std::iter::once("proposal_accept".to_string()).chain(planned.next).collect::<Vec<_>>(),
             "untrusted": planned.untrusted.iter().map(|p| json!({"path": format!("/result{p}"), "source": name})).collect::<Vec<_>>()
         });
         if apply {

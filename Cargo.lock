@@ -1778,6 +1778,7 @@ dependencies = [
 name = "stk-place"
 version = "0.0.1"
 dependencies = [
+ "libm",
  "proptest",
  "schemars",
  "serde",

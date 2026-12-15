@@ -140,6 +140,7 @@ impl ExternalPlanner for LibraryImportPlanner {
             result: r.report,
             blobs: vec![],
             untrusted: vec!["/catalog".into(), "/imported".into(), "/rejected".into()],
+            ..Default::default()
         })
     }
 

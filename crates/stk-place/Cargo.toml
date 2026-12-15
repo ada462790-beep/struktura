@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 stk-foundation = { workspace = true }
+libm = { workspace = true }
 stk-model = { workspace = true }
 stk-core = { workspace = true }
 stk-geom = { workspace = true }

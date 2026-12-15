@@ -18,6 +18,9 @@ pub struct PlanCtx<'a> {
     pub state: &'a State,
     pub new_id: &'a mut dyn FnMut() -> EntityId,
     pub new_short: &'a mut dyn FnMut(&str) -> Result<ShortId, CommandError>,
+    /// Blobs der Referenzschicht (Meshes), nur für Planer mit
+    /// [`crate::jobs::ExternalPlanner::wants_blobs`]; sonst immer `None`.
+    pub blobs: &'a dyn Fn(&stk_model::Hash) -> Option<Vec<u8>>,
 }
 
 impl std::fmt::Debug for PlanCtx<'_> {
@@ -29,7 +32,7 @@ impl std::fmt::Debug for PlanCtx<'_> {
 }
 
 /// Ergebnis des Planens.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Planned {
     pub ops: Vec<Op>,
     pub result: Value,
@@ -38,6 +41,12 @@ pub struct Planned {
     pub blobs: Vec<Blob>,
     /// JSON-Pointer (relativ zu `result`) auf Texte aus Fremddateien (K09).
     pub untrusted: Vec<String>,
+    /// Warnungen (C §4.1) für die Hülle; blockieren nie.
+    pub warnings: Vec<Value>,
+    /// Hinweise in Worten für die Hülle (z. B. Höhenbezug als Kote).
+    pub notes: Vec<String>,
+    /// Empfohlene nächste Befehle (MCP-Namen).
+    pub next: Vec<String>,
 }
 
 /// Ein Blob für die Tabelle `blob`: Schlüssel ist der BLAKE3-Hash des Inhalts.
@@ -350,6 +359,7 @@ impl Plan for LevelCreate {
             result: json!({"levels": ids}),
             blobs: vec![],
             untrusted: vec![],
+            ..Default::default()
         })
     }
 }
@@ -443,6 +453,7 @@ impl Plan for EntitySet {
             result: json!({"modified": refs}),
             blobs: vec![],
             untrusted: vec![],
+            ..Default::default()
         })
     }
 }
@@ -554,6 +565,7 @@ impl Plan for EntityDelete {
             result: json!({"deleted": self.refs, "dependents": dependents}),
             blobs: vec![],
             untrusted: vec![],
+            ..Default::default()
         })
     }
 }

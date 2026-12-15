@@ -70,6 +70,12 @@ pub trait ExternalPlanner: Send + Sync {
         false
     }
 
+    /// `true`: `plan` braucht die Meshes der Referenzschicht (Höhenbezug, Kollision). Die Sitzung
+    /// lädt dann alle `ref_geometry`-Blobs des Stands vor und reicht sie über `PlanCtx::blobs`.
+    fn wants_blobs(&self) -> bool {
+        false
+    }
+
     /// Schreibt den Seiteneffekt ausserhalb des Modells. `result` ist das Ergebnis von `plan`.
     fn commit(
         &self,
