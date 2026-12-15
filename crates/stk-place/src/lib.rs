@@ -4,6 +4,7 @@
 
 pub mod auto;
 pub mod connect;
+pub mod entmove;
 pub mod features;
 pub mod fitting;
 pub mod fitupdate;
@@ -71,6 +72,10 @@ pub fn planners() -> Vec<(
             std::sync::Arc::new(offset::DuctOffsetPlanner),
         ),
         ("part.place", std::sync::Arc::new(place::PartPlacePlanner)),
+        (
+            "entity.move",
+            std::sync::Arc::new(entmove::EntityMovePlanner),
+        ),
         (
             "part.update",
             std::sync::Arc::new(partupdate::PartUpdatePlanner),
