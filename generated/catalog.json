@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 60,
+  "implemented": 61,
   "commands": [
     {
       "command": "ahu.check",
@@ -4398,7 +4398,31 @@
     },
     {
       "command": "ifc.export",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "path": "export/lueftung.ifc"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "path": "/projekt/export/lueftung.ifc",
+              "profile": "ch-koordination-ifc4-rv",
+              "schema": "IFC4",
+              "elements": 5,
+              "types": 3,
+              "systems": 1,
+              "ports": 10,
+              "connections": 4,
+              "state": "3f9c…",
+              "model_hash": "…",
+              "report": {
+                "entries": []
+              }
+            }
+          }
+        }
+      ],
       "purpose": "Modell als IFC4 ADD2 TC1 (RV) oder IFC4.3 ADD2 mit Exportprofil exportieren; nie fremde GlobalIds als eigene (A07)",
       "level": "vorschlagen",
       "side_effect": "Datei",
@@ -4408,10 +4432,65 @@
         "lueftung_rechnen",
         "interop"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "IfcExport",
+        "description": "IFC-Export (Felder von Claude festgelegt, 15.12.2026).",
+        "type": "object",
+        "properties": {
+          "path": {
+            "description": "Zieldatei `.ifc`, relativ zum Projektordner.",
+            "type": "string"
+          },
+          "profile": {
+            "description": "Exportprofil; Standard `ch-koordination-ifc4-rv` (ab I1 das einzige).",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ExportProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "system": {
+            "description": "Nur dieses Teilsystem bzw. diese Anlage.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "$defs": {
+          "ExportProfile": {
+            "description": "Exportprofile ab I1 (B-10.3.2).",
+            "type": "string",
+            "enum": [
+              "ch-koordination-ifc4-rv",
+              "ch-koordination-ifc43",
+              "revit-uebergabe",
+              "archicad-uebergabe"
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "$id": "struktura://command/ifc.export/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/ifc.export/v1/output"
+      },
       "mcp_name": "ifc_export"
     },
     {

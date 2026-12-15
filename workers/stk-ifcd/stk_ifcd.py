@@ -7,7 +7,8 @@ Protokoll v1: JSON-Lines über stdin/stdout, eine Nachricht je Zeile, UTF-8.
   Antwort:  Worker → {"id": <int>, "ok": true, "result": {...}}
             Worker → {"id": <int>, "ok": false, "error": {"code": "E_…", "message": "…"}}
 
-Methoden: `ping`, `inspect`, `import` (Paket 13: schreibt die Objekte als JSON-Lines in `out`). Nur mit STK_IFCD_TEST=1 zusätzlich `__crash` und `__hang` für die
+Methoden: `ping`, `inspect`, `import` (Paket 13: schreibt die Objekte als JSON-Lines in `out`),
+`export` (Paket 49: schreibt ein vom Kern aufbereitetes Modell als IFC4 nach `out`). Nur mit STK_IFCD_TEST=1 zusätzlich `__crash` und `__hang` für die
 Absturz- und Hänger-Injektion (B-12, Worker-Grenze).
 
 Der Worker parst nur; Abbildung, Identitätsregeln und Fachlogik liegen im Rust-Kern (B-10.1). Er hat
@@ -288,6 +289,193 @@ def import_(params):
     return summary
 
 
+EXPORT_TIMESTAMP = "1970-01-01T00:00:00"
+
+
+def _gid(uuid_text, role=None):
+    """IFC-GlobalId aus der eigenen UUID; abgeleitete Objekte über UUIDv5 aus Eltern-UUID und
+    benannter Rolle (B-10.3.1), nie aus einem Index."""
+    import uuid
+
+    import ifcopenshell.guid
+
+    u = uuid.UUID(uuid_text)
+    if role is not None:
+        u = uuid.uuid5(u, role)
+    return ifcopenshell.guid.compress(u.hex)
+
+
+def _project_uuid(project_id):
+    import uuid
+
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, "struktura:project:" + project_id))
+
+
+def export(params):
+    """Modell (Format struktura-ifc-export v1) als IFC4 schreiben. Deterministisch: Objekte in
+    fester Reihenfolge, fester Kopf-Zeitstempel, keine OwnerHistory."""
+    import ifcopenshell
+
+    src, out = params.get("model"), params.get("out")
+    if not isinstance(src, str) or not isinstance(out, str):
+        raise WorkerError("E_VALIDATION", "model und out sind Pflicht")
+    with open(src, encoding="utf-8") as fh:
+        m = json.load(fh)
+    if m.get("format") != "struktura-ifc-export" or m.get("format_version") != 1:
+        raise WorkerError("E_VALIDATION", "Exportmodell hat ein unbekanntes Format")
+    f = ifcopenshell.file(schema="IFC4")
+    h = f.header
+    h.file_description.description = (
+        "ViewDefinition [ReferenceView_V1.2]",
+        "Struktura Stand {} Variante main Profil {} v{}".format(m["state"], m["profile"], m["profile_version"]),
+    )
+    h.file_name.name = os.path.basename(out)
+    h.file_name.time_stamp = EXPORT_TIMESTAMP
+    h.file_name.author = ("",)
+    h.file_name.organization = ("",)
+    h.file_name.preprocessor_version = "IfcOpenShell " + ifcopenshell.version
+    h.file_name.originating_system = "Struktura"
+    h.file_name.authorization = ""
+
+    c = f.create_entity
+    proj_uuid = _project_uuid(m["project"]["id"])
+    origin = c("IfcCartesianPoint", (0.0, 0.0, 0.0))
+    wcs = c("IfcAxis2Placement3D", origin, None, None)
+    ctx = c("IfcGeometricRepresentationContext", None, "Model", 3, 1.0e-5, wcs, None)
+    body = c("IfcGeometricRepresentationSubContext", "Body", "Model", None, None, None, None, ctx, None, "MODEL_VIEW", None)
+    units = c(
+        "IfcUnitAssignment",
+        [
+            c("IfcSIUnit", None, "LENGTHUNIT", "MILLI", "METRE"),
+            c("IfcSIUnit", None, "PLANEANGLEUNIT", None, "RADIAN"),
+            c("IfcSIUnit", None, "AREAUNIT", None, "SQUARE_METRE"),
+            c("IfcSIUnit", None, "VOLUMEUNIT", None, "CUBIC_METRE"),
+        ],
+    )
+    project = c("IfcProject", _gid(proj_uuid), None, m["project"]["name"], None, None, None, None, [ctx], units)
+    site_pl = c("IfcLocalPlacement", None, wcs)
+    site = c("IfcSite", _gid(proj_uuid, "site"), None, "Grundstück", None, None, site_pl, None, None, "ELEMENT", None, None, None, None, None)
+    bld_pl = c("IfcLocalPlacement", site_pl, wcs)
+    building = c("IfcBuilding", _gid(proj_uuid, "building"), None, "Gebäude", None, None, bld_pl, None, None, "ELEMENT", None, None, None)
+    c("IfcRelAggregates", _gid(proj_uuid, "rel:project-site"), None, None, None, project, [site])
+    c("IfcRelAggregates", _gid(proj_uuid, "rel:site-building"), None, None, None, site, [building])
+    storeys = {}
+    st_pl = {}
+    for s in m["storeys"]:
+        pl = c("IfcLocalPlacement", bld_pl, wcs)
+        st = c("IfcBuildingStorey", _gid(s["uuid"]), None, s["name"], None, None, pl, None, None, "ELEMENT", float(s["elevation"]))
+        storeys[s["uuid"]] = st
+        st_pl[s["uuid"]] = pl
+    if storeys:
+        c("IfcRelAggregates", _gid(proj_uuid, "rel:building-storeys"), None, None, None, building, list(storeys.values()))
+
+    def pset(owner_uuid, name, values, targets):
+        props = []
+        for k in sorted(values):
+            v = values[k]
+            if v is None:
+                continue
+            props.append(c("IfcPropertySingleValue", k, None, f.create_entity("IfcLabel", str(v)), None))
+        if not props:
+            return
+        ps = c("IfcPropertySet", _gid(owner_uuid, "pset:" + name), None, name, None, props)
+        c("IfcRelDefinesByProperties", _gid(owner_uuid, "rel:pset:" + name), None, None, None, targets, ps)
+
+    import uuid as _uuid
+
+    types = {}
+    for t in m["types"]:
+        type_uuid = str(_uuid.uuid5(_uuid.UUID(proj_uuid), "type:" + t["id"]))
+        ty = c(t["class"], _gid(type_uuid), None, t["name"], None, None, None, None, None, None, t["predefined_type"])
+        types[t["id"]] = (ty, [])
+        pset(type_uuid, "Pset_ManufacturerTypeInformation", {"ModelLabel": t["key"]}, [ty])
+
+    contained = {}
+    port_ent = {}
+    for e in m["elements"]:
+        pl = c("IfcLocalPlacement", st_pl.get(e["storey"], bld_pl), wcs)
+        items = []
+        for k, sh in enumerate(e["shells"]):
+            pts = c("IfcCartesianPointList3D", [tuple(float(x) for x in v) for v in sh["vertices"]])
+            idx = [tuple(i + 1 for i in t) for t in sh["triangles"]]
+            items.append(c("IfcTriangulatedFaceSet", pts, None, True, idx, None))
+        rep = c("IfcShapeRepresentation", body, "Body", "Tessellation", items)
+        shape = c("IfcProductDefinitionShape", None, None, [rep])
+        el = c(e["class"], _gid(e["uuid"]), None, e["name"], None, e.get("object_type"), pl, shape, e["name"], e["predefined_type"])
+        contained.setdefault(e["storey"], []).append(el)
+        ty = types.get(e["type"])
+        if ty:
+            ty[1].append(el)
+        props = dict(e["psets"]["STK_Herkunft"])
+        props["Artikel"] = e.get("article")
+        props["Groesse"] = json.dumps(e.get("size"), ensure_ascii=False, sort_keys=True) if e.get("size") is not None else None
+        pset(e["uuid"], "STK_Herkunft", props, [el])
+        ports = []
+        for p in e["ports"]:
+            n = p["normal"]
+            ref = (1.0, 0.0, 0.0) if abs(n[0]) < 0.9 else (0.0, 1.0, 0.0)
+            # RefDirection senkrecht zur Normale
+            dot = sum(a * b for a, b in zip(ref, n))
+            rd = tuple(a - dot * b for a, b in zip(ref, n))
+            ax = c("IfcAxis2Placement3D", c("IfcCartesianPoint", tuple(float(x) for x in p["position"])),
+                   c("IfcDirection", tuple(float(x) for x in n)), c("IfcDirection", rd))
+            ppl = c("IfcLocalPlacement", pl, ax)
+            port = c("IfcDistributionPort", _gid(e["uuid"], p["name"]), None, p["name"], None, None, ppl, None,
+                     "NOTDEFINED", "DUCT", "VENTILATION")
+            ports.append(port)
+            port_ent[(e["uuid"], p["name"])] = port
+        if ports:
+            c("IfcRelNests", _gid(e["uuid"], "rel:ports"), None, None, None, el, ports)
+    for t_id in sorted(types):
+        ty, objs = types[t_id]
+        if objs:
+            c("IfcRelDefinesByType", _gid(proj_uuid, "rel:type:" + t_id), None, None, None, objs, ty)
+    for s_uuid in sorted(contained):
+        st = storeys.get(s_uuid)
+        if st is None:
+            raise WorkerError("E_EXPORT_FAILED", "Element ohne Geschoss")
+        c("IfcRelContainedInSpatialStructure", _gid(s_uuid, "rel:contains"), None, None, None, contained[s_uuid], st)
+    for a_uuid, a_port, b_uuid, b_port in m["connections"]:
+        pa, pb = port_ent.get((a_uuid, a_port)), port_ent.get((b_uuid, b_port))
+        if pa is None or pb is None:
+            continue
+        c("IfcRelConnectsPorts", _gid(a_uuid, "rel:connects:" + a_port + ">" + b_uuid + "." + b_port), None, None, None, pa, pb, None)
+    by_uuid = {}
+    for e in m["elements"]:
+        by_uuid[e["uuid"]] = e
+    els = {e.GlobalId: e for e in f.by_type("IfcDistributionElement")}
+    for s in m["systems"]:
+        sysent = c("IfcDistributionSystem", _gid(s["uuid"]), None, s["name"], None, None, s["kennung"], "VENTILATION")
+        members = [els[_gid(u)] for u in s["elements"] if _gid(u) in els]
+        if members:
+            c("IfcRelAssignsToGroup", _gid(s["uuid"], "rel:group"), None, None, None, members, None, sysent)
+        c("IfcRelServicesBuildings", _gid(s["uuid"], "rel:services"), None, None, None, sysent, [building])
+
+    tmp = out + ".tmp"
+    f.write(tmp)
+    os.replace(tmp, out)
+    # Schemaprüfung (IfcOpenShell); Befunde blockieren nicht (B-10.5).
+    import ifcopenshell.validate
+
+    logger = ifcopenshell.validate.json_logger()
+    try:
+        ifcopenshell.validate.validate(ifcopenshell.open(out), logger, express_rules=False)
+        issues = logger.statements
+    except Exception as ex:  # Prüfer selbst gescheitert: melden, Export bleibt
+        issues = [{"level": "error", "message": "Prüfung nicht gelaufen: " + type(ex).__name__}]
+    import hashlib
+
+    with open(out, "rb") as fh:
+        digest = hashlib.blake2b(fh.read(), digest_size=16).hexdigest()
+    return {
+        "path": out,
+        "bytes": os.path.getsize(out),
+        "hash": digest,
+        "entities": len(list(f)),
+        "validation": {"errors": len(issues), "sample": [str(i.get("message", i))[:200] for i in issues[:5]]},
+    }
+
+
 def handle(method, params):
     if method == "ping":
         return {"pong": True}
@@ -295,6 +483,8 @@ def handle(method, params):
         return inspect(params)
     if method == "import":
         return import_(params)
+    if method == "export":
+        return export(params)
     if TEST_MODE and method == "__crash":
         sys.stdout.flush()
         os._exit(137)

@@ -11,6 +11,7 @@ pub mod entmove;
 pub mod features;
 pub mod fitting;
 pub mod fitupdate;
+pub mod ifcexport;
 pub mod libload;
 pub mod measure;
 pub mod netz;
@@ -117,6 +118,10 @@ pub fn planners() -> Vec<(
             std::sync::Arc::new(entmove::EntityMovePlanner),
         ),
         ("check.run", std::sync::Arc::new(check::CheckRunPlanner)),
+        (
+            "ifc.export",
+            std::sync::Arc::new(ifcexport::IfcExportPlanner),
+        ),
         (
             "library.load",
             std::sync::Arc::new(libload::LibraryLoadPlanner),
