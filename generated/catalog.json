@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 32,
+  "implemented": 33,
   "commands": [
     {
       "command": "ahu.check",
@@ -1442,7 +1442,68 @@
     },
     {
       "command": "connector.connect",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "a": "EL-0001.port[b]",
+            "b": "EL-0002.port[a]",
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "fittings": [
+                {
+                  "id": "EL-0005",
+                  "kind": "bend",
+                  "angle": "90°",
+                  "radius": {
+                    "value": 250,
+                    "unit": "mm"
+                  },
+                  "rule": "Richtungswechsel 90° → Bogen R = 1,0·d (Typregel)",
+                  "type": "lib:test.rund.bogen",
+                  "size": "250",
+                  "article": null,
+                  "auto": true
+                }
+              ],
+              "elements": [
+                "EL-0003",
+                "EL-0004"
+              ],
+              "connectors": [
+                {
+                  "id": "EL-0006",
+                  "kind": "nipple",
+                  "between": [
+                    "EL-0001",
+                    "EL-0003"
+                  ],
+                  "article": null
+                },
+                {
+                  "id": "EL-0007",
+                  "kind": "nipple",
+                  "between": [
+                    "EL-0002",
+                    "EL-0004"
+                  ],
+                  "article": null
+                }
+              ],
+              "ports_open": [],
+              "connection": "L"
+            },
+            "warnings": [],
+            "next": [
+              "network_open_ends",
+              "part_place"
+            ]
+          }
+        }
+      ],
       "purpose": "Zwei Ports bzw. Port und Abzweigstelle verbinden (`connects`, Schema §6.0.6); höchstens L-/Z-Verbindung (≤ 2 Bögen in einer Ebene) oder Flexschlauch, sonst `E_DOES_NOT_FIT` mit `duct_create_polyline`; Verbinder (Nippel, Muffe, Flanschpaar) nach Verbindungsart (A13); Sattel teilt nie; unverträglich → `E_PORT_INCOMPATIBLE`, ohne Katalogteil → `E_NO_FITTING`",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -1451,10 +1512,55 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ConnectorConnect",
+        "type": "object",
+        "properties": {
+          "a": {
+            "description": "Treiberseite (bleibt liegen)",
+            "$ref": "struktura://schema/place/v1#/$defs/ConnectorRef"
+          },
+          "b": {
+            "description": "Folgerseite",
+            "$ref": "struktura://schema/place/v1#/$defs/ConnectorRef"
+          },
+          "fittings": {
+            "$ref": "struktura://schema/place/v1#/$defs/FittingPolicy"
+          },
+          "fitting": {
+            "description": "ausdrücklich gewähltes Formstück aus fitting.select",
+            "type": "object",
+            "properties": {
+              "type": {
+                "$ref": "struktura://schema/place/v1#/$defs/TypeRef"
+              },
+              "size": {
+                "$ref": "struktura://schema/place/v1#/$defs/SizeSpec"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "a",
+          "b"
+        ],
+        "$id": "struktura://command/connector.connect/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/connector.connect/v1/output"
+      },
       "mcp_name": "connector_connect"
     },
     {

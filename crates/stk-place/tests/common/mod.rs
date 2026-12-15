@@ -42,14 +42,16 @@ pub fn template() -> Option<&'static (tempfile::TempDir, PathBuf, PathBuf)> {
         )
         .expect("copy");
         let lib = dir.path().join("library.stklib");
-        let doc: Value = serde_json::from_str(
-            &std::fs::read_to_string(root().join("fixtures/catalogs/test-rund.json")).expect("katalog"),
-        )
-        .expect("json");
-        stk_library::Library::create_or_open(&lib)
-            .expect("lib")
-            .import(&doc, None)
-            .expect("import");
+        let mut lib_db = stk_library::Library::create_or_open(&lib).expect("lib");
+        for f in ["test-rund.json", "test-abzweig.json"] {
+            let doc: Value = serde_json::from_str(
+                &std::fs::read_to_string(root().join("fixtures/catalogs").join(f))
+                    .expect("katalog"),
+            )
+            .expect("json");
+            lib_db.import(&doc, None).expect("import");
+        }
+        drop(lib_db);
         let path = dir.path().join("t.stk");
         let mut s = Session::create(
             &path,

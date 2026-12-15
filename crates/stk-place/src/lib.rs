@@ -2,6 +2,7 @@
 //!
 //! Paket 18: Fangmerkmale der Referenzschicht ([`features`]) und `model.snap_points` ([`snap`]).
 
+pub mod connect;
 pub mod features;
 pub mod offset;
 pub mod polyline;
@@ -23,6 +24,10 @@ pub fn planners() -> Vec<(
         (
             "duct.create_polyline",
             std::sync::Arc::new(polyline::DuctPolylinePlanner),
+        ),
+        (
+            "connector.connect",
+            std::sync::Arc::new(connect::ConnectorConnectPlanner),
         ),
         (
             "duct.offset",

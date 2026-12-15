@@ -141,18 +141,18 @@ fn size_key(v: &Value) -> Result<(String, bool), CommandError> {
 }
 
 /// Länge in m aus einem Katalogtext («250 mm»).
-fn qm(s: &str) -> Option<f64> {
+pub(crate) fn qm(s: &str) -> Option<f64> {
     stk_library::format::quantity(s)
         .filter(|q| q.dim == stk_foundation::units::Dimension::Length)
         .map(|q| q.si)
 }
 
 /// Spalte einer Grössenzeile in m.
-fn col_m(row: &Value, col: &str) -> Option<f64> {
+pub(crate) fn col_m(row: &Value, col: &str) -> Option<f64> {
     row["values"][col].as_str().and_then(qm)
 }
 
-fn lib_type(
+pub(crate) fn lib_type(
     lib: &Library,
     r: &str,
     field: &str,
@@ -179,12 +179,8 @@ fn load_kit(input: &DuctCreatePolyline, services: &Services) -> Result<Kit, Comm
     load_kit_for(&input.type_ref, &input.size, services.library.as_deref())
 }
 
-/// Katalogwerte für Typ und Grösse aus der Bürobibliothek (auch für duct.offset).
-pub(crate) fn load_kit_for(
-    type_ref: &str,
-    size: &Value,
-    library: Option<&std::path::Path>,
-) -> Result<Kit, CommandError> {
+/// Bürobibliothek nur lesend öffnen.
+pub(crate) fn open_library(library: Option<&std::path::Path>) -> Result<Library, CommandError> {
     let path = library.filter(|p| p.is_file()).ok_or_else(|| {
         CommandError::new(
             ErrorCode::E_TYPE_NOT_FOUND,
@@ -193,7 +189,41 @@ pub(crate) fn load_kit_for(
         .field("/type")
         .hint("Mit `struktura library import <katalog.json>` einen Katalog importieren.")
     })?;
-    let lib = Library::open_read(path).map_err(|e| CommandError::internal(&e.to_string()))?;
+    Library::open_read(path).map_err(|e| CommandError::internal(&e.to_string()))
+}
+
+/// Grössenschlüssel eines Typs mit dem Durchmesser `d` (m).
+pub(crate) fn size_for_d(
+    type_ref: &str,
+    d: f64,
+    library: Option<&std::path::Path>,
+    field: &str,
+) -> Result<String, CommandError> {
+    let lib = open_library(library)?;
+    let t = lib_type(&lib, type_ref, field)?;
+    t.doc["sizes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|r| col_m(r, "d").is_some_and(|x| (x - d).abs() < 1e-6))
+        .and_then(|r| r["key"].as_str().map(str::to_string))
+        .ok_or_else(|| {
+            CommandError::new(
+                ErrorCode::E_SIZE_NOT_IN_SERIES,
+                format!("{type_ref} hat keine Grösse Ø {} mm", mm_num(d)),
+            )
+            .field(field)
+            .suggest("library.list_sizes", json!({"type": type_ref}))
+        })
+}
+
+/// Katalogwerte für Typ und Grösse aus der Bürobibliothek (auch für duct.offset).
+pub(crate) fn load_kit_for(
+    type_ref: &str,
+    size: &Value,
+    library: Option<&std::path::Path>,
+) -> Result<Kit, CommandError> {
+    let lib = open_library(library)?;
     let t = lib_type(&lib, type_ref, "/type")?;
     let doc = &t.doc;
     if doc["category"] != "duct" {
