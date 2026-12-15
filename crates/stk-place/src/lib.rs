@@ -4,6 +4,7 @@
 
 pub mod auto;
 pub mod connect;
+pub mod describe;
 pub mod entmove;
 pub mod features;
 pub mod fitting;
@@ -49,6 +50,10 @@ pub fn readers() -> Vec<(
             std::sync::Arc::new(ports::ConnectorCheckReader),
         ),
         ("model.measure", std::sync::Arc::new(measure::MeasureReader)),
+        (
+            "network.describe",
+            std::sync::Arc::new(describe::DescribeReader),
+        ),
         (
             "view.section_text",
             std::sync::Arc::new(section::SectionTextReader),
