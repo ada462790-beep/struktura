@@ -35,6 +35,28 @@
       ]
     },
     {
+      "key": "test.bauteil.regler",
+      "name": "Testregler rund (längere Baulänge)",
+      "category": "damper",
+      "shape": "round",
+      "medium": ["Luft"],
+      "columns": [
+        {"name": "d", "dimension": "length"},
+        {"name": "l", "dimension": "length", "title": "Baulänge"},
+        {"name": "insertion", "dimension": "length"}
+      ],
+      "size_mode": {"mode": "list"},
+      "sizes": [
+        {"key": "250", "values": {"d": "250 mm", "l": "400 mm", "insertion": "40 mm"}}
+      ],
+      "ports": [
+        {"name": "port[a]", "shape": "round", "dimension": [{"column": "d"}], "joint": "push", "gender": "male", "insertion": {"column": "insertion"}, "flow": "both",
+         "frame": {"position": ["0 mm", "0 mm", "0 mm"], "direction": [-1, 0, 0]}},
+        {"name": "port[b]", "shape": "round", "dimension": [{"column": "d"}], "joint": "push", "gender": "male", "insertion": {"column": "insertion"}, "flow": "both",
+         "frame": {"position": [{"column": "l"}, "0 mm", "0 mm"], "direction": [1, 0, 0]}}
+      ]
+    },
+    {
       "key": "test.bauteil.schalldaempfer",
       "name": "Testschalldämpfer rund mit Muffenenden",
       "category": "equipment",

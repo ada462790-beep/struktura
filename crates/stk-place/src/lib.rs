@@ -9,6 +9,7 @@ pub mod fitting;
 pub mod fitupdate;
 pub mod netz;
 pub mod offset;
+pub mod partupdate;
 pub mod place;
 pub mod polyline;
 pub mod ports;
@@ -70,6 +71,10 @@ pub fn planners() -> Vec<(
             std::sync::Arc::new(offset::DuctOffsetPlanner),
         ),
         ("part.place", std::sync::Arc::new(place::PartPlacePlanner)),
+        (
+            "part.update",
+            std::sync::Arc::new(partupdate::PartUpdatePlanner),
+        ),
         (
             "fitting.auto_insert",
             std::sync::Arc::new(auto::AutoInsertPlanner),
