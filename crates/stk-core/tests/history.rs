@@ -83,6 +83,7 @@ fn to_ops(s: &State, a: &Action, next: &mut u128) -> Vec<Op> {
                 category: "duct".into(),
                 name: None,
                 components,
+                ref_model: None,
             }]
         }
         Action::Set {

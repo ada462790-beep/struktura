@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 24,
+  "implemented": 27,
   "commands": [
     {
       "command": "ahu.check",
@@ -2718,7 +2718,43 @@
     },
     {
       "command": "ifc.import",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "path": "leitbeispiel.ifc",
+            "discipline": "architecture"
+          },
+          "output": {
+            "ok": true,
+            "proposal": {
+              "id": "VS-0002",
+              "status": "pending"
+            },
+            "result": {
+              "ref_model": "leitbeispiel",
+              "header": {
+                "schema": "IFC4"
+              },
+              "counts": {
+                "IfcBeam": 1,
+                "IfcSlab": 1,
+                "IfcWall": 1
+              },
+              "levels": [
+                {
+                  "ifc_name": "3.OG",
+                  "elevation": {
+                    "value": 10500,
+                    "unit": "mm"
+                  },
+                  "mapped_to": "GE-0001"
+                }
+              ],
+              "unit_scale": 0.001
+            }
+          }
+        }
+      ],
       "purpose": "IFC-Datei als schreibgeschützte Referenzschicht (`mode: \"reference\"`, A20) oder als eigene Entitäten importieren; Option `unit_scale`, Bericht `report.entries[]`",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -2728,10 +2764,137 @@
         "lueftung_rechnen",
         "interop"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "IfcImport",
+        "description": "Importiert eine IFC-Datei als Referenzmodell (Standard) oder als eigene Entitäten.",
+        "type": "object",
+        "properties": {
+          "path": {
+            "description": "Pfad in einem freigegebenen Projektordner.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "mode": {
+            "description": "reference: nur lesend, IFC-GlobalIds bleiben; native: eigene Entitäten mit neuer GlobalId.",
+            "$ref": "#/$defs/ImportMode"
+          },
+          "discipline": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Discipline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "options": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ImportOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$defs": {
+          "ImportMode": {
+            "description": "Modus des Imports.",
+            "oneOf": [
+              {
+                "description": "Nur lesend, IFC-GlobalIds bleiben.",
+                "type": "string",
+                "const": "reference"
+              },
+              {
+                "description": "Eigene Entitäten mit neuer GlobalId.",
+                "type": "string",
+                "const": "native"
+              }
+            ]
+          },
+          "Discipline": {
+            "description": "Fachbereich des Modells.",
+            "type": "string",
+            "enum": [
+              "architecture",
+              "structure",
+              "hvac",
+              "plumbing",
+              "electrical",
+              "other"
+            ]
+          },
+          "ImportOptions": {
+            "type": "object",
+            "properties": {
+              "level_mapping": {
+                "$ref": "#/$defs/LevelMapping"
+              },
+              "include_classes": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "exclude_classes": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "georef": {
+                "$ref": "#/$defs/Georef"
+              }
+            },
+            "additionalProperties": false
+          },
+          "LevelMapping": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "by_name",
+              "by_elevation",
+              "none"
+            ]
+          },
+          "Georef": {
+            "type": "string",
+            "enum": [
+              "from_file",
+              "project",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "$id": "struktura://command/ifc.import/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/ifc.import/v1/output"
+      },
       "mcp_name": "ifc_import"
     },
     {
@@ -3993,7 +4156,48 @@
     },
     {
       "command": "model.snap_points",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "near": {
+              "xyz": [
+                "9000 mm",
+                "2000 mm",
+                "13350 mm"
+              ]
+            },
+            "radius": "500 mm",
+            "kinds": [
+              "slab_bottom",
+              "beam_bottom"
+            ]
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "candidates": [
+                {
+                  "snap_id": "snp_3f0c…",
+                  "kind": "slab_bottom",
+                  "ref": "DE-0001.uk",
+                  "xyz": [
+                    "9000 mm",
+                    "2000 mm",
+                    "13400 mm"
+                  ],
+                  "z": "13400 mm",
+                  "source": "reference",
+                  "bindable": true,
+                  "score": 0.9,
+                  "distance": "50 mm"
+                }
+              ],
+              "truncated": false,
+              "radius": "500 mm"
+            }
+          }
+        }
+      ],
       "purpose": "Fangkandidaten um eine Position oder entlang einer Linie: Achsen, Wandflächen/-achsen, UK/OK Decken (`uk`, `uk_min`), Unterzüge, Abhangdecken, Öffnungen der Referenzschicht und eigener Bauteile, Ports und Achsen platzierter Elemente; je Kandidat `snap_id` und kanonische Referenz (A13, A26, §6.0.8), gleich für UI und Agent",
       "level": "lesen",
       "side_effect": "keiner",
@@ -4002,10 +4206,88 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ModelSnapPoints",
+        "description": "Fangkandidaten um eine Position oder entlang einer Linie.",
+        "type": "object",
+        "properties": {
+          "near": {
+            "description": "Bezugspunkt (PointRef, C §6.0): `{\"xyz\": [x, y, z]}` oder `{\"intersect\": [\"grid:C\", \"grid:2\"]}`."
+          },
+          "radius": {
+            "description": "Suchradius (Länge nach A08); Standard 1000 mm."
+          },
+          "along": {
+            "description": "Linie, entlang der gesucht wird (z. B. `grid:C`); Abstand zur Linie statt zum Punkt.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kinds": {
+            "description": "Nur diese Arten.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/$defs/SnapKind"
+            }
+          },
+          "level": {
+            "description": "Nur Objekte dieses Geschosses (über die Geschosszuordnung des Referenzmodells).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "$defs": {
+          "SnapKind": {
+            "description": "Arten von Fangkandidaten (C §6.0.8).",
+            "type": "string",
+            "enum": [
+              "port",
+              "grid_intersection",
+              "grid",
+              "wall_face",
+              "wall_axis",
+              "wall_end",
+              "slab_bottom",
+              "slab_bottom_min",
+              "slab_top",
+              "beam_bottom",
+              "ceiling_top",
+              "ceiling_bottom",
+              "ceiling_grid",
+              "opening",
+              "element_axis",
+              "element_side",
+              "construction",
+              "mesh_vertex",
+              "underlay"
+            ]
+          }
+        },
+        "required": [
+          "near"
+        ],
+        "$id": "struktura://command/model.snap_points/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/model.snap_points/v1/output"
+      },
       "mcp_name": "model_snap_points"
     },
     {
@@ -5562,7 +5844,40 @@
     },
     {
       "command": "ref_model.align",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "ref_model": "ref_model:leitbeispiel",
+            "mode": "by_offset",
+            "offset": {
+              "x": "1200 mm",
+              "y": "-300 mm"
+            },
+            "rotation": "90°"
+          },
+          "output": {
+            "ok": true,
+            "proposal": {
+              "id": "VS-0003",
+              "status": "pending"
+            },
+            "result": {
+              "ref_model": "leitbeispiel",
+              "transform": {
+                "mode": "by_offset",
+                "translation": [
+                  "1200 mm",
+                  "-300 mm",
+                  "0 mm"
+                ],
+                "rotation": "90°",
+                "residuals": []
+              },
+              "max_residual": null
+            }
+          }
+        }
+      ],
       "purpose": "Referenzmodell lagerichtig ausrichten (Versatz, Drehung, Georeferenz)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -5571,10 +5886,120 @@
       "profiles": [
         "interop"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "RefModelAlign",
+        "description": "Referenzmodell lagerichtig ausrichten (Versatz, Drehung, Georeferenz).",
+        "type": "object",
+        "properties": {
+          "ref_model": {
+            "description": "Referenzmodell, z. B. `ref_model:arch_v7`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "$ref": "#/$defs/AlignMode"
+          },
+          "pairs": {
+            "description": "Nur `by_points`: 2–3 Punktpaare.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/$defs/PointPair"
+            },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "offset": {
+            "description": "Nur `by_offset`: Versatz (fehlende Achsen = 0).",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Offset"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rotation": {
+            "description": "Nur `by_offset`: Drehung um z in Grad, gegen den Uhrzeigersinn, z. B. `\"12.5°\"` oder 12.5."
+          }
+        },
+        "$defs": {
+          "AlignMode": {
+            "description": "Art der Ausrichtung.",
+            "oneOf": [
+              {
+                "description": "Aus der Georeferenz der Datei (IfcMapConversion) gegen die des Projekts.",
+                "type": "string",
+                "const": "by_georef"
+              },
+              {
+                "description": "Ursprung der Datei = Projektnull, ohne Drehung.",
+                "type": "string",
+                "const": "by_origin"
+              },
+              {
+                "description": "2–3 Punktpaare (Datei → Projekt), Drehung um z und Versatz nach kleinsten Quadraten.",
+                "type": "string",
+                "const": "by_points"
+              },
+              {
+                "description": "Versatz und Drehung direkt angeben.",
+                "type": "string",
+                "const": "by_offset"
+              }
+            ]
+          },
+          "PointPair": {
+            "description": "Ein Punktpaar: Punkt in Dateikoordinaten des Referenzmodells und Zielpunkt im Projekt.",
+            "type": "object",
+            "properties": {
+              "from": {
+                "description": "Punkt im Referenzmodell als Rohkoordinaten `{\"xyz\": [x, y, z]}` (Längen nach A08)."
+              },
+              "to": {
+                "description": "Zielpunkt im Projekt als Rohkoordinaten `{\"xyz\": [x, y, z], \"crs\": \"project\"}`."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ]
+          },
+          "Offset": {
+            "description": "Versatz in x, y, z.",
+            "type": "object",
+            "properties": {
+              "x": true,
+              "y": true,
+              "z": true
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "ref_model",
+          "mode"
+        ],
+        "$id": "struktura://command/ref_model.align/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/ref_model.align/v1/output"
+      },
       "mcp_name": "ref_model_align"
     },
     {

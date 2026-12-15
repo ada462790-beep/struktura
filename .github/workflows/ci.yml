@@ -34,3 +34,7 @@ jobs:
         run: cargo xtask regen --check
       - name: Layercheck (D-2)
         run: cargo xtask layercheck
+      - name: Golden-Fixtures (Paket 19)
+        run: cargo xtask golden
+        env:
+          STK_IFCD_PYTHON: ${{ github.workspace }}/.venv-ifcd/bin/python

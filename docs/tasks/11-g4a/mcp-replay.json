@@ -1,0 +1,492 @@
+[
+ {
+  "run": "run01",
+  "tools": 19,
+  "cmd": "level.create",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run01",
+  "tools": 19,
+  "cmd": "proposal.accept",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run01",
+  "tools": 19,
+  "cmd": "model.summary",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run02",
+  "tools": 21,
+  "cmd": "ifc.import",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run03",
+  "tools": 22,
+  "cmd": "model.snap_points",
+  "cli": "E_NOT_FOUND",
+  "mcp": "E_NOT_FOUND",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run03",
+  "tools": 22,
+  "cmd": "model.resolve",
+  "cli": "E_NOT_FOUND",
+  "mcp": "E_NOT_FOUND",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run03",
+  "tools": 22,
+  "cmd": "model.snap_points",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run03",
+  "tools": 22,
+  "cmd": "model.snap_points",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run03",
+  "tools": 22,
+  "cmd": "model.resolve",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run03",
+  "tools": 22,
+  "cmd": "model.resolve",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run03",
+  "tools": 22,
+  "cmd": "model.snap_points",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run03",
+  "tools": 22,
+  "cmd": "model.summary",
+  "cli": "E_VALIDATION",
+  "mcp": "E_VALIDATION",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run03",
+  "tools": 22,
+  "cmd": "model.summary",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run03",
+  "tools": 22,
+  "cmd": "model.summary",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run03",
+  "tools": 22,
+  "cmd": "model.resolve",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run03",
+  "tools": 22,
+  "cmd": "model.resolve",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run04",
+  "tools": 22,
+  "cmd": "model.snap_points",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run04",
+  "tools": 22,
+  "cmd": "model.summary",
+  "cli": "E_VALIDATION",
+  "mcp": "E_VALIDATION",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run04",
+  "tools": 22,
+  "cmd": "model.resolve",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run04",
+  "tools": 22,
+  "cmd": "model.summary",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run04",
+  "tools": 22,
+  "cmd": "model.summary",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run04",
+  "tools": 22,
+  "cmd": "model.snap_points",
+  "cli": "E_NOT_FOUND",
+  "mcp": "E_NOT_FOUND",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run04",
+  "tools": 22,
+  "cmd": "model.snap_points",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run04",
+  "tools": 22,
+  "cmd": "model.snap_points",
+  "cli": "E_NOT_FOUND",
+  "mcp": "E_NOT_FOUND",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run04",
+  "tools": 22,
+  "cmd": "model.snap_points",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run05",
+  "tools": 21,
+  "cmd": "ref_model.align",
+  "cli": "E_NOT_FOUND",
+  "mcp": "E_NOT_FOUND",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run05",
+  "tools": 21,
+  "cmd": "model.resolve",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run05",
+  "tools": 21,
+  "cmd": "ref_model.align",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run06",
+  "tools": 21,
+  "cmd": "model.query",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run06",
+  "tools": 21,
+  "cmd": "model.query",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run06",
+  "tools": 21,
+  "cmd": "entity.set",
+  "cli": "E_READ_ONLY_REFERENCE",
+  "mcp": "E_READ_ONLY_REFERENCE",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run07",
+  "tools": 19,
+  "cmd": "level.create",
+  "cli": "E_VALIDATION",
+  "mcp": "E_VALIDATION",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run07",
+  "tools": 19,
+  "cmd": "proposal.list",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run07",
+  "tools": 19,
+  "cmd": "proposal.create",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run07",
+  "tools": 19,
+  "cmd": "level.create",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run07",
+  "tools": 19,
+  "cmd": "level.create",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run07",
+  "tools": 19,
+  "cmd": "proposal.list",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run07",
+  "tools": 19,
+  "cmd": "model.summary",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run08",
+  "tools": 19,
+  "cmd": "model.summary",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run08",
+  "tools": 19,
+  "cmd": "history.undo",
+  "cli": "ok",
+  "mcp": "E_VALIDATION",
+  "same": false,
+  "via": "command_execute",
+  "detail": "{\"ok\": false, \"error\": {\"code\": \"E_VALIDATION\", \"message\": \"Eingabe ungültig: Agenten nennen das eigene Changeset ausdrücklich (A05)\", \"field\": \"/input/changeset\", \"hint\": \"Die ID steht in der Antwort von proposal_accept unter result.undo.\", \"retryable\": false, \"suggested_calls\": []}}"
+ },
+ {
+  "run": "run08",
+  "tools": 19,
+  "cmd": "model.summary",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run09",
+  "tools": 21,
+  "cmd": "ifc.inspect",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run10",
+  "tools": 21,
+  "cmd": "model.query",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run10",
+  "tools": 21,
+  "cmd": "model.get",
+  "cli": "E_VALIDATION",
+  "mcp": "E_VALIDATION",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run10",
+  "tools": 21,
+  "cmd": "model.get",
+  "cli": "E_NOT_FOUND",
+  "mcp": "E_NOT_FOUND",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run10",
+  "tools": 21,
+  "cmd": "model.get",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run10",
+  "tools": 21,
+  "cmd": "model.query",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run10",
+  "tools": 21,
+  "cmd": "model.query",
+  "cli": "E_NOT_FOUND",
+  "mcp": "E_NOT_FOUND",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ },
+ {
+  "run": "run10",
+  "tools": 21,
+  "cmd": "model.query",
+  "cli": "ok",
+  "mcp": "ok",
+  "same": true,
+  "via": "tool",
+  "detail": null
+ }
+]

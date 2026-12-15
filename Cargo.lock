@@ -1714,6 +1714,7 @@ dependencies = [
  "stk-foundation",
  "stk-model",
  "tempfile",
+ "uuid",
 ]
 
 [[package]]
@@ -1747,11 +1748,18 @@ dependencies = [
 name = "stk-place"
 version = "0.0.1"
 dependencies = [
+ "proptest",
+ "schemars",
+ "serde",
+ "serde_json",
+ "stk-catalog",
  "stk-core",
  "stk-foundation",
  "stk-geom",
+ "stk-ifc",
  "stk-library",
  "stk-model",
+ "tempfile",
 ]
 
 [[package]]

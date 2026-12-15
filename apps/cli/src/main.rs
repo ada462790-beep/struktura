@@ -14,6 +14,7 @@ const USAGE: &str = "Aufruf:
                                                     Befehl über die Sitzung ausführen (gleicher Weg wie MCP)
   struktura library import [--library <datei.stklib>] <katalog.json>…   Kataloge (Format v0) in die Bürobibliothek
   struktura library lint <katalog.json>…            Katalogformat v0 prüfen (Schema-Lint)
+  struktura fixture <befehle.cmds.jsonl> <datei.stk>  Befehlsfolge mit festem Takt abspielen, Golden-Hash ausgeben
   struktura mcp --project <datei.stk> [--token-file <datei>] [--http 127.0.0.1:<port>] [--approver-policy <datei>]
                                                     MCP-Server (stdio; mit --http Streamable HTTP, Token Pflicht)";
 
@@ -45,6 +46,7 @@ fn main() -> ExitCode {
         ["new", file] => new_project(Path::new(file)),
         ["call", file, cmd, json, rest @ ..] => call(Path::new(file), cmd, json, rest),
         ["mcp", rest @ ..] => mcp(rest),
+        ["fixture", cmds, out] => fixture(Path::new(cmds), Path::new(out)),
         ["library", "import", rest @ ..] => {
             let (lib, files): (Option<&Path>, Vec<&Path>) = match rest {
                 ["--library", l, files @ ..] => {
@@ -191,12 +193,51 @@ fn call(path: &Path, cmd: &str, json: &str, rest: &[&str]) -> ExitCode {
     };
     let mut session = stk_core::Session::new(actor, SystemClock, seed(), principal, approver);
     stk_adapters::attach_workers(&mut session);
-    let (env, code) = match session.call(cmd, input) {
+    let mut result = session.call(cmd, input);
+    // Job-Muster (C §1.7): Die Kommandozeile wartet, bis der Job fertig ist, weil die Sitzung mit
+    // dem Prozess endet.
+    while let Ok(env) = &result
+        && env["status"] == serde_json::json!("running")
+    {
+        let id = env["job_id"].clone();
+        if let Ok(st) = session.call(
+            "job.status",
+            serde_json::json!({"job_id": id, "wait_s": 30}),
+        ) {
+            let p = &st["progress"];
+            eprintln!(
+                "… {} {}/{}",
+                p["phase"].as_str().unwrap_or(""),
+                p["done"],
+                p["total"]
+            );
+        }
+        result = match session.call("job.result", serde_json::json!({"job_id": id})) {
+            Err(e) if e["error"]["code"] == serde_json::json!("E_JOB_RUNNING") => {
+                Ok(serde_json::json!({"status": "running", "job_id": id}))
+            }
+            other => other,
+        };
+    }
+    let (env, code) = match result {
         Ok(env) => (env, ExitCode::SUCCESS),
         Err(env) => (env, ExitCode::from(1)),
     };
     println!("{}", serde_json::to_string_pretty(&env).unwrap_or_default());
     code
+}
+
+fn fixture(cmds: &Path, out: &Path) -> ExitCode {
+    match stk_adapters::fixture::generate(cmds, out) {
+        Ok(r) => {
+            print!("{}", r.golden());
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("Fixture: {e}");
+            ExitCode::from(1)
+        }
+    }
 }
 
 fn load_policy(f: &str) -> Result<stk_core::approver::ApproverPolicy, ExitCode> {

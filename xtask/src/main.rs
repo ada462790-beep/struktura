@@ -35,6 +35,7 @@ const LAYERS: &[(&str, &[&str])] = &[
             "stk-foundation",
             "stk-model",
             "stk-core",
+            "stk-catalog",
             "stk-geom",
             "stk-library",
         ],
@@ -78,8 +79,9 @@ fn main() -> ExitCode {
         Some("check-fast") => check_fast(),
         Some("layercheck") => layercheck(),
         Some("regen") => regen(args.iter().any(|a| a == "--check")),
+        Some("golden") => golden(),
         _ => {
-            eprintln!("Verwendung: cargo xtask <check-fast|layercheck|regen [--check]>");
+            eprintln!("Verwendung: cargo xtask <check-fast|layercheck|regen [--check]|golden>");
             ExitCode::from(2)
         }
     }
@@ -173,6 +175,108 @@ fn repo_root() -> PathBuf {
         .parent()
         .map(PathBuf::from)
         .unwrap_or_default()
+}
+
+/// Golden-Fixtures (Paket 19): jede `fixtures/*.cmds.jsonl` zweimal frisch erzeugen, beide
+/// Ergebnisse vergleichen (Determinismus) und mit `fixtures/golden/<name>.hash` abgleichen.
+/// Fehlt die Datei, wird der Wert nur gezeigt: Golden-Hashes gibt der Auftraggeber frei
+/// (CODEOWNERS), sie entstehen nie automatisch.
+fn golden() -> ExitCode {
+    let root = repo_root();
+    if !run(
+        "cargo",
+        &[
+            "build",
+            "--quiet",
+            "-p",
+            "struktura-cli",
+            "--bin",
+            "struktura",
+        ],
+    ) {
+        return ExitCode::FAILURE;
+    }
+    let exe = root.join("target/debug/struktura");
+    let work = root.join("target/xtask-golden");
+    let _ = std::fs::remove_dir_all(&work);
+    if let Err(e) = std::fs::create_dir_all(&work) {
+        eprintln!("{}: {e}", work.display());
+        return ExitCode::FAILURE;
+    }
+    let mut sources: Vec<PathBuf> = match std::fs::read_dir(root.join("fixtures")) {
+        Ok(d) => d
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.to_string_lossy().ends_with(".cmds.jsonl"))
+            .collect(),
+        Err(e) => {
+            eprintln!("fixtures/: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    sources.sort();
+    let mut failed = 0;
+    for src in &sources {
+        let name = src
+            .file_name()
+            .and_then(|f| f.to_str())
+            .map(|f| f.trim_end_matches(".cmds.jsonl").to_string())
+            .unwrap_or_default();
+        let mut outs = Vec::new();
+        for round in 1..=2 {
+            let stk = work.join(format!("{name}-{round}.stk"));
+            match Command::new(&exe)
+                .arg("fixture")
+                .arg(src)
+                .arg(&stk)
+                .output()
+            {
+                Ok(o) if o.status.success() => {
+                    outs.push(String::from_utf8_lossy(&o.stdout).into_owned())
+                }
+                Ok(o) => {
+                    eprintln!("{name}: {}", String::from_utf8_lossy(&o.stderr).trim());
+                    break;
+                }
+                Err(e) => {
+                    eprintln!("{name}: {e}");
+                    break;
+                }
+            }
+        }
+        if outs.len() != 2 {
+            failed += 1;
+            continue;
+        }
+        if outs[0] != outs[1] {
+            eprintln!("{name}: NICHT DETERMINISTISCH\n{}---\n{}", outs[0], outs[1]);
+            failed += 1;
+            continue;
+        }
+        let hash_file = root.join("fixtures/golden").join(format!("{name}.hash"));
+        match std::fs::read_to_string(&hash_file) {
+            Ok(want) if want == outs[0] => eprintln!("{name}: ok"),
+            Ok(want) => {
+                eprintln!(
+                    "{name}: ABWEICHUNG\n eingecheckt:\n{want} erzeugt:\n{}",
+                    outs[0]
+                );
+                failed += 1;
+            }
+            Err(_) => {
+                eprintln!(
+                    "{name}: kein Golden-Hash eingecheckt (Freigabe durch den Auftraggeber nötig). Erzeugt:\n{}",
+                    outs[0]
+                );
+                failed += 1;
+            }
+        }
+    }
+    if failed == 0 {
+        eprintln!("golden: {} Fixtures ok", sources.len());
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
 }
 
 fn regen(check: bool) -> ExitCode {
