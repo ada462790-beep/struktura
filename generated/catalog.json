@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 33,
+  "implemented": 34,
   "commands": [
     {
       "command": "ahu.check",
@@ -5193,7 +5193,117 @@
     },
     {
       "command": "part.place",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "category": "damper",
+            "type": "lib:test.bauteil.klappe",
+            "size": "250",
+            "system": "SY-0001",
+            "placement": {
+              "insert_into": {
+                "element": "EL-0001",
+                "at": {
+                  "along": "EL-0001.achse",
+                  "from": "start",
+                  "distance": "2000 mm"
+                }
+              }
+            },
+            "design": {
+              "flow": "600 m3/h"
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "id": "AR-0001",
+              "placement": "insert_into",
+              "elements": [
+                "EL-0002"
+              ],
+              "connectors": [],
+              "ports": [
+                {
+                  "name": "AR-0001.port[a]",
+                  "position": [
+                    1000,
+                    2850,
+                    13000
+                  ],
+                  "normal": [
+                    0,
+                    -1,
+                    0
+                  ],
+                  "d": 250
+                },
+                {
+                  "name": "AR-0001.port[b]",
+                  "position": [
+                    1000,
+                    3150,
+                    13000
+                  ],
+                  "normal": [
+                    0,
+                    1,
+                    0
+                  ],
+                  "d": 250
+                }
+              ],
+              "ports_open": []
+            },
+            "next": [
+              "connector_connect",
+              "network_open_ends"
+            ]
+          }
+        },
+        {
+          "input": {
+            "category": "terminal",
+            "type": "lib:test.bauteil.durchlass",
+            "size": "400/160",
+            "system": "SY-0001",
+            "placement": {
+              "point": {
+                "intersect": [
+                  "grid:B",
+                  "grid:2"
+                ]
+              },
+              "host": "DE-0001",
+              "height": {
+                "edge": "bottom",
+                "datum": "DE-0001.uk",
+                "offset": "-600 mm"
+              }
+            },
+            "design": {
+              "flow": "125 m3/h"
+            },
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "id": "DL-0001",
+              "placement": "point",
+              "ports_open": [
+                "DL-0001.port[a]"
+              ]
+            },
+            "notes": [
+              "UK = DE-0001 UK −600 mm → +2'300 (gebunden)"
+            ]
+          }
+        }
+      ],
       "purpose": "Bauteil aus dem Katalog (`category`, Typ, Grösse) über `placement` in einen Zug einsetzen (`insert_into`: teilt das Element, verbindet Ports, setzt Verbinder) oder an Anschluss, Fangpunkt bzw. Host setzen; Brandschutzklappe mit `install_reference` in der Wandebene; Auslegungswerte in `design`; Abstand/Kollision und Geradstrecken live (A26, Schema §6.0.5)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -5202,10 +5312,73 @@
       "profiles": [
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "PartPlace",
+        "type": "object",
+        "properties": {
+          "category": {
+            "enum": [
+              "terminal",
+              "damper",
+              "fire_damper",
+              "vav",
+              "silencer",
+              "valve",
+              "measuring_point",
+              "other"
+            ]
+          },
+          "type": {
+            "$ref": "struktura://schema/place/v1#/$defs/TypeRef"
+          },
+          "size": {
+            "$ref": "struktura://schema/place/v1#/$defs/SizeSpec"
+          },
+          "system": {
+            "$ref": "struktura://schema/ref/entity"
+          },
+          "placement": {
+            "$ref": "struktura://schema/place/v1#/$defs/Placement"
+          },
+          "design": {
+            "description": "Auslegungswerte, z. B. {\"flow\": \"125 m3/h\"} (Normvolumenstrom, F10)",
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          },
+          "insulation": {
+            "$ref": "struktura://schema/place/v1#/$defs/InsulationSpec"
+          },
+          "fittings": {
+            "$ref": "struktura://schema/place/v1#/$defs/FittingPolicy"
+          }
+        },
+        "required": [
+          "category",
+          "type",
+          "size",
+          "placement"
+        ],
+        "$id": "struktura://command/part.place/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/part.place/v1/output"
+      },
       "mcp_name": "part_place"
     },
     {

@@ -43,7 +43,7 @@ pub fn template() -> Option<&'static (tempfile::TempDir, PathBuf, PathBuf)> {
         .expect("copy");
         let lib = dir.path().join("library.stklib");
         let mut lib_db = stk_library::Library::create_or_open(&lib).expect("lib");
-        for f in ["test-rund.json", "test-abzweig.json"] {
+        for f in ["test-rund.json", "test-abzweig.json", "test-bauteile.json"] {
             let doc: Value = serde_json::from_str(
                 &std::fs::read_to_string(root().join("fixtures/catalogs").join(f))
                     .expect("katalog"),

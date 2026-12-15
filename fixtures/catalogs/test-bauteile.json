@@ -1,0 +1,80 @@
+{
+  "format": "struktura-catalog",
+  "format_version": 0,
+  "catalog": {
+    "key": "test.bauteil",
+    "title": "Testkatalog Bauteile (keine Herstellerdaten)",
+    "version": "0.1",
+    "manufacturer": "Test",
+    "validity": {"date": "2026-12-15", "source": "Testdaten Paket 24, frei erfunden", "license": "CC0"},
+    "trust": "untrusted",
+    "note": "Nur für Tests. Masse frei erfunden; echte Klappen und Durchlässe kommen aus Herstellerkatalogen."
+  },
+  "types": [
+    {
+      "key": "test.bauteil.klappe",
+      "name": "Testklappe rund",
+      "category": "damper",
+      "shape": "round",
+      "medium": ["Luft"],
+      "columns": [
+        {"name": "d", "dimension": "length"},
+        {"name": "l", "dimension": "length", "title": "Baulänge"},
+        {"name": "insertion", "dimension": "length"}
+      ],
+      "size_mode": {"mode": "list"},
+      "sizes": [
+        {"key": "160", "values": {"d": "160 mm", "l": "300 mm", "insertion": "40 mm"}},
+        {"key": "250", "values": {"d": "250 mm", "l": "300 mm", "insertion": "40 mm"}}
+      ],
+      "ports": [
+        {"name": "port[a]", "shape": "round", "dimension": [{"column": "d"}], "joint": "push", "gender": "male", "insertion": {"column": "insertion"}, "flow": "both",
+         "frame": {"position": ["0 mm", "0 mm", "0 mm"], "direction": [-1, 0, 0]}},
+        {"name": "port[b]", "shape": "round", "dimension": [{"column": "d"}], "joint": "push", "gender": "male", "insertion": {"column": "insertion"}, "flow": "both",
+         "frame": {"position": [{"column": "l"}, "0 mm", "0 mm"], "direction": [1, 0, 0]}}
+      ]
+    },
+    {
+      "key": "test.bauteil.schalldaempfer",
+      "name": "Testschalldämpfer rund mit Muffenenden",
+      "category": "equipment",
+      "shape": "round",
+      "medium": ["Luft"],
+      "columns": [
+        {"name": "d", "dimension": "length"},
+        {"name": "l", "dimension": "length", "title": "Baulänge"}
+      ],
+      "size_mode": {"mode": "list"},
+      "sizes": [
+        {"key": "250", "values": {"d": "250 mm", "l": "600 mm"}}
+      ],
+      "ports": [
+        {"name": "port[a]", "shape": "round", "dimension": [{"column": "d"}], "joint": "push", "gender": "female", "flow": "both",
+         "frame": {"position": ["0 mm", "0 mm", "0 mm"], "direction": [-1, 0, 0]}},
+        {"name": "port[b]", "shape": "round", "dimension": [{"column": "d"}], "joint": "push", "gender": "female", "flow": "both",
+         "frame": {"position": [{"column": "l"}, "0 mm", "0 mm"], "direction": [1, 0, 0]}}
+      ]
+    },
+    {
+      "key": "test.bauteil.durchlass",
+      "name": "Testdurchlass Decke mit Anschlusskasten",
+      "category": "terminal",
+      "shape": "round",
+      "medium": ["Luft"],
+      "columns": [
+        {"name": "b", "dimension": "length", "title": "Frontplatte"},
+        {"name": "h", "dimension": "length", "title": "Bauhöhe mit Kasten"},
+        {"name": "d", "dimension": "length", "title": "Anschlussstutzen"},
+        {"name": "insertion", "dimension": "length"}
+      ],
+      "size_mode": {"mode": "list"},
+      "sizes": [
+        {"key": "400/160", "values": {"b": "400 mm", "h": "250 mm", "d": "160 mm", "insertion": "40 mm"}}
+      ],
+      "ports": [
+        {"name": "port[a]", "shape": "round", "dimension": [{"column": "d"}], "joint": "push", "gender": "male", "insertion": {"column": "insertion"}, "flow": "both",
+         "frame": {"position": ["0 mm", "0 mm", {"column": "h"}], "direction": [0, 0, 1]}}
+      ]
+    }
+  ]
+}
