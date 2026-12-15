@@ -5,13 +5,13 @@
 //! über dem offenen Vorschlag) → `dry_run` endet hier → Vorschlag speichern (`VS-…`) → bei
 //! `apply: true` übernehmen (Policy Z14, Test-Approver B-12.11).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde_json::{Value, json};
 use stk_catalog::{Catalog, CommandEntry, CommandError, Context, ErrorCode, register, schema};
 use stk_foundation::id::{Clock, EntityId, IdGenerator, ShortId};
-use stk_model::{Hash, State};
+use stk_model::{Hash, Snapshot, State};
 
 use crate::actor::{Actor, CoreError};
 use crate::approver::ApproverPolicy;
@@ -80,6 +80,7 @@ const SESSION_READS: &[&str] = &[
     "proposal.list",
     "proposal.show",
     "proposal.status",
+    "proposal.check",
 ];
 
 /// Referenzentitäten sind schreibgeschützt (A20): nur `ifc.import` und `ref_model.*` ändern sie.
@@ -523,6 +524,7 @@ impl<C: Clock + Clone> Session<C> {
                     "confirmation_reasons": [],
                 })
             }
+            "proposal.check" => self.proposal_check(input)?,
             "proposal.status" => {
                 let sid = input["proposal"].as_str().unwrap_or_default();
                 let p = self.proposal_row(sid, "/proposal")?;
@@ -1244,6 +1246,133 @@ impl<C: Clock + Clone> Session<C> {
             "proposal": {"id": sid, "status": "withdrawn"},
             "result": {"proposal": sid, "status": "withdrawn"},
             "warnings": [], "notes": [], "next": [], "untrusted": []
+        }))
+    }
+
+    /// `proposal.check`: Ops des Vorschlags auf den aktuellen Stand anwenden (nur im Speicher),
+    /// Kern-Auffälligkeiten bestimmen und die Fachprüfung (Leser `proposal.check`, z. B. aus
+    /// `stk-place`) auf dem Ergebnis laufen lassen.
+    fn proposal_check(&mut self, input: &Value) -> Result<Value, CommandError> {
+        let sid = input["proposal"].as_str().unwrap_or_default().to_string();
+        let p = self.proposal_row(&sid, "/proposal")?;
+        let snap = self.actor.snapshot();
+        let mut anomalies: Vec<Value> = Vec::new();
+        let anomaly = |kind: &str, risk: &str, refs: Vec<String>, message: String| json!({"kind": kind, "risk": risk, "refs": refs, "message": message});
+        if p.state != "pending" && p.state != "awaiting_confirmation" {
+            return Err(CommandError::new(
+                ErrorCode::E_PROPOSAL_CLOSED,
+                format!("Vorschlag {sid} ist {}", p.state),
+            )
+            .field("/proposal"));
+        }
+        let ops = &p.changeset.ops;
+        if p.changeset.base_revision != snap.rev {
+            anomalies.push(anomaly(
+                "stale_base",
+                "low",
+                vec![],
+                format!(
+                    "Vorschlag auf Stand {}, aktuell ist Stand {}; geprüft gegen den aktuellen Stand",
+                    p.changeset.base_revision, snap.rev
+                ),
+            ));
+        }
+        if let Err(e) = read_only_guard(&snap.state, ops) {
+            anomalies.push(anomaly(
+                "read_only_reference",
+                "high",
+                vec![],
+                e.message.clone(),
+            ));
+        }
+        let label = |st: &State, id: &EntityId| {
+            st.entity(id)
+                .and_then(|e| e.short_id)
+                .map_or_else(|| id.0.to_string(), |s| s.to_string())
+        };
+        let created: BTreeSet<EntityId> = ops
+            .iter()
+            .filter_map(|o| match o {
+                Op::Create { id, .. } => Some(*id),
+                _ => None,
+            })
+            .collect();
+        for o in ops {
+            if let Op::Delete { id, .. } = o
+                && !created.contains(id)
+            {
+                anomalies.push(anomaly(
+                    "deletion",
+                    "medium",
+                    vec![label(&snap.state, id)],
+                    format!("Löscht bestehende Entität {}", label(&snap.state, id)),
+                ));
+            }
+        }
+        let applied = match crate::ops::apply(&snap.state, ops) {
+            Ok(a) => Some(a),
+            Err(e) => {
+                anomalies.push(anomaly(
+                    "conflict",
+                    "high",
+                    vec![],
+                    format!("Vorschlag lässt sich auf den aktuellen Stand nicht anwenden: {e}"),
+                ));
+                None
+            }
+        };
+        let mut checked = json!([]);
+        if let Some(a) = applied
+            && let Some(reader) = self.readers.get("proposal.check").cloned()
+        {
+            let touched: BTreeSet<String> = a
+                .touched
+                .iter()
+                .filter(|(id, _)| a.state.entity(id).is_some())
+                .map(|(id, _)| id.0.to_string())
+                .collect();
+            let post = Snapshot {
+                rev: snap.rev,
+                state: std::sync::Arc::new(a.state),
+            };
+            let actor = &self.actor;
+            let blobs = |h: &Hash| actor.blob(h).ok().flatten();
+            let r = reader.read(
+                json!({"proposal": sid, "touched": touched}),
+                &post,
+                &blobs,
+                &self.services,
+            )?;
+            if let Some(x) = r["anomalies"].as_array() {
+                anomalies.extend(x.iter().cloned());
+            }
+            checked = r["checks"].clone();
+        }
+        let rank = |v: &Value| match v["risk"].as_str() {
+            Some("high") => 0,
+            Some("medium") => 1,
+            _ => 2,
+        };
+        anomalies.sort_by(|a, b| {
+            (rank(a), a["kind"].to_string(), a["refs"].to_string()).cmp(&(
+                rank(b),
+                b["kind"].to_string(),
+                b["refs"].to_string(),
+            ))
+        });
+        let max = anomalies.first().map_or("none", |a| match rank(a) {
+            0 => "high",
+            1 => "medium",
+            _ => "low",
+        });
+        Ok(json!({
+            "proposal": sid,
+            "base_revision": p.changeset.base_revision,
+            "checked_against": snap.rev,
+            "ops": ops.len(),
+            "checks": checked,
+            "risk": max,
+            "anomalies": anomalies,
         }))
     }
 

@@ -19,6 +19,7 @@ pub mod partupdate;
 pub mod place;
 pub mod polyline;
 pub mod ports;
+pub mod propcheck;
 pub mod resize;
 pub mod scene;
 pub mod section;
@@ -42,6 +43,10 @@ pub fn readers() -> Vec<(
 )> {
     vec![
         ("model.snap_points", snap_reader()),
+        (
+            "proposal.check",
+            std::sync::Arc::new(propcheck::ProposalCheckReader),
+        ),
         (
             "model.validate",
             std::sync::Arc::new(validate::ValidateReader),

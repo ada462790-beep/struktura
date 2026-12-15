@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 58,
+  "implemented": 59,
   "commands": [
     {
       "command": "ahu.check",
@@ -7866,7 +7866,25 @@
     },
     {
       "command": "proposal.check",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "proposal": "VS-0002"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "proposal": "VS-0002",
+              "base_revision": 1,
+              "checked_against": 1,
+              "ops": 1,
+              "checks": [],
+              "risk": "none",
+              "anomalies": []
+            }
+          }
+        }
+      ],
       "purpose": "Vorschlag gegen Basis prüfen (Regeln, Kollision, IDS) ohne zu übernehmen; liefert `anomalies[]` mit Risiko",
       "level": "lesen",
       "side_effect": "keiner",
@@ -7875,10 +7893,35 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ProposalCheck",
+        "description": "Vorschlag gegen den aktuellen Stand prüfen, ohne zu übernehmen; liefert `anomalies[]` mit\nRisiko (A06). Felder von Claude am 15.12.2026 im Auftrag «alles selber» festgelegt.",
+        "type": "object",
+        "properties": {
+          "proposal": {
+            "type": "string",
+            "pattern": "^VS-[0-9]{4,}$"
+          }
+        },
+        "required": [
+          "proposal"
+        ],
+        "$id": "struktura://command/proposal.check/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/proposal.check/v1/output"
+      },
       "mcp_name": "proposal_check"
     },
     {
