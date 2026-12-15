@@ -662,7 +662,7 @@ fn plan(
                 "Abstand ≥ 0 angeben",
             ));
         }
-        let edge = lat["edge"].as_str().unwrap_or("axis");
+        let edge = lat["edge"].as_str().unwrap_or("side_near");
         let side_r = hull.body + hull.ins;
         let axis_off = match edge {
             "axis" => dist,

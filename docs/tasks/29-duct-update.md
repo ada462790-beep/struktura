@@ -35,8 +35,8 @@ gilt für alle Platzierbefehle gleich).
 
 ## Offene Frage
 
-1. LateralSpec hat im Schema `default: side_near`, der Code (seit Paket 21) nimmt ohne `edge` die
-   Achse. Soll der Schema-Default gelten? Betrifft `duct.create_polyline`, `duct.offset`,
+1. ~~LateralSpec-Default~~ Entschieden vom Auftraggeber am 15.12.2026: ohne `edge` gilt
+   `side_near` (Schema-Default). Umgesetzt in Paket 30 für `duct.create_polyline`, `duct.offset`,
    `duct.update`.
 
 Prüfen: `STK_IFCD_PYTHON=… STK_REQUIRE_IFCD=1 cargo test -p stk-place --test update`.

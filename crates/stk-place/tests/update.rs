@@ -181,3 +181,25 @@ fn doc_examples_are_contracts() {
         assert_eq!(env["result"], want["result"], "{env}");
     }
 }
+
+#[test]
+fn lateral_without_edge_measures_to_near_side() {
+    // Entscheid Auftraggeber 15.12.2026: ohne `edge` gilt `side_near` (Schema-Default).
+    let Some((_d, mut s)) = session() else { return };
+    let el = run(&mut s);
+    let x_of = |s: &mut S, edge: Option<&str>| -> f64 {
+        let mut lat = json!({"datum": "WD-0001.achse", "distance": "300 mm"});
+        if let Some(e) = edge {
+            lat["edge"] = json!(e);
+        }
+        let env = upd(s, json!({"element": el, "lateral": lat, "dry_run": true}))
+            .unwrap_or_else(|e| panic!("{e}"));
+        env["result"]["ports"][0]["position"][0]
+            .as_f64()
+            .unwrap_or(f64::NAN)
+    };
+    let axis = x_of(&mut s, Some("axis"));
+    let near = x_of(&mut s, None);
+    assert!(((near - axis).abs() - 125.0).abs() < 0.01, "{axis} {near}");
+    assert!((x_of(&mut s, Some("side_near")) - near).abs() < 0.01);
+}

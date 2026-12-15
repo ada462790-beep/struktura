@@ -452,7 +452,7 @@ fn plan_offset(
             ));
         }
         let side_r = hull.body + hull.ins;
-        let axis_off = match lat["edge"].as_str().unwrap_or("axis") {
+        let axis_off = match lat["edge"].as_str().unwrap_or("side_near") {
             "axis" => dist,
             "side_near" => dist + side_r,
             "side_far" => dist - side_r,
