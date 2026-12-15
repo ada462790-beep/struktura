@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 40,
+  "implemented": 41,
   "commands": [
     {
       "command": "ahu.check",
@@ -2403,7 +2403,44 @@
     },
     {
       "command": "duct.resize",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "element": "EL-0001",
+            "size": "200",
+            "dry_run": true
+          },
+          "output": {
+            "ok": true,
+            "dry_run": true,
+            "result": {
+              "element": "EL-0001",
+              "size": "200",
+              "fittings": [
+                {
+                  "id": "EL-0004",
+                  "kind": "reduction",
+                  "type": "lib:test.formstueck.reduktion_muffe",
+                  "size": "250/200",
+                  "article": null,
+                  "at": "EL-0003.port[a]",
+                  "rule": "Ø 250 → Ø 200 am verbundenen Ende → Reduktion",
+                  "auto": true
+                }
+              ],
+              "lengths": [
+                {
+                  "element": "EL-0001",
+                  "axis": {
+                    "value": 11530.0,
+                    "unit": "mm"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Querschnitt aus der Grössenreihe ändern; Formstücke (Reduktion/Übergang) werden nach Formstück-Automatik angepasst (A23)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -2413,10 +2450,48 @@
         "lueftung_planen",
         "platzieren"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "DuctResize",
+        "type": "object",
+        "properties": {
+          "element": {
+            "$ref": "struktura://schema/place/v1#/$defs/Ref"
+          },
+          "size": {
+            "$ref": "struktura://schema/place/v1#/$defs/SizeSpec"
+          },
+          "scope": {
+            "description": "element = nur dieses Stück; run = ganzer Zug gleicher Grösse",
+            "enum": [
+              "element",
+              "run"
+            ],
+            "default": "element"
+          },
+          "fittings": {
+            "$ref": "struktura://schema/place/v1#/$defs/FittingPolicy"
+          }
+        },
+        "required": [
+          "element",
+          "size"
+        ],
+        "$id": "struktura://command/duct.resize/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/duct.resize/v1/output"
+      },
       "mcp_name": "duct_resize"
     },
     {
