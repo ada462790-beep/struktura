@@ -167,6 +167,18 @@ entspricht der heutigen Planung. Grundlage für eine echte Messung ist Z49 monat
    Auftraggeber das freigibt (`docs/konzept/` nur mit Auftrag).
 5. **Ist das Nova-Netz K5 fertig gezeichnet?** 311 Kanalenden sind auch geometrisch offen (B9).
    Wenn das Modell ein Zwischenstand ist, misst K5 den Planungsstand und nicht den Export.
+   **Antwort Auftraggeber 16.12.: fertig gezeichnet.** Damit misst K5 den Export. Aufschlüsselung
+   der 311 offenen Enden: 27 Dachhauben (richtig offen), 42 näher als 0,3 m und 57 näher als 1 m
+   an einem portlosen `IfcProxy`, 185 ohne jedes Objekt im Umkreis von 1 m. Die Proxies (245,
+   meist 0,2–0,5 m gross, ohne Psets) sind vermutlich in Nova eingesetzte Herstellerblöcke
+   (Durchlässe, Geräte), die ohne Ports und ohne Klasse exportiert werden; das DXF desselben
+   Projekts zeigt auf dem Layer `IfcAirTerminal` deutlich mehr Durchlassgeometrie als die 26
+   `IfcAirTerminal` der IFC. Eine Höhenverschiebung zwischen den Geschossgruppen (B12) erklärt
+   die Lücken nicht (geprüft: Abgleich nach Verschiebung um 446,6 m bzw. 447,5 m bringt 1 Paar).
+   **Folge für Z17 Nova:** 6,7 % ohne Nacharbeit, Band «< 60 %». Der Verlust entsteht im Export
+   (fehlende Objekte und Ports), nicht in der Geometrie der Netzteile; `network.reconstruct`
+   allein hebt das nicht über rund 65–70 %. Ob Nova Exportoptionen hat, die Herstellerblöcke
+   mit Ports ausgeben, ist offen.
 4. **Dürfen anonymisierte Ausschnitte des Korpus als Testdaten ins Repo?** Ohne Erlaubnis bleiben
    die Dateien draussen.
 
