@@ -8,7 +8,8 @@ Protokoll v1: JSON-Lines über stdin/stdout, eine Nachricht je Zeile, UTF-8.
             Worker → {"id": <int>, "ok": false, "error": {"code": "E_…", "message": "…"}}
 
 Methoden: `ping`, `inspect`, `import` (Paket 13: schreibt die Objekte als JSON-Lines in `out`),
-`export` (Paket 49: schreibt ein vom Kern aufbereitetes Modell als IFC4 nach `out`). Nur mit STK_IFCD_TEST=1 zusätzlich `__crash` und `__hang` für die
+`export` (Paket 49: schreibt ein vom Kern aufbereitetes Modell als IFC4 nach `out`), `products`
+(Paket 73: Herstellerbauteile mit Ports und Hüllquader für den Katalog-Umwandler). Nur mit STK_IFCD_TEST=1 zusätzlich `__crash` und `__hang` für die
 Absturz- und Hänger-Injektion (B-12, Worker-Grenze).
 
 Der Worker parst nur; Abbildung, Identitätsregeln und Fachlogik liegen im Rust-Kern (B-10.1). Er hat
@@ -476,6 +477,99 @@ def export(params):
     }
 
 
+def _pset_values(element):
+    """Eigenschaftssätze als {Satz: {Name: Wert}}; nur Zahlen, Wahrheitswerte und Texte (≤ 500 Zeichen)."""
+    import ifcopenshell.util.element
+
+    out = {}
+    for name, values in sorted(ifcopenshell.util.element.get_psets(element).items()):
+        kept = {}
+        for k, v in sorted(values.items()):
+            if k == "id":
+                continue
+            if isinstance(v, bool) or isinstance(v, (int, float)):
+                kept[k] = v
+            elif isinstance(v, str):
+                kept[k] = v[:500]
+        if kept:
+            out[name] = kept
+    return out
+
+
+def products(params):
+    """Herstellerbauteil-IFC (z. B. MEPcontent) lesen: je Element mit Anschlüssen Klasse, Namen,
+    Eigenschaftssätze, Hüllquader und Ports im Koordinatensystem des Elements (mm). Die Abbildung auf
+    Katalogtypen macht der Kern (stk_ifc::catalog)."""
+    import ifcopenshell
+    import ifcopenshell.geom
+    import ifcopenshell.util.element
+    import ifcopenshell.util.placement
+    import ifcopenshell.util.system
+    import ifcopenshell.util.unit
+    import numpy as np
+
+    path = params.get("path")
+    if not isinstance(path, str):
+        raise WorkerError("E_VALIDATION", "path fehlt")
+    try:
+        f = ifcopenshell.open(path)
+    except Exception as e:
+        raise WorkerError("E_IMPORT_FAILED", f"IFC nicht lesbar: {type(e).__name__}: {e}")
+    k = float(ifcopenshell.util.unit.calculate_unit_scale(f)) * 1000.0  # Modelleinheit → mm
+    settings = ifcopenshell.geom.settings()
+
+    def r(x):
+        return round(float(x), 2) + 0.0
+
+    out = []
+    for e in sorted(f.by_type("IfcElement"), key=lambda x: x.GlobalId):
+        if e.is_a("IfcDistributionPort") or e.is_a("IfcOpeningElement"):
+            continue
+        ports = ifcopenshell.util.system.get_ports(e)
+        if getattr(e, "ObjectPlacement", None) is None:
+            continue
+        m = np.array(ifcopenshell.util.placement.get_local_placement(e.ObjectPlacement), dtype=float)
+        inv = np.linalg.inv(m)
+        bbox = None
+        try:
+            shape = ifcopenshell.geom.create_shape(settings, e)
+            v = np.array(shape.geometry.verts, dtype=float).reshape(-1, 3) * 1000.0  # Geometrie in m
+            if len(v):
+                bbox = {"min": [r(x) for x in v.min(0)], "max": [r(x) for x in v.max(0)]}
+        except Exception:
+            bbox = None
+        plist = []
+        for p in ports:
+            if getattr(p, "ObjectPlacement", None) is None:
+                continue
+            pm = inv @ np.array(ifcopenshell.util.placement.get_local_placement(p.ObjectPlacement), dtype=float)
+            plist.append(
+                {
+                    "name": _text(p.Name),
+                    "flow": _text(getattr(p, "FlowDirection", None)),
+                    "predefined": _text(getattr(p, "PredefinedType", None)),
+                    "system_type": _text(getattr(p, "SystemType", None)),
+                    "position": [r(pm[i][3] * k) for i in range(3)],
+                    "z": [round(float(pm[i][2]), 6) + 0.0 for i in range(3)],
+                }
+            )
+        t = ifcopenshell.util.element.get_type(e)
+        out.append(
+            {
+                "class": e.is_a(),
+                "global_id": e.GlobalId,
+                "name": _text(e.Name),
+                "predefined": _text(getattr(e, "PredefinedType", None)),
+                "type_name": _text(t.Name) if t is not None else None,
+                "psets": _pset_values(e),
+                "type_psets": _pset_values(t) if t is not None else {},
+                "bbox": bbox,
+                "ports": plist,
+            }
+        )
+    return {"schema": f.schema, "length_unit_mm": k, "products": out}
+
+
 def handle(method, params):
     if method == "ping":
         return {"pong": True}
@@ -485,6 +579,8 @@ def handle(method, params):
         return import_(params)
     if method == "export":
         return export(params)
+    if method == "products":
+        return products(params)
     if TEST_MODE and method == "__crash":
         sys.stdout.flush()
         os._exit(137)

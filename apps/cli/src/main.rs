@@ -14,6 +14,9 @@ const USAGE: &str = "Aufruf:
                                                     Befehl über die Sitzung ausführen (gleicher Weg wie MCP)
   struktura library import [--library <datei.stklib>] <katalog.json>…   Kataloge (Format v0) in die Bürobibliothek
   struktura library lint <katalog.json>…            Katalogformat v0 prüfen (Schema-Lint)
+  struktura library from-ifc --out <katalog.json> --key <präfix> [--title <t>] [--date <JJJJ-MM-TT>]
+                             [--manufacturer <h>] [--source <q>] <bauteil.ifc>…
+                                                    Hersteller-IFCs mit Ports in einen Katalog (Format v0) umwandeln
   struktura fixture <befehle.cmds.jsonl> <datei.stk>  Befehlsfolge mit festem Takt abspielen, Golden-Hash ausgeben
   struktura mcp [--project <datei.stk>] [--token-file <datei>] [--http 127.0.0.1:<port>] [--approver-policy <datei>]
                                                     MCP-Server (stdio, ohne --project mit project_open/project_create;
@@ -57,6 +60,7 @@ fn main() -> ExitCode {
             };
             report(stk_adapters::library_import(lib, &files))
         }
+        ["library", "from-ifc", rest @ ..] => from_ifc(rest),
         ["library", "lint", files @ ..] => {
             let files: Vec<&Path> = files.iter().map(Path::new).collect();
             report(stk_adapters::library_lint(&files))
@@ -370,4 +374,82 @@ fn report(r: Result<String, String>) -> ExitCode {
             ExitCode::from(1)
         }
     }
+}
+
+fn from_ifc(args: &[&str]) -> ExitCode {
+    let mut out = None;
+    let mut opt = stk_ifc_options();
+    let mut files = Vec::new();
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let mut val = |name: &str| -> Option<String> {
+            let v = it.next().map(|s| (*s).to_string());
+            if v.is_none() {
+                eprintln!("{name} braucht einen Wert");
+            }
+            v
+        };
+        match *a {
+            "--out" => out = val("--out"),
+            "--key" => match val("--key") {
+                Some(v) => opt.key = v,
+                None => return ExitCode::from(2),
+            },
+            "--title" => match val("--title") {
+                Some(v) => opt.title = v,
+                None => return ExitCode::from(2),
+            },
+            "--date" => match val("--date") {
+                Some(v) => opt.date = v,
+                None => return ExitCode::from(2),
+            },
+            "--manufacturer" => opt.manufacturer = val("--manufacturer"),
+            "--source" => match val("--source") {
+                Some(v) => opt.source = v,
+                None => return ExitCode::from(2),
+            },
+            f => files.push(Path::new(f)),
+        }
+    }
+    let (Some(out), false) = (out, opt.key.is_empty()) else {
+        eprintln!("--out und --key sind Pflicht\n{USAGE}");
+        return ExitCode::from(2);
+    };
+    if opt.title.is_empty() {
+        opt.title = format!("Hersteller-IFC {}", opt.key);
+    }
+    report(stk_adapters::library_from_ifc(
+        Path::new(&out),
+        &opt,
+        &files,
+    ))
+}
+
+fn stk_ifc_options() -> stk_adapters::IfcCatalogOptions {
+    stk_adapters::IfcCatalogOptions {
+        key: String::new(),
+        title: String::new(),
+        date: today(),
+        manufacturer: None,
+        source: "Hersteller-IFC".into(),
+    }
+}
+
+/// Heutiges Datum (UTC) als JJJJ-MM-TT für `validity.date`; Werkzeug ausserhalb des Kerns.
+fn today() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs()) as i64;
+    let days = secs.div_euclid(86_400);
+    // Zivilkalender aus Tagen seit 1970 (Howard Hinnant, gemeinfrei)
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02}")
 }

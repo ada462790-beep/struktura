@@ -154,6 +154,8 @@ pub(crate) fn load_part_kit(
         "damper" | "fire_damper" | "vav" => cat == "damper",
         "valve" | "measuring_point" => cat == "valve" || cat == "damper",
         "silencer" | "other" => !matches!(cat.as_str(), "duct" | "pipe" | "fitting" | "connector"),
+        // nur über ahu.place (part.place lässt die Kategorie im Schema nicht zu)
+        "equipment" => cat == "equipment",
         _ => false,
     };
     if !fits {
@@ -402,6 +404,7 @@ fn prefix(category: &str) -> &'static str {
         "fire_damper" => "BK",
         "vav" => "VR",
         "silencer" => "SD",
+        "equipment" => "GR",
         _ => "AR",
     }
 }
@@ -414,7 +417,7 @@ struct Placed {
 }
 
 #[allow(clippy::too_many_lines)]
-fn plan_place(
+pub(crate) fn plan_place(
     inp: &PartPlace,
     part: &PartKit,
     library: Option<&std::path::Path>,

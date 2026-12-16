@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 81,
+  "implemented": 82,
   "commands": [
     {
       "command": "ahu.check",
@@ -40,7 +40,44 @@
     },
     {
       "command": "ahu.place",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "type": "lib:test.hersteller.tg_350_r",
+            "size": "160",
+            "placement": {
+              "point": {
+                "xyz": [
+                  "22000 mm",
+                  "1500 mm",
+                  "12900 mm"
+                ]
+              },
+              "rotation": 90
+            },
+            "systems": {
+              "port[b]": "subsystem:ZUL-1"
+            }
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "id": "GR-0001",
+              "placement": "point",
+              "elements": [],
+              "connectors": [],
+              "ports_open": [
+                "GR-0001.port[a]",
+                "GR-0001.port[b]",
+                "GR-0001.port[c]",
+                "GR-0001.port[d]",
+                "GR-0001.port[rohr_1]",
+                "GR-0001.port[rohr_2]"
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Lüftungsgerät platzieren und mit Teilsystemen verbinden",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -49,10 +86,61 @@
       "profiles": [
         "lueftung_planen"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AhuPlace",
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "struktura://schema/place/v1#/$defs/TypeRef"
+          },
+          "size": {
+            "$ref": "struktura://schema/place/v1#/$defs/SizeSpec"
+          },
+          "placement": {
+            "$ref": "struktura://schema/place/v1#/$defs/Placement"
+          },
+          "systems": {
+            "description": "Anschluss → Teilsystem, z. B. {\"port[a]\": \"subsystem:AUL-1\"}",
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^port\\[[a-z0-9_]+\\]$"
+            },
+            "additionalProperties": {
+              "$ref": "struktura://schema/ref/entity"
+            }
+          },
+          "design": {
+            "description": "Auslegungswerte, z. B. {\"flow\": \"350 m3/h\"} (Normvolumenstrom, F10)",
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          }
+        },
+        "required": [
+          "type",
+          "size",
+          "placement"
+        ],
+        "$id": "struktura://command/ahu.place/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/ahu.place/v1/output"
+      },
       "mcp_name": "ahu_place"
     },
     {

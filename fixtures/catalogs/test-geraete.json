@@ -1,0 +1,222 @@
+{
+ "format": "struktura-catalog",
+ "format_version": 0,
+ "catalog": {
+  "key": "test.hersteller",
+  "title": "Synthetische Geräte (aus IFC)",
+  "version": "2026-12-16",
+  "manufacturer": "Musterlüftung",
+  "validity": {
+   "date": "2026-12-16",
+   "source": "Hersteller-IFC"
+  },
+  "trust": "untrusted",
+  "note": "Synthetisch: erzeugt mit `struktura library from-ifc --key test.hersteller --date 2026-12-16 fixtures/ifc/hersteller/geraet-synthetisch.ifc` (Paket 73)."
+ },
+ "types": [
+  {
+   "key": "test.hersteller.tg_350_r",
+   "name": "TG-350 R",
+   "category": "equipment",
+   "shape": "round",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length",
+     "title": "Anschluss-Ø"
+    },
+    {
+     "name": "b",
+     "dimension": "length",
+     "title": "Breite (x)"
+    },
+    {
+     "name": "t",
+     "dimension": "length",
+     "title": "Tiefe (y)"
+    },
+    {
+     "name": "h",
+     "dimension": "length",
+     "title": "Höhe"
+    },
+    {
+     "name": "dk",
+     "dimension": "length",
+     "title": "Rohranschluss-Ø"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "160",
+     "values": {
+      "d": "160 mm",
+      "b": "700 mm",
+      "t": "600 mm",
+      "h": "800 mm",
+      "dk": "32 mm"
+     },
+     "article_number": "TG350R"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "medium": "Luft",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "in",
+     "frame": {
+      "position": [
+       "-200 mm",
+       "-150 mm",
+       "800 mm"
+      ],
+      "direction": [
+       0.0,
+       0.0,
+       1.0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "medium": "Luft",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "out",
+     "frame": {
+      "position": [
+       "200 mm",
+       "-150 mm",
+       "800 mm"
+      ],
+      "direction": [
+       0.0,
+       0.0,
+       1.0
+      ]
+     }
+    },
+    {
+     "name": "port[c]",
+     "medium": "Luft",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "out",
+     "frame": {
+      "position": [
+       "-200 mm",
+       "150 mm",
+       "800 mm"
+      ],
+      "direction": [
+       0.0,
+       0.0,
+       1.0
+      ]
+     }
+    },
+    {
+     "name": "port[d]",
+     "medium": "Luft",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "in",
+     "frame": {
+      "position": [
+       "200 mm",
+       "150 mm",
+       "800 mm"
+      ],
+      "direction": [
+       0.0,
+       0.0,
+       1.0
+      ]
+     }
+    },
+    {
+     "name": "port[rohr_1]",
+     "medium": "Kondensat",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "dk"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "in",
+     "frame": {
+      "position": [
+       "-250 mm",
+       "0 mm",
+       "5 mm"
+      ],
+      "direction": [
+       0.0,
+       0.0,
+       -1.0
+      ]
+     }
+    },
+    {
+     "name": "port[rohr_2]",
+     "medium": "Kondensat",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "dk"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "in",
+     "frame": {
+      "position": [
+       "250 mm",
+       "0 mm",
+       "5 mm"
+      ],
+      "direction": [
+       0.0,
+       0.0,
+       -1.0
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
