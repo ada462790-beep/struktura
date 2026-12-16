@@ -159,6 +159,7 @@ impl ExternalPlanner for ViewCreatePlanPlanner {
                 labels: true,
                 reference,
                 plan: None,
+                annotations: &[],
             },
         )?;
         let lid = stk_core::cmds::resolve(st, &inp.level, "/level")?;

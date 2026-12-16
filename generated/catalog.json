@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 79,
+  "implemented": 80,
   "commands": [
     {
       "command": "ahu.check",
@@ -174,17 +174,157 @@
     },
     {
       "command": "annotation.place",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "view": "PL-0001",
+            "kind": "note",
+            "at": {
+              "xyz": [
+                "4500 mm",
+                "12500 mm",
+                "0 mm"
+              ]
+            },
+            "text": "WICHTIG\nKanäle vor Montage mit Bauleitung abstimmen"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "id": "PL-0001.annotation[1]",
+              "view": "PL-0001",
+              "annotation": {
+                "n": 1,
+                "kind": "note",
+                "at": [
+                  4500.0,
+                  12500.0
+                ],
+                "text": "WICHTIG\nKanäle vor Montage mit Bauleitung abstimmen"
+              }
+            }
+          }
+        },
+        {
+          "input": {
+            "view": "PL-0001",
+            "kind": "stage_line",
+            "at": {
+              "xyz": [
+                "12000 mm",
+                "-500 mm",
+                "0 mm"
+              ]
+            },
+            "to": {
+              "xyz": [
+                "12000 mm",
+                "13000 mm",
+                "0 mm"
+              ]
+            },
+            "text": "Etappe 1 | Etappe 2"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "id": "PL-0001.annotation[2]",
+              "view": "PL-0001",
+              "annotation": {
+                "n": 2,
+                "kind": "stage_line",
+                "at": [
+                  12000.0,
+                  -500.0
+                ],
+                "to": [
+                  12000.0,
+                  13000.0
+                ],
+                "text": "Etappe 1 | Etappe 2"
+              }
+            }
+          }
+        }
+      ],
       "purpose": "Freitext oder Symbol (Nordpfeil, Schnittmarke, Höhenkote) platzieren",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
       "job": false,
       "milestone": "I2",
       "profiles": [],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnnotationPlace",
+        "description": "Freitext, Hinweis-Box oder Etappenlinie in einer Planansicht platzieren.",
+        "type": "object",
+        "properties": {
+          "view": {
+            "description": "Planansicht aus `view.create_plan`, z. B. `PL-0001`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "$ref": "#/$defs/AnnotationKind"
+          },
+          "at": {
+            "description": "Lage (PointRef, C §6.0): Text-Mitte, linke obere Ecke der Box bzw. Anfang der Linie."
+          },
+          "to": {
+            "description": "Ende der Etappenlinie (PointRef); nur bei `stage_line`."
+          },
+          "text": {
+            "description": "Text; bei `text` und `note` nötig, bei `stage_line` die Beschriftung (z. B. «Etappe 1 | Etappe 2»).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "$defs": {
+          "AnnotationKind": {
+            "description": "Art der Anmerkung.",
+            "oneOf": [
+              {
+                "description": "Freitext (schwarz).",
+                "type": "string",
+                "const": "text"
+              },
+              {
+                "description": "Hinweis-Box: roter Rahmen mit Text, Zeilen mit `\\n` getrennt.",
+                "type": "string",
+                "const": "note"
+              },
+              {
+                "description": "Etappenlinie: rote strichpunktierte Linie von `at` nach `to`, Text in der Mitte.",
+                "type": "string",
+                "const": "stage_line"
+              }
+            ]
+          }
+        },
+        "required": [
+          "view",
+          "kind",
+          "at"
+        ],
+        "$id": "struktura://command/annotation.place/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/annotation.place/v1/output"
+      },
       "mcp_name": "annotation_place"
     },
     {
