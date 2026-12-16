@@ -33,6 +33,7 @@ pub mod system;
 pub mod topology;
 pub mod update;
 pub mod validate;
+pub mod wall;
 
 /// Leser für `model.snap_points`, zum Einhängen in `Session::readers`.
 pub fn snap_reader() -> std::sync::Arc<dyn stk_core::jobs::ExternalReader> {
@@ -129,6 +130,7 @@ pub fn planners() -> Vec<(
             std::sync::Arc::new(pipe::PipePlanner { two: true }),
         ),
         ("pipe.update", std::sync::Arc::new(pipe::PipeUpdatePlanner)),
+        ("wall.create", std::sync::Arc::new(wall::WallCreatePlanner)),
         (
             "pipe.set_slope",
             std::sync::Arc::new(setslope::PipeSetSlopePlanner),

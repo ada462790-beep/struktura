@@ -308,8 +308,16 @@ pub(crate) struct Axis {
     pub(crate) b: P3,
 }
 
+/// Geometrie einer Referenzentität (`ref_geometry`) bzw. einer eigenen Wand (`geometry`).
+fn geometry_of(e: &Entity) -> Option<&Value> {
+    e.components
+        .get("ref_geometry")
+        .or_else(|| e.components.get("geometry"))
+        .map(|c| &c.data)
+}
+
 fn bbox_of(e: &Entity) -> Option<Aabb> {
-    let bb = &e.components.get("ref_geometry")?.data["bbox"];
+    let bb = &geometry_of(e)?["bbox"];
     let p = |k: &str| -> Option<P3> {
         let a = bb[k].as_array()?;
         Some([len_m(a.first()?)?, len_m(a.get(1)?)?, len_m(a.get(2)?)?])
@@ -373,9 +381,7 @@ pub(crate) fn build_index_state(st: &State) -> Index {
         }
         let (Some(bb), Some(mesh)) = (
             bbox_of(e),
-            e.components
-                .get("ref_geometry")
-                .and_then(|c| serde_json::from_value::<Hash>(c.data["mesh"].clone()).ok()),
+            geometry_of(e).and_then(|g| serde_json::from_value::<Hash>(g["mesh"].clone()).ok()),
         ) else {
             continue;
         };
@@ -383,10 +389,30 @@ pub(crate) fn build_index_state(st: &State) -> Index {
             .short_id
             .map(|s| s.to_string())
             .unwrap_or_else(|| e.id.0.to_string());
+        // Referenz: IFC-Geschoss (GlobalId); eigene Wand: eigenes Geschoss (Kurz-ID).
         let storey = e
             .components
             .get("provenance")
-            .and_then(|c| c.data["storey"].as_str().map(str::to_string));
+            .and_then(|c| c.data["storey"].as_str().map(str::to_string))
+            .or_else(|| {
+                e.components
+                    .get("wall")
+                    .and_then(|c| c.data["level"].as_str().map(str::to_string))
+            });
+        // Achse einer eigenen Wand als Linie `WD-….achse` (A13).
+        if let Some(w) = e.components.get("wall") {
+            let pt = |k: &str| -> Option<P3> {
+                let v = w.data["axis"][k].as_array()?;
+                Some([len_m(v.first()?)?, len_m(v.get(1)?)?, len_m(v.get(2)?)?])
+            };
+            if let (Some(s), Some(t)) = (pt("start"), pt("end")) {
+                idx.axes.push(Axis {
+                    tag: format!("{label}.achse"),
+                    a: s,
+                    b: t,
+                });
+            }
+        }
         boxes.push((bb, idx.items.len()));
         idx.items.push(Item {
             label,
@@ -521,8 +547,12 @@ impl SnapReader {
         let tag = r
             .strip_prefix("grid:")
             .map(|t| t.trim_matches('"'))
+            .or_else(|| r.ends_with(".achse").then_some(r))
             .ok_or_else(|| {
-                CommandError::validation(field, "Achse als «grid:<Bezeichnung>» angeben")
+                CommandError::validation(
+                    field,
+                    "Achse als «grid:<Bezeichnung>» oder Wandachse «WD-….achse» angeben",
+                )
             })?;
         let found: Vec<&Axis> = idx.axes.iter().filter(|a| a.tag == tag).collect();
         match found.as_slice() {
@@ -706,10 +736,13 @@ impl ExternalReader for SnapReader {
                 .and_then(|m| idx.transforms.get(&m).copied())
                 .unwrap_or(Rigid::IDENTITY);
             if let Some(l) = &level {
-                let mapped = it
-                    .rm
-                    .and_then(|m| idx.level_map.get(&m))
-                    .and_then(|m| it.storey.as_ref().and_then(|s| m.get(s)));
+                let mapped = match it.rm {
+                    Some(m) => idx
+                        .level_map
+                        .get(&m)
+                        .and_then(|m| it.storey.as_ref().and_then(|s| m.get(s))),
+                    None => it.storey.as_ref(),
+                };
                 if mapped != Some(l) {
                     continue;
                 }
