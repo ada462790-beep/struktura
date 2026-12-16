@@ -147,3 +147,12 @@ Aus den Plänen des Auftraggebers (A-003224_EIN, A-003324_MON Steigzone):
   Montageplan A-003324 MON DG.1. Spalten zu zwei Kästen, unten beginnend, von rechts nach links.
   Die Grösse steht hinter dem Typ, wenn sie nicht schon im Typnamen steckt.
 - Prüfen: `parts_get_position_numbers_and_table`.
+
+### Nachtrag Paket 84: Flexrohr-Beschriftung wie im Einlageplan
+
+Vorbild: Einlageplan OG01 (A-003224 EIN): Flexrohre tragen nur «Ø 90», kurz vor dem Rohrende ein
+schräger Strich über das Rohr, von dort eine Hinweislinie quer zum Rohr, der Text steht auf der
+Linie. `planstil::flex_label` zeichnet das für Flexrohre (`is_flex`) statt der Kanalbeschriftung
+«Ø … UK …»; der Strich liegt 1,5·d vor dem Achsende (höchstens Mitte des letzten Abschnitts), die
+Schrift läuft nach rechts oder nach oben. Prüfung: Unit-Test `flex_label_on_leader_across_pipe`.
+Annahme: Das Achsende ist das Durchlass-Ende (so legt der Planer das Flexrohr an).
