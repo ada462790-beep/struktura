@@ -126,3 +126,59 @@ fn agent_needs_confirmation_and_errors() {
     let e = export(&mut a, json!({"path": "x.ifc", "system": "GE-0001"})).expect_err("system");
     assert_eq!(err_code(&e), "E_VALIDATION", "{e}");
 }
+
+#[test]
+fn pipes_export_as_pipe_segments_with_pipe_ports() {
+    let Some((d, mut s)) = setup() else { return };
+    s.call(
+        "system.create",
+        json!({"name": "Kondensat", "medium": "wastewater", "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    s.call(
+        "system.create_subsystem",
+        json!({"system": "AN-0002", "kind": "KON", "name": "KON-1", "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    s.call(
+        "pipe.create_polyline",
+        json!({"type": "lib:test.press.rohr", "size": "20", "system": "SY-0002",
+               "route": {"points": [{"xyz": ["1000 mm", "1000 mm", "0 mm"]},
+                                    {"xyz": ["5000 mm", "1000 mm", "0 mm"]},
+                                    {"xyz": ["5000 mm", "3000 mm", "0 mm"]}],
+                         "height": {"edge": "axis", "datum": "DE-0001.uk", "offset": "-600 mm"}},
+               "slope": {"value": "1 %", "direction": "flow"},
+               "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let env = export(
+        &mut s,
+        json!({"path": "kon.ifc", "system": "SY-0002", "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let r = &env["result"];
+    assert_eq!(r["elements"], json!(3), "{r}"); // 2 Rohre + Bogen
+    assert_eq!(r["applied"]["validation"]["errors"], json!(0), "{r}");
+    let txt = std::fs::read_to_string(d.path().join("kon.ifc")).expect("ifc");
+    for needle in [
+        "IFCPIPESEGMENT(",
+        "IFCPIPEFITTING(",
+        ".BEND.",
+        ".PIPE.,.DRAINAGE.",
+        "'KON-1'",
+    ] {
+        assert!(txt.contains(needle), "fehlt {needle}");
+    }
+    assert!(
+        !txt.contains("IFCDUCT"),
+        "Kanal im Rohr-Teilsystem exportiert"
+    );
+    // Lüftung bleibt Lüftung.
+    export(
+        &mut s,
+        json!({"path": "zul.ifc", "system": "SY-0001", "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let zul = std::fs::read_to_string(d.path().join("zul.ifc")).expect("ifc");
+    assert!(zul.contains(".DUCT.,.VENTILATION.") && !zul.contains("IFCPIPE"));
+}

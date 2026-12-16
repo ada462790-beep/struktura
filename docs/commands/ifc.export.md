@@ -20,6 +20,11 @@ bereitet Klassen, Typen, Ports, Systeme und Körper auf; der IFC-Worker schreibt
   Artikel, Grösse). Ports als `IfcDistributionPort` (DUCT, VENTILATION) über `IfcRelNests`,
   Verbindungen als `IfcRelConnectsPorts`, Teilsysteme als `IfcDistributionSystem` VENTILATION mit
   `IfcRelAssignsToGroup` und `IfcRelServicesBuildings`. Körper als `IfcTriangulatedFaceSet` in mm.
+- Rohre (Paket 53): Rohr `IfcPipeSegment` RIGIDSEGMENT, Formstücke in Rohrnetz-Teilsystemen
+  (VL/RL/KON) `IfcPipeFitting` mit denselben PredefinedTypes, Ports PIPE. Systemart aus Teilsystem
+  und Medium der Anlage: KON → DRAINAGE, Luft → VENTILATION, Abwasser → WASTEWATER, Trinkwasser →
+  DOMESTICCOLDWATER, Kältemittel → REFRIGERATION; Wasser und Glykol → NOTDEFINED (ob geheizt oder
+  gekühlt wird, sagt das Modell noch nicht).
 - GlobalIds: Elemente aus der eigenen UUID, abgeleitete Objekte (Ports, Typen, Beziehungen) als
   UUIDv5 aus Eltern-UUID und benannter Rolle. Gleicher Stand → gleicher Dateiinhalt (fester Kopf).
 - Antwort: `path`, `profile`, `schema`, `elements`, `types`, `systems`, `ports`, `connections`,

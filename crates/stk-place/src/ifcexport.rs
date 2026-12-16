@@ -304,7 +304,7 @@ fn shells(e: &Entity, ports: &[PortIn]) -> Vec<Value> {
         .filter_map(v3)
         .collect();
     let dmax = ports.iter().map(|p| p.d).fold(0.0, f64::max).max(1.0);
-    if e.category == "duct" && axis.len() >= 2 {
+    if (e.category == "duct" || e.category == "pipe") && axis.len() >= 2 {
         paths.push((axis.iter().map(|p| (*p, dmax / 2.0)).collect(), n_of(dmax)));
     } else if generator == "gen:bogen_rund"
         && ports.len() == 2
@@ -366,7 +366,11 @@ fn shells(e: &Entity, ports: &[PortIn]) -> Vec<Value> {
 }
 
 /// IFC-Klasse und PredefinedType nach B-10.3.3.
-fn ifc_class(e: &Entity, generator: &str) -> (&'static str, &'static str, Option<String>) {
+fn ifc_class(
+    e: &Entity,
+    generator: &str,
+    piping: bool,
+) -> (&'static str, &'static str, Option<String>) {
     match e.category.as_str() {
         "duct" => ("IfcDuctSegment", "RIGIDSEGMENT", None),
         "pipe" => ("IfcPipeSegment", "RIGIDSEGMENT", None),
@@ -380,7 +384,15 @@ fn ifc_class(e: &Entity, generator: &str) -> (&'static str, &'static str, Option
                 _ => "USERDEFINED",
             };
             let ot = (p == "USERDEFINED").then(|| generator.trim_start_matches("gen:").to_string());
-            ("IfcDuctFitting", p, ot)
+            (
+                if piping {
+                    "IfcPipeFitting"
+                } else {
+                    "IfcDuctFitting"
+                },
+                p,
+                ot,
+            )
         }
         "terminal" => ("IfcAirTerminal", "DIFFUSER", None),
         "fire_damper" => ("IfcDamper", "FIREDAMPER", None),
@@ -391,6 +403,40 @@ fn ifc_class(e: &Entity, generator: &str) -> (&'static str, &'static str, Option
         "measuring_point" => ("IfcFlowMeter", "USERDEFINED", Some("Messstelle".into())),
         other => ("IfcFlowController", "USERDEFINED", Some(other.to_string())),
     }
+}
+
+/// Teilsystem → (Rohrnetz?, IfcDistributionSystemEnum). Luft = VENTILATION; Wasser/Glykol sagen
+/// nicht, ob geheizt oder gekühlt wird → NOTDEFINED (kein geratener Wert).
+fn system_kind(st: &State, sub: &EntityId) -> (bool, &'static str) {
+    let Some(e) = st.entity(sub) else {
+        return (false, "VENTILATION");
+    };
+    let kind = e
+        .components
+        .get("subsystem")
+        .and_then(|c| c.data["kind"].as_str())
+        .unwrap_or_default();
+    let medium = st
+        .relations
+        .values()
+        .filter(|r| r.rtype == "part_of" && r.from == *sub)
+        .filter_map(|r| st.entity(&r.to))
+        .find_map(|p| {
+            p.components
+                .get("plant")
+                .and_then(|c| c.data["medium"].as_str())
+        })
+        .unwrap_or("air");
+    let piping = matches!(kind, "VL" | "RL" | "KON");
+    let enum_ = match (kind, medium) {
+        ("KON", _) => "DRAINAGE",
+        (_, "air") => "VENTILATION",
+        (_, "wastewater") => "WASTEWATER",
+        (_, "drinking_water") => "DOMESTICCOLDWATER",
+        (_, "refrigerant") => "REFRIGERATION",
+        _ => "NOTDEFINED",
+    };
+    (piping, enum_)
 }
 
 fn subsystem_of(st: &State, id: &EntityId) -> Option<EntityId> {
@@ -484,7 +530,10 @@ fn build_model(st: &State, inp: &IfcExport, project_id: &str) -> Result<Value, C
             skipped_geom.push(label(e));
             continue;
         }
-        let (class, pt, ot) = ifc_class(e, &generator);
+        let sub = subsystem_of(st, &e.id);
+        let (sub_piping, system_type) = sub.map_or((false, "VENTILATION"), |x| system_kind(st, &x));
+        let piping = sub_piping || e.category == "pipe";
+        let (class, pt, ot) = ifc_class(e, &generator, piping);
         let zmid = ports.iter().map(|p| p.pos[2]).sum::<f64>() / ports.len().max(1) as f64;
         let type_key = item.data["type"]
             .as_str()
@@ -500,7 +549,7 @@ fn build_model(st: &State, inp: &IfcExport, project_id: &str) -> Result<Value, C
                        "predefined_type": pt, "name": type_key})
             });
         }
-        if let Some(sys) = subsystem_of(st, &e.id) {
+        if let Some(sys) = sub {
             systems.entry(sys).or_default().push(e.id.0.to_string());
         }
         port_count += ports.len();
@@ -515,6 +564,8 @@ fn build_model(st: &State, inp: &IfcExport, project_id: &str) -> Result<Value, C
             "type": type_id,
             "article": article,
             "size": item.data["size"],
+            "port_type": if piping { "PIPE" } else { "DUCT" },
+            "system_type": system_type,
             "shells": geom,
             "ports": ports.iter().map(|p| json!({"name": p.name,
                 "position": [q(p.pos[0]), q(p.pos[1]), q(p.pos[2])],
@@ -543,7 +594,7 @@ fn build_model(st: &State, inp: &IfcExport, project_id: &str) -> Result<Value, C
             let e = st.entity(&sid)?;
             els.sort();
             Some(json!({"uuid": sid.0.to_string(), "name": e.name.clone().unwrap_or_else(|| label(e)),
-                        "kennung": label(e), "elements": els}))
+                        "kennung": label(e), "system_type": system_kind(st, &sid).1, "elements": els}))
         })
         .collect();
     let types: Vec<Value> = types
