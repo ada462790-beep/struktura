@@ -25,6 +25,58 @@ Z17-Teilwerte gemessen; Bottom-up-Schätzung I1 mit Unsicherheitsband ersetzt di
   `cargo xtask dod` noch fehlt. Die Schätzung für I1 steht unten; R2.2 ändere ich nicht ohne
   Auftrag (Offene Frage 3).
 
+## Nachtrag 16.12.: Z17-Teilmessung an einem Nova-Kanalnetz
+
+Der Auftraggeber hat einen IFC-Export eines echten Lüftungsprojekts aus Trimble Nova geliefert
+(K5) sowie einen DXF-Grundriss desselben Projekts (K6). Damit ist Z17 erstmals messbar, **aber nur
+für ein Autorenwerkzeug** (Gate: 3 von 4).
+
+**Ergebnis Nova (K5):** Querschnitt, Systemzuordnung, Formstücktyp und ζ-Parameter liegen weit
+über den Teilzielen. Die Topologie fällt durch: Nova exportiert nur einen Teil der Verbindungen
+als Ports. Ohne Nacharbeit sind deshalb nur **6,7 %** der Teilstrecken rechenbar; ohne das
+Topologie-Kriterium wären es **96,7 %**. Nach A-Register Z17 liegt Nova damit im Band
+«< 60 %», solange die Topologie nicht rekonstruiert wird. Der Engpass ist eindeutig die
+Netzrekonstruktion, nicht die Daten je Bauteil.
+
+| Teilmessgrösse (Z17) | Ziel | Nova K5 |
+|---|---|---|
+| Topologie, je Bauteil (alle erwarteten Ports verbunden) | ≥ 95 % | **58,9 %** |
+| Topologie, je Teilstrecke | – | 6,9 % |
+| Querschnitt (Ø oder Seite 1/2), je Bauteil | – | 98,5 % |
+| Systemzuordnung (`IfcSystem` Luftart), je Bauteil | – | 99,4 % |
+| Formstücktyp (`PredefinedType` ζ-fähig) | ≥ 90 % | 100 % |
+| ζ-Parameter Formstücke (Bogen: Winkel+Radius+Grösse; Abzweig: Ø Haupt/Abzweig+Winkel; Übergang: beide Grössen+Länge) | ≥ 80 % | 97,8 % |
+| Teilstrecken ohne Nacharbeit rechenbar (alle Kriterien) | ≥ 75 % | **6,7 %** |
+| Teilstrecken rechenbar ohne Topologie-Kriterium | – | 96,7 % |
+
+**Messverfahren (Prototyp, IfcOpenShell, ausserhalb des Repos):** Netzbauteile = Kanal, Formstück,
+Durchlass, Schalldämpfer, Gerät, Rohr. Graph aus `IfcRelConnectsPortToElement` und
+`IfcRelConnectsPorts`. Erwartete Ports: Zweitore 2, Abzweig 3, Enddeckel und Durchlass 1, Gerät 4.
+Knoten sind Abzweig, Enddeckel, Durchlass, Gerät und Kanäle mit Sattelstutzen (> 2 Ports); die
+übrigen Bauteile bilden zusammenhängende Teilstrecken (390). Eine Teilstrecke ist rechenbar, wenn
+alle ihre Bauteile und Randknoten jedes Kriterium erfüllen. Laufzeit der Messung 0,8 s.
+
+**Kennwerte K5:** 1'305 Netzbauteile (772 Kanäle, davon 145 flexibel; 496 Formstücke: 329 Bögen,
+75 Enddeckel/Böden, 35 Übergänge, 31 Verbinder, 26 Abzweige), 26 Durchlässe, 2 Schalldämpfer,
+1 Lüftungsgerät, 2'050 Ports, 1'025 Verbindungen, 11 Systeme. Verbundene Ports liegen exakt
+aufeinander (Abweichung max. 0,6 mm). Das Netz zerfällt über die Ports in **282 Teile**, davon
+84 einzelne Bauteile; das grösste Teil hat 52 Bauteile.
+
+| Messung | Ergebnis |
+|---|---|
+| `ifc.inspect` K5 (31,8 MB) | 0,84 s (Debug-Build) |
+| `ifc.import` K5 Referenz | 12,5 s (Debug-Build), 1'457 Entitäten, eine Warnung `W_IFC_NO_SPACES` |
+| Geometrische Reparatur: zwei Bauteile mit fehlendem Port berühren sich (≤ 3 mm) | schliesst nur 31 von 606 fehlenden Ports |
+| Abstand offener Bauteile zum nächsten fremden Bauteil | < 10 mm: 229, 10–50 mm: 117, 50–200 mm: 113, > 200 mm: 32 (von 491) |
+
+| Nr. | Befund | Folge |
+|---|---|---|
+| B9 | **Nova exportiert Verbindungen lückenhaft.** 606 erwartete Ports fehlen ganz (nicht offen, sondern nicht vorhanden): 281 an starren Kanälen, 116 an Bögen, 62 an Flexrohren, 22 an Abzweigen. Wo Ports exportiert sind, stimmen sie. | Netz aus IFC braucht eine Rekonstruktion über Geometrie (Achsen- und Endpunktabgleich), nicht nur über Ports. Die einfache Berührungsprobe reicht nicht (B9 → 31 Treffer) |
+| B10 | **Teile ohne Ports neben offenen Enden.** 155 von 346 offenen Bauteilen mit Nachbar < 50 mm liegen an einem `IfcProxy` (System «Geometrie», 245 Stück, ohne Psets und Ports). Auch die Verteilerkästen (`IfcBuildingElementProxy`, 12), die Schalldämpfer (2) und die Mess-/Regelobjekte (98) haben keine Ports. | Proxies als mögliche Bindeglieder prüfen; Verteiler und Schalldämpfer brauchen Ports aus dem Katalog (wie B4) |
+| B11 | **Fachdaten sind gut.** `Pset_MEP` trägt Ø bzw. Seite 1/2, Länge, Winkel, Radius, Ø Haupt/Abzweig, Medium; Durchlässe tragen Volumenstrom, Schalldämpfer `Calc-Zeta`. Nur 11 Übergänge «Rechteck-Rund» ohne zweite Grösse und 8 Bauteile ohne System. | Abbildung `Pset_MEP` → Struktura-Typen lohnt sich; Eigenschaftsnamen sind Nova-spezifisch (Englisch mit Einheit im Namen) |
+| B12 | **Geschosse und Georeferenz unbrauchbar.** Geschosshöhen gemischt relativ und absolut (0 / 2 m / 446,6 m / 455,1 m), die Georeferenz zeigt nicht in die Schweiz. Längeneinheit Meter. | wie B1/B3: Geschosszuordnung über Regel oder von Hand, `by_georef` nicht automatisch |
+| B13 | **DXF-Grundriss (K6) ist reine Netzgeometrie.** AutoCAD 2010, 109'303 `3DFACE` und 884 `POINT` auf 19 Layern (je System ein Layer, z. B. `L_Zuluft`), keine Linien oder Blöcke. | Für Z17 ohne Nutzen. Als Unterlage erst mit `dxf.import` (Register: I2) |
+
 ## Korpus
 
 Die Dateien stammen aus einem echten Projekt des Auftraggebers und liegen **nicht im Repo**,
@@ -38,6 +90,8 @@ sondern nur in den Projektdateien. Hier stehen nur Kennwerte, keine Namen, Orte 
 | K2 | Zehnder ComfoAir SL 220 (MEPcontent, Revit-Exporter 2017) | 0,8 MB | einzelnes Gerät |
 | K3 | Zehnder Luftdurchlässe CLD/CLD-P (MEPcontent, IFC4), 3 Typen | je 0,25 MB | 5 Uploads, 3 verschieden |
 | K4 | Trimble-Nova-Dateien `.n4d`/`.nbup`, 7 Stände | 0,07–1,2 MB | Nachtrag 15.12.; `.nbup` = Sicherungskopie |
+| K5 | IFC4-Export Lüftungsnetz Mehrfamilienhaus (Trimble Nova 20, CoordinationView 2.0) | 31,8 MB | Nachtrag 16.12.; enthält Firmen- und Personennamen |
+| K6 | DXF-Grundriss Erdgeschoss desselben Projekts (aus Nova) | 43,8 MB | Nachtrag 16.12. |
 
 Inhalt K1-c (IFC4, ReferenceView): 8'548 `IfcMember`, 6'029 `IfcPlate`, 1'296
 `IfcBuildingElementProxy`, 131 `IfcColumn`, 86 `IfcBeam`, 3 `IfcStair`, 9 Geschosse in 3
@@ -103,6 +157,8 @@ entspricht der heutigen Planung. Grundlage für eine echte Messung ist Z49 monat
    2 Durchlässe ohne Ports, zu wenig für Z17. Z17 bleibt offen, bis Lüftungs-IFCs vorliegen.
    **Entscheid Auftraggeber 15.12.:** Z17 verschoben, bis eine Lüftungs-IFC vorliegt; I1 läuft
    ohne Z17 weiter.
+   Stand 16.12.: Nova gemessen (K5, siehe Nachtrag). Für das Gate fehlen noch Exporte aus zwei
+   weiteren Werkzeugen (z. B. Revit, DDS-CAD, Plancal).
 2. **Weltlage eines Geschosses (B1).** Vorschlag: z_Welt = z der Gebäudeplatzierung + `Elevation`,
    wenn alle Geschossplatzierungen auf derselben Höhe liegen; sonst z der Geschossplatzierung.
    Das steht so weder in A noch in C.
@@ -114,7 +170,9 @@ entspricht der heutigen Planung. Grundlage für eine echte Messung ist Z49 monat
 ## Übergabenotiz
 
 - **Fertig:** Sichtung, Import- und Zeitmessung, Befunde B1–B8 (B7/B8 Nachtrag K3/K4), Z49-Auswertung mit Schätzung.
-- **Nicht fertig:** Z17 (kein Netz im Korpus), Änderung R2.2, Fixes zu B1–B6.
+- **Fertig (16.12.):** Z17-Teilmessung für Nova (K5), Befunde B9–B13.
+- **Nicht fertig:** Z17 für weitere Werkzeuge (kein Korpus), Netzrekonstruktion über Geometrie
+  (B9), Änderung R2.2, Fixes zu B1–B6.
 - **Annahmen:** Die drei identischen Uploads zählen als eine Datei; Messungen auf 4 Kernen,
   Release-Build.
 - **Prüfen:** Dateien aus den Projektdateien in einen Projektordner kopieren, dann
