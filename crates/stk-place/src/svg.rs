@@ -272,6 +272,32 @@ pub(crate) fn draw(
     let mut runs: Vec<(String, Vec<[f64; 2]>)> = Vec::new();
     // Planstil: Bauteile für Positionsnummern (Kennung, Mitte, halbe Symbolgrösse)
     let mut parts: Vec<(String, [f64; 2], f64, stk_model::EntityId)> = Vec::new();
+    // Planstil: gerade Stücke eines Strangs nur einmal beschriften und vermassen
+    let quiet = if inp.plan.is_some() && labels {
+        let items: Vec<(stk_model::EntityId, [[f64; 3]; 2], f64)> = st
+            .entities
+            .values()
+            .filter(|e| e.ref_model.is_none() && matches!(e.category.as_str(), "duct" | "pipe"))
+            .filter_map(|e| {
+                let pl = e.components.get("placement")?;
+                let axis = pts_mm(&pl.data["axis"]);
+                let [a, b] = axis.as_slice() else { return None };
+                if !in_level((a[2] + b[2]) / 2.0) {
+                    return None;
+                }
+                let d = pl.data["ports"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|p| p["d"].as_f64())
+                    .fold(0.0, f64::max);
+                Some((e.id, [*a, *b], d))
+            })
+            .collect();
+        crate::planstil::quiet_runs(st, &items)
+    } else {
+        std::collections::BTreeSet::new()
+    };
     for e in st.entities.values() {
         if e.ref_model.is_some() {
             continue;
@@ -417,8 +443,11 @@ pub(crate) fn draw(
         if let Some(sc) = inp.plan {
             prims = match kind {
                 "duct" | "pipe" => {
-                    runs.push((lbl.clone(), line.iter().map(|p| [p[0], p[1]]).collect()));
-                    crate::planstil::run(st, e, &line, d, fbok, sc, labels)
+                    let lab = labels && !quiet.contains(&e.id);
+                    if lab {
+                        runs.push((lbl.clone(), line.iter().map(|p| [p[0], p[1]]).collect()));
+                    }
+                    crate::planstil::run(st, e, &line, d, fbok, sc, lab)
                 }
                 "fitting" => crate::planstil::fitting(st, e, &ports, sc),
                 _ => {
