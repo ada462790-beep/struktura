@@ -81,3 +81,11 @@ oben) gegen Wände, Kanäle, Formstücke, Masse und Beschriftungen.
 - Gerätekasten: zweite Runde mit engem Abstand (2,5 mm Papier); ist alles belegt, die Lage
   mit der kleinsten überdeckten Fläche statt «rechts».
 - Prüfen: Unit-Tests `room_stamp_avoids_ducts`, `wall_dimension_moves_off_labels`.
+
+## Nachtrag Paket 77: Massketten
+
+- `planstil::wall_chains`: Parallele Stränge, deren nächste Wandfläche dieselbe ist und die die
+  Messlinie kreuzen, bekommen eine gemeinsame Kette Wand → Achse 1 → Achse 2 … statt mehrerer
+  Einzelmasse. Messpunkt wie bisher (Drittel, sonst freie Stelle); jeder Strang wird einmal
+  vermasst. Vorbild: Montagepläne (MON), Masse in mm ohne Einheit, blau.
+- Prüfen: Unit-Test `parallel_runs_share_one_chain` (300 + 400).

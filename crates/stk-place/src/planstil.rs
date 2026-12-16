@@ -1128,59 +1128,29 @@ pub(crate) fn room_stamp_at(room: Bx, text: &str, size: f64, obstacles: &[Bx]) -
     top
 }
 
-/// Mass von der nächsten parallelen Wandfläche zur Achse eines geraden, achsparallelen
-/// Abschnitts (längster Abschnitt). `walls` sind Grundrissrechtecke (lo, hi) in mm. Der
-/// Messpunkt liegt auf einem Drittel; überdeckt Masslinie oder Zahl dort eine Beschriftung
-/// aus `blocked`, wird der nächste freie Punkt (zwei Drittel, Mitte, Sechstel) genommen.
-pub(crate) fn wall_dimension(
-    axis: &[[f64; 2]],
-    walls: &[([f64; 2], [f64; 2])],
-    scale: f64,
-    blocked: &[Bx],
-) -> Vec<Prim> {
-    let Some((a, b)) = axis
+/// Längster Abschnitt einer Achse, wenn er achsparallel und mindestens 1 m lang ist:
+/// (Anfang, Ende, Messrichtung k quer zum Abschnitt).
+type Seg = ([f64; 2], [f64; 2], usize);
+
+fn measured_segment(axis: &[[f64; 2]]) -> Option<Seg> {
+    let (a, b) = axis
         .windows(2)
         .map(|w| (w[0], w[1]))
-        .max_by(|x, y| len(sub(x.1, x.0)).total_cmp(&len(sub(y.1, y.0))))
-    else {
-        return Vec::new();
-    };
+        .max_by(|x, y| len(sub(x.1, x.0)).total_cmp(&len(sub(y.1, y.0))))?;
     let d = sub(b, a);
-    // nur achsparallele Abschnitte ab 1 m
     let k = if d[1].abs() < 1.0 {
         1
     } else if d[0].abs() < 1.0 {
         0
     } else {
-        return Vec::new();
+        return None;
     };
-    if len(d) < 1000.0 {
-        return Vec::new();
-    }
-    let o = 1 - k; // Richtung entlang des Abschnitts
-    let mut first = Vec::new();
-    for f in [1.0 / 3.0, 2.0 / 3.0, 0.5, 1.0 / 6.0, 5.0 / 6.0] {
-        let prims = dimension_at(add(a, mul(d, f)), walls, k, o, scale);
-        if prims.is_empty() {
-            continue;
-        }
-        if !hits_any(&prims, blocked, scale) {
-            return prims;
-        }
-        if first.is_empty() {
-            first = prims;
-        }
-    }
-    first
+    (len(d) >= 1000.0).then_some((a, b, k))
 }
 
-fn hits_any(prims: &[Prim], blocked: &[Bx], scale: f64) -> bool {
-    prim_boxes(prims, LABEL * scale, false)
-        .iter()
-        .any(|b| hits(b, blocked))
-}
-
-fn dimension_at(m: [f64; 2], walls: &[Bx], k: usize, o: usize, scale: f64) -> Vec<Prim> {
+/// Nächste Wandfläche quer zum Abschnitt (Koordinate in Richtung k), höchstens 6 m entfernt.
+fn nearest_face(m: [f64; 2], walls: &[Bx], k: usize) -> Option<f64> {
+    let o = 1 - k;
     let mut best: Option<f64> = None;
     for (lo, hi) in walls {
         if m[o] < lo[o] || m[o] > hi[o] {
@@ -1196,12 +1166,113 @@ fn dimension_at(m: [f64; 2], walls: &[Bx], k: usize, o: usize, scale: f64) -> Ve
             }
         }
     }
-    let Some(dist) = best else {
-        return Vec::new();
-    };
-    let mut p = m;
-    p[k] += dist;
-    dimension(p, m, scale)
+    best.map(|d| m[k] + d)
+}
+
+/// Mass von der nächsten parallelen Wandfläche zur Achse eines geraden, achsparallelen
+/// Abschnitts (längster Abschnitt), als Kette aus einem Strang. `walls` sind
+/// Grundrissrechtecke (lo, hi) in mm.
+#[cfg(test)]
+pub(crate) fn wall_dimension(
+    axis: &[[f64; 2]],
+    walls: &[([f64; 2], [f64; 2])],
+    scale: f64,
+    blocked: &[Bx],
+) -> Vec<Prim> {
+    let runs = [("r".to_string(), axis.to_vec())];
+    let mut blocked = blocked.to_vec();
+    wall_chains(&runs, walls, scale, &mut blocked)
+        .into_iter()
+        .next()
+        .map(|c| c.1)
+        .unwrap_or_default()
+}
+
+/// Massketten wie in Montageplänen: von der nächsten Wandfläche zur Achse eines Strangs und
+/// weiter zu den Achsen paralleler Stränge, die dieselbe Wand als nächste haben – eine Kette
+/// statt mehrerer übereinander liegender Einzelmasse. Der Messpunkt liegt auf einem Drittel
+/// des längsten Abschnitts; überdeckt die Kette dort etwas aus `blocked`, wird der nächste
+/// freie Punkt genommen (zwei Drittel, Mitte, Sechstel, fünf Sechstel). Gesetzte Ketten
+/// kommen zu `blocked`. Ergebnis: (Schlüssel des ersten Strangs, Zeichenliste) je Kette.
+pub(crate) fn wall_chains(
+    runs: &[(String, Vec<[f64; 2]>)],
+    walls: &[Bx],
+    scale: f64,
+    blocked: &mut Vec<Bx>,
+) -> Vec<(String, Vec<Prim>)> {
+    let segs: Vec<Option<Seg>> = runs.iter().map(|r| measured_segment(&r.1)).collect();
+    let mut used = vec![false; runs.len()];
+    let mut out = Vec::new();
+    for (i, run) in runs.iter().enumerate() {
+        let Some((a, b, k)) = segs[i] else { continue };
+        if used[i] {
+            continue;
+        }
+        let o = 1 - k;
+        let d = sub(b, a);
+        let mut first: Option<(Vec<Prim>, Vec<usize>)> = None;
+        let mut chosen = None;
+        for f in [1.0 / 3.0, 2.0 / 3.0, 0.5, 1.0 / 6.0, 5.0 / 6.0] {
+            let m = add(a, mul(d, f));
+            let Some(face) = nearest_face(m, walls, k) else {
+                continue;
+            };
+            // Achsen auf derselben Messlinie: parallele Stränge, deren nächste Wand dieselbe ist
+            let mut members = vec![(i, m[k])];
+            for (j, sj) in segs.iter().enumerate() {
+                let Some((a2, b2, k2)) = *sj else { continue };
+                if j == i || used[j] || k2 != k {
+                    continue;
+                }
+                if m[o] <= a2[o].min(b2[o]) + 1.0 || m[o] >= a2[o].max(b2[o]) - 1.0 {
+                    continue;
+                }
+                let mut q = m;
+                q[k] = a2[k];
+                if nearest_face(q, walls, k).is_some_and(|fj| (fj - face).abs() < 1.0) {
+                    members.push((j, a2[k]));
+                }
+            }
+            members.sort_by(|x, y| (x.1 - face).abs().total_cmp(&(y.1 - face).abs()));
+            let mut p = m;
+            p[k] = face;
+            let mut prims = Vec::new();
+            for (_, c) in &members {
+                let mut q = m;
+                q[k] = *c;
+                if (q[k] - p[k]).abs() >= 1.0 {
+                    prims.extend(dimension(p, q, scale));
+                    p = q;
+                }
+            }
+            if prims.is_empty() {
+                continue;
+            }
+            let idx: Vec<usize> = members.iter().map(|x| x.0).collect();
+            if !hits_any(&prims, blocked, scale) {
+                chosen = Some((prims, idx));
+                break;
+            }
+            if first.is_none() {
+                first = Some((prims, idx));
+            }
+        }
+        let Some((prims, idx)) = chosen.or(first) else {
+            continue;
+        };
+        for j in idx {
+            used[j] = true;
+        }
+        blocked.extend(prim_boxes(&prims, LABEL * scale, false));
+        out.push((run.0.clone(), prims));
+    }
+    out
+}
+
+fn hits_any(prims: &[Prim], blocked: &[Bx], scale: f64) -> bool {
+    prim_boxes(prims, LABEL * scale, false)
+        .iter()
+        .any(|b| hits(b, blocked))
 }
 
 #[cfg(test)]
@@ -1305,6 +1376,29 @@ mod tests {
         let all = [([5000.0, -1000.0], [8000.0, 10000.0])];
         let kept = wall_dimension(&axis, &walls, 50.0, &all);
         assert!((dim_y(&kept) - 3000.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn parallel_runs_share_one_chain() {
+        // Wand unten (y -200..0), zwei waagrechte Kanäle bei y 300 und 700, 4 m lang
+        let walls = [([-500.0, -200.0], [5000.0, 0.0])];
+        let runs = [
+            ("EL-0001".to_string(), vec![[0.0, 300.0], [4000.0, 300.0]]),
+            ("EL-0002".to_string(), vec![[0.0, 700.0], [4000.0, 700.0]]),
+        ];
+        let mut blocked = Vec::new();
+        let chains = wall_chains(&runs, &walls, 50.0, &mut blocked);
+        assert_eq!(chains.len(), 1, "eine Kette");
+        let texts: Vec<String> = chains[0]
+            .1
+            .iter()
+            .filter_map(|p| match p {
+                Prim::Text { text, .. } => Some(text.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(texts, ["300", "400"]);
+        assert!(!blocked.is_empty());
     }
 
     #[test]
