@@ -10,6 +10,7 @@ pub mod cel;
 pub mod changeset;
 pub mod cmds;
 pub mod jobs;
+pub mod maplevels;
 pub mod ops;
 pub mod reads;
 pub mod session;
