@@ -289,6 +289,8 @@ pub(crate) fn draw(
     let mut runs: Vec<(String, Vec<[f64; 2]>)> = Vec::new();
     // Planstil: Bauteile für Positionsnummern (Kennung, Mitte, halbe Symbolgrösse)
     let mut parts: Vec<(String, [f64; 2], f64, stk_model::EntityId)> = Vec::new();
+    // Gedämmte Stränge: Kasten «Thermisch 50mm»
+    let mut insul_notes: Vec<(String, [f64; 2], f64, String)> = Vec::new();
     // Steigleitungen: (Schlüssel, Lage, Ø, Teilsystem-Art, läuft nach unten, läuft nach oben)
     let mut risers: Vec<Riser> = Vec::new();
     // Bögen mit senkrechtem Schenkel: Hinweis «Bogen nach oben/unten»
@@ -500,6 +502,13 @@ pub(crate) fn draw(
                         && crate::planstil::vertical_at(&flat).is_none();
                     if lab {
                         runs.push((lbl.clone(), line.iter().map(|p| [p[0], p[1]]).collect()));
+                        if let (Some(text), Some(at)) = (
+                            crate::planstil::insulation_text(e),
+                            crate::planstil::axis_point(&flat),
+                        ) {
+                            let half = d / 2.0 + crate::planstil::insulation_mm(e);
+                            insul_notes.push((lbl.clone(), at, half, text));
+                        }
                     }
                     crate::planstil::run(st, e, &line, d, fbok, sc, lab)
                 }
@@ -858,6 +867,23 @@ pub(crate) fn draw(
                 prims,
                 lo: blo,
                 hi: bhi,
+            });
+        }
+    }
+    // Planstil: Dämmkasten «Thermisch 50mm» je gedämmtem Strang
+    if let (Some(sc), true) = (inp.plan, labels) {
+        for (key, at, half, text) in &insul_notes {
+            // auch der eigene Strang ist Hindernis: der Kasten steht neben dem Kanal
+            let obstacles = label_obstacles(&shapes, "", sc);
+            let rows = [text.clone()];
+            let prims = crate::planstil::device_label(*at, *half, &rows, sc, &obstacles);
+            let (lo, hi) = bounds_of(&crate::planstil::prim_boxes(&prims, 2.5 * sc, false));
+            shapes.push(Shape {
+                key: format!("{key}.daemmung"),
+                kind: "pos",
+                prims,
+                lo,
+                hi,
             });
         }
     }

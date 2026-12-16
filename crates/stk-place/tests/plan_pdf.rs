@@ -119,7 +119,7 @@ fn plan_counts_and_svg_show_space_and_walls() {
         "Kontur"
     );
     assert!(text.contains("stroke-dasharray"), "Achse");
-    assert!(text.contains("ZUL-1  Ø250  UK +2.60"), "Beschriftung");
+    assert!(text.contains("ZUL-1  Ø 250  UK +2.60"), "Beschriftung");
     assert!(
         text.contains(r#"transform="rotate(-90.0"#),
         "Text entlang des senkrechten Kanals"
@@ -196,7 +196,7 @@ fn pdf_export_writes_deterministic_scaled_pdf() {
     .unwrap_or_else(|e| panic!("{e}"));
     let k = String::from_utf8_lossy(&std::fs::read(d.path().join("k.pdf")).expect("k")).to_string();
     assert!(
-        k.contains("(ZUL-1  \\330250  UK +2.60)"),
+        k.contains("(ZUL-1  \\330 250  UK +2.60)"),
         "Kanalbeschriftung"
     );
     assert!(k.contains("0.957 0.651 0.651 rg"), "Zuluft-Fläche rot");
@@ -312,7 +312,7 @@ fn parts_get_position_numbers_and_table() {
     // Paket 68: Der senkrechte Strang ist durch die Klappen in drei Stücke geteilt; beschriftet
     // und vermasst wird nur das längste (dazu der waagrechte Kanal).
     assert_eq!(
-        text.matches(">ZUL-1  Ø250  UK +2.60</text>").count(),
+        text.matches(">ZUL-1  Ø 250  UK +2.60</text>").count(),
         2,
         "eine Beschriftung je Strang"
     );
@@ -350,7 +350,7 @@ fn parts_get_position_numbers_and_table() {
     }
 }
 
-/// Paket 69: Luftdurchlass als schwarz gefülltes Quadrat in Frontplattengrösse mit «Ø160» und
+/// Paket 69: Luftdurchlass als schwarz gefülltes Quadrat in Frontplattengrösse mit «Ø 160» und
 /// Volumenstrom daneben.
 #[test]
 fn terminal_drawn_black_with_diameter() {
@@ -380,7 +380,7 @@ fn terminal_drawn_black_with_diameter() {
         "Durchlass schwarz, 400 × 400 (Frontplatte)"
     );
     assert!(
-        text.contains(">Ø160  125 m³/h</text>"),
+        text.contains(">Ø 160  125 m³/h</text>"),
         "Ø und Volumenstrom"
     );
     assert_eq!(svg["result"]["positions"][0]["art"], "Luftdurchlass");
@@ -803,4 +803,39 @@ fn vertical_bend_inside_level_gets_note() {
     let text = svg["result"]["svg"].as_str().unwrap_or("");
     assert!(text.contains(">Bogen nach unten<"), "Bogen-Hinweis");
     assert!(!text.contains(".steig\""), "bleibt im Geschoss");
+}
+
+/// Paket 82: Gedämmter Strang bekommt den Kasten «Thermisch 50mm» (Schreibweise aus den
+/// Montageplänen des Auftraggebers); «Ø 160» mit Leerzeichen.
+#[test]
+fn insulated_run_gets_note() {
+    let Some((_d, mut s)) = setup() else { return };
+    s.call(
+        "duct.create",
+        json!({"type": "lib:test.rund.rohr", "size": "160", "system": "subsystem:ZUL-1",
+               "route": {"points": [{"xyz": ["20600 mm", "1500 mm", "0 mm"]},
+                                    {"xyz": ["23600 mm", "1500 mm", "0 mm"]}],
+                         "height": {"edge": "axis", "datum": "DE-0001.uk", "offset": "-300 mm"}},
+               "insulation": {"type": "lib:test.waermedaemmung", "thickness": "50 mm"},
+               "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let svg = s
+        .call(
+            "view.render_svg",
+            json!({"level": "level:3.OG", "style": "plan"}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let text = svg["result"]["svg"].as_str().unwrap_or("");
+    let els: Vec<&str> = text
+        .split('<')
+        .filter(|l| l.contains(".daemmung\""))
+        .collect();
+    assert!(
+        els.iter()
+            .any(|l| l.starts_with("rect") && l.contains("box")),
+        "{els:?}"
+    );
+    assert!(text.contains(">Thermisch 50mm<"), "{els:?}");
+    assert!(text.contains("Ø 160  UK"), "Ø mit Leerzeichen");
 }

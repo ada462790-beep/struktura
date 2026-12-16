@@ -262,6 +262,41 @@ pub(crate) fn insulation_mm(e: &Entity) -> f64 {
         .map_or(0.0, |m| m * 1000.0)
 }
 
+/// Dämmkasten wie in den Montageplänen des Auftraggebers, z. B. «Thermisch 50mm». Die Art
+/// kommt aus dem Dämmtyp (thermisch, Brandschutz, Schall), sonst «Dämmung».
+pub(crate) fn insulation_text(e: &Entity) -> Option<String> {
+    let t = insulation_mm(e);
+    if t < 0.5 {
+        return None;
+    }
+    let ty = e
+        .components
+        .get("run")
+        .and_then(|c| c.data["insulation"]["type"].as_str())
+        .unwrap_or("")
+        .to_lowercase();
+    let art = if ty.contains("brand") {
+        "Brandschutz"
+    } else if ty.contains("schall") || ty.contains("akust") {
+        "Schall"
+    } else if ty.contains("therm") || ty.contains("waerme") || ty.contains("wärme") {
+        "Thermisch"
+    } else {
+        "Dämmung"
+    };
+    Some(format!("{art} {}mm", t.round()))
+}
+
+/// Punkt bei 85 % des längsten Abschnitts einer Achse (für Hinweiskästen: der Hinweisstrich
+/// soll die Beschriftung in der Mitte und das Mass auf einem Drittel nicht kreuzen).
+pub(crate) fn axis_point(axis: &[[f64; 2]]) -> Option<[f64; 2]> {
+    let (a, b) = axis
+        .windows(2)
+        .map(|w| (w[0], w[1]))
+        .max_by(|x, y| len(sub(x.1, x.0)).total_cmp(&len(sub(y.1, y.0))))?;
+    Some(add(a, mul(sub(b, a), 0.85)))
+}
+
 /// Kote in m mit Vorzeichen, wie im Plan («+2.60»).
 fn kote(mm: f64) -> String {
     let m = mm / 1000.0;
@@ -344,7 +379,7 @@ pub(crate) fn run(
             t.push_str("  ");
         }
         t.push_str(&format!(
-            "Ø{}  UK {}",
+            "Ø {}  UK {}",
             d.round(),
             kote(zmin - d / 2.0 - fbok)
         ));
@@ -355,7 +390,8 @@ pub(crate) fn run(
         {
             t.push_str(&format!("  {sl}"));
         }
-        label_along(&mut out, &axis, d, scale, t);
+        // Text über der Dämmung, nicht über der Kanalkontur
+        label_along(&mut out, &axis, d + 2.0 * insulation_mm(e), scale, t);
     }
     out
 }
@@ -679,7 +715,7 @@ pub(crate) fn part(
         .map(|f| f.replace("m3/", "m³/"));
     let mut parts = Vec::new();
     if category == "terminal" && d > 0.0 {
-        parts.push(format!("Ø{}", d.round()));
+        parts.push(format!("Ø {}", d.round()));
     }
     parts.extend(flow);
     if !parts.is_empty() {
@@ -1275,7 +1311,11 @@ pub(crate) fn room_stamp_at(room: Bx, text: &str, size: f64, obstacles: &[Bx]) -
             if x - w / 2.0 < lo[0] + margin / 2.0 || x + w / 2.0 > hi[0] - margin / 2.0 {
                 continue;
             }
-            if !hits(&text_box([x, y], text, size, 0.0), obstacles) {
+            // mit etwas Luft, damit der Stempel nicht an Linien klebt
+            let (blo, bhi) = text_box([x, y], text, size, 0.0);
+            let m = 0.4 * size;
+            let padded = ([blo[0] - m, blo[1] - m], [bhi[0] + m, bhi[1] + m]);
+            if !hits(&padded, obstacles) {
                 return [x, y];
             }
         }
@@ -1572,6 +1612,15 @@ mod tests {
                 assert!(q[1] >= -1e-9 && q[1] <= 200.0 + 1e-9, "{q:?}");
             }
         }
+    }
+
+    #[test]
+    fn axis_point_on_longest_segment() {
+        let p = axis_point(&[[0.0, 0.0], [300.0, 0.0], [300.0, 3000.0]]).expect("Punkt");
+        assert!(
+            (p[0] - 300.0).abs() < 1e-9 && (p[1] - 2550.0).abs() < 1e-9,
+            "{p:?}"
+        );
     }
 
     #[test]

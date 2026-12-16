@@ -127,3 +127,15 @@ Schreibweisen, keine Inhalte ins Repo):
   (Pläne schreiben «OK= 15UKD», mm ergänzt wie bei den negativen Werten).
 - «Bogen nach oben/unten» nur noch, wenn der senkrechte Schenkel im Geschoss bleibt.
 - Prüfen: `riser_gets_note`, `vertical_bend_inside_level_gets_note`, Unit-Test `ukd_text_signs`.
+
+## Nachtrag Paket 82: «Ø 160», Dämmkasten
+
+Aus den Plänen des Auftraggebers (A-003224_EIN, A-003324_MON Steigzone):
+- Durchmesser mit Leerzeichen: «Ø 90», «Ø 160» (Kanalbeschriftung und Durchlass).
+- Gedämmte Stränge: Kasten «Thermisch 50mm» mit Hinweisstrich (bei 85 % des längsten
+  Abschnitts). Art aus dem Dämmtyp: «therm»/«wärme» → Thermisch, «brand» → Brandschutz,
+  «schall»/«akust» → Schall, sonst «Dämmung».
+- Kanalbeschriftung steht über der Dämmung; Raumstempel hält etwas Abstand zu Linien.
+- Nicht übernommen: «Reduktion 150/110 mm», «ABL 136m3/h», «Iso: 10mm» stehen in den
+  Architektenplänen (grau, Bodenabläufe/Bauteile), nicht in den Lüftungsplänen.
+- Prüfen: `insulated_run_gets_note`, Unit-Test `axis_point_on_longest_segment`.
