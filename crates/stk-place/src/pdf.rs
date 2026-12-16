@@ -125,6 +125,8 @@ fn pdf_str(s: &str) -> String {
             '³' => 0xB3,
             '°' => 0xB0,
             '’' => 0x92,
+            '–' => 0x96,
+            '…' => 0x85,
             _ => b'?' as u32,
         };
         let _ = write!(o, "\\{b:03o}");
@@ -363,6 +365,66 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
         "0.35 0.35 0.35",
         &title.footer,
     );
+    // Positionstabelle über dem Plankopf (Pos, Art, Fabrikat, Typ, Grösse, Menge)
+    if !dr.positions.is_empty() {
+        let cols: [(&str, f64); 6] = [
+            ("Pos", 10.0),
+            ("Art", 28.0),
+            ("Fabrikat", 28.0),
+            ("Typ", 84.0),
+            ("Grösse", 18.0),
+            ("Menge", 12.0),
+        ];
+        let rh = 5.0;
+        let n = dr.positions.len() as f64 + 1.0;
+        let ty0 = by + bh;
+        let _ = writeln!(
+            c,
+            "0.3 w [] 0 d 1 1 1 rg 0 0 0 RG {} {} {} {} re B",
+            f(bx * PT),
+            f(ty0 * PT),
+            f(bw * PT),
+            f(n * rh * PT)
+        );
+        let fit = |t: &str, w: f64| -> String {
+            // Helvetica 2,5 mm: ≈ 1,3 mm je Zeichen
+            let max = ((w - 2.0) / 1.3).floor().max(1.0) as usize;
+            if t.chars().count() <= max {
+                t.to_string()
+            } else {
+                let mut s: String = t.chars().take(max.saturating_sub(1)).collect();
+                s.push('…');
+                s
+            }
+        };
+        let mut rows: Vec<(Vec<String>, &str)> = vec![(
+            cols.iter().map(|(h, _)| (*h).to_string()).collect(),
+            "0.25 0.25 0.25",
+        )];
+        // Unterste Zeile = erste Position (Stückliste wächst nach oben wie im Plankopf üblich)
+        for p in &dr.positions {
+            rows.push((
+                vec![
+                    p.pos.to_string(),
+                    p.art.clone(),
+                    p.manufacturer.clone(),
+                    p.type_name.clone(),
+                    p.size.clone(),
+                    p.refs.len().to_string(),
+                ],
+                "0 0 0",
+            ));
+        }
+        for (k, (cells, rgb)) in rows.iter().enumerate() {
+            let y = ty0 + (n - 1.0 - k as f64) * rh;
+            let mut x = bx;
+            for ((_, w), t) in cols.iter().zip(cells) {
+                rect(&mut c, x, y, *w, rh);
+                text(&mut c, x + 1.0, y + 1.5, 2.5, rgb, &fit(t, *w));
+                x += w;
+            }
+        }
+    }
     // Rahmen
     let _ = writeln!(
         c,
@@ -571,6 +633,7 @@ impl ExternalPlanner for PdfExportPlanner {
                 "bytes": bytes.len(),
                 "pdf_hash": hash,
                 "tmp": tmp.to_string_lossy(),
+                "positions": dr.positions.iter().map(crate::svg::PosRow::to_json).collect::<Vec<_>>(),
                 "counts": {"spaces": dr.count("space"), "walls": dr.count("wall"), "ducts": dr.count("duct"),
                            "pipes": dr.count("pipe"), "fittings": dr.count("fitting"), "parts": dr.count("part")},
             }),

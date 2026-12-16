@@ -255,3 +255,82 @@ fn pdf_errors_and_agent_needs_confirmation() {
     assert_eq!(err_code(&e), "E_CONFIRMATION_REQUIRED", "{e}");
     assert!(!d.path().join("a.pdf").exists());
 }
+
+/// Paket 67: Positionsnummern an Bauteilen und Positionstabelle (Art, Fabrikat, Typ, Grösse,
+/// Menge) im Plan; gleicher Typ und gleiche Grösse ergeben eine Position.
+#[test]
+fn parts_get_position_numbers_and_table() {
+    let Some((d, mut s)) = setup() else { return };
+    // Katalogtyp ins Projekt laden → Name und Hersteller aus dem Katalog
+    s.call(
+        "library.load",
+        json!({"types": ["lib:test.bauteil.klappe"], "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let first = s
+        .call(
+            "part.place",
+            json!({"category": "damper", "type": "lib:test.bauteil.klappe", "size": "250",
+                   "placement": {"insert_into": {"element": "EL-0001", "at": "EL-0001.achse.at[mm=1000]"}},
+                   "design": {"flow": "600 m3/h"}, "apply": true}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let rest = first["result"]["elements"][0]
+        .as_str()
+        .expect("Restkanal")
+        .to_string();
+    s.call(
+        "part.place",
+        json!({"category": "damper", "type": "lib:test.bauteil.klappe", "size": "250",
+               "placement": {"insert_into": {"element": rest, "at": format!("{rest}.achse.at[mm=1500]")}},
+               "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let svg = s
+        .call(
+            "view.render_svg",
+            json!({"level": "level:3.OG", "style": "plan"}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let pos = &svg["result"]["positions"];
+    assert_eq!(pos.as_array().map(Vec::len), Some(1), "{pos}");
+    assert_eq!(pos[0]["pos"], 1, "{pos}");
+    assert_eq!(pos[0]["art"], "Klappe", "{pos}");
+    assert_eq!(pos[0]["manufacturer"], "Test", "{pos}");
+    assert_eq!(pos[0]["type"], "Testklappe rund", "{pos}");
+    assert_eq!(pos[0]["size"], "250", "{pos}");
+    assert_eq!(pos[0]["count"], 2, "{pos}");
+    let text = svg["result"]["svg"].as_str().unwrap_or("");
+    for r in pos[0]["refs"].as_array().into_iter().flatten() {
+        let r = r.as_str().unwrap_or("");
+        assert!(
+            text.contains(&format!(r#"data-ref="{r}.pos""#)),
+            "Positionskreis an {r}"
+        );
+    }
+    assert!(text.contains(">600 m³/h</text>"), "Volumenstrom am Symbol");
+    let pl = plan(&mut s, json!({"name": "Positionen"}))
+        .unwrap_or_else(|e| panic!("{e}"))["result"]["id"]
+        .as_str()
+        .expect("id")
+        .to_string();
+    let env = s
+        .call(
+            "pdf.export",
+            json!({"view": pl, "path": "pos.pdf", "apply": true}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(env["result"]["positions"][0]["count"], 2, "{env}");
+    let k =
+        String::from_utf8_lossy(&std::fs::read(d.path().join("pos.pdf")).expect("pdf")).to_string();
+    for t in [
+        "(Pos)",
+        "(Fabrikat)",
+        "(Menge)",
+        "(Klappe)",
+        "(Testklappe rund)",
+        "(Test)",
+    ] {
+        assert!(k.contains(t), "Positionstabelle: {t}");
+    }
+}

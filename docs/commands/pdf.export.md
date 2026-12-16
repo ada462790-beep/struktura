@@ -9,7 +9,12 @@ nach Teilsystem (Zuluft rot, Abluft gelb, Aussenluft grün, Fortluft braun, Umlu
 rot, Rücklauf blau, Kondensat violett) und strichpunktierter Achse; Dämmung gestrichelt; Bögen
 mit echtem Radius; Flexrohre mit Querstrichen; Beschriftung «Teilsystem Ø UK» parallel zum Kanal
 (UK ab FBOK in m); Masslinie blau von der nächsten parallelen Wandfläche zur Achse jedes
-geraden, achsparallelen Kanals ab 1 m (Mass in mm ohne Einheit, Schrägstriche an den Enden). Strichstärken in mm auf Papier: Kontur 0,35, Dämmung 0,18, Achse 0,13;
+geraden, achsparallelen Kanals ab 1 m (Mass in mm ohne Einheit, Schrägstriche an den Enden);
+Bauteile mit Positionskreis (Ø 6 mm, Hinweisstrich) und Volumenstrom am Symbol, darüber dem
+Plankopf die Positionstabelle «Pos, Art, Fabrikat, Typ, Grösse, Menge». Gleicher Katalogtyp und
+gleiche Grösse ergeben eine Position; nummeriert nach Art, Typ und Grösse. Name und Fabrikat
+kommen aus dem ins Projekt geladenen Katalogtyp (`library.load`), sonst stehen Typschlüssel und
+«–». Strichstärken in mm auf Papier: Kontur 0,35, Dämmung 0,18, Achse 0,13;
 Schrift 2,0 mm. Struktura schreibt das PDF
 selbst (Vektoren, Standardschrift Helvetica), ohne fremde Bibliothek. Gleicher Modellstand ergibt
 dieselben Bytes.
@@ -21,7 +26,8 @@ dieselben Bytes.
   - `paper?`: `A4`–`A0` quer; ohne Angabe das kleinste Format, auf das der Plan passt.
 - Ohne `apply` nur Bericht, mit `apply` wird die Datei geschrieben. Agenten brauchen dafür eine
   Bestätigung (`E_CONFIRMATION_REQUIRED` mit `confirmation_id`, Z14 d).
-- Antwort: `path`, `view`, `paper`, `scale`, `bytes`, `pdf_hash`, `counts`.
+- Antwort: `path`, `view`, `paper`, `scale`, `bytes`, `pdf_hash`, `positions` (je Position
+  `pos`, `art`, `manufacturer`, `type`, `size`, `count`, `refs`), `counts`.
 
 ## Fehler
 

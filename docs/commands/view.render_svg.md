@@ -16,7 +16,8 @@ oder ein Mensch die Lage schnell sieht; massgebend bleiben Modell und Pläne.
   gestrichelt. Decken und Dächer erscheinen nicht.
 - Koordinaten in mm, auf 1 mm gerundet, y nach oben (im SVG gespiegelt), Reihenfolge Räume, Wände,
   Unterzüge, Kanäle, Formstücke, Bauteile, je nach Kurz-ID. Gleicher Stand → gleiches SVG.
-- Antwort: `level`, `unit`, `view_box` [x_min, y_min, x_max, y_max], `counts`, `refs`, `svg`.
+- Antwort: `level`, `unit`, `view_box` [x_min, y_min, x_max, y_max], `counts`, `refs`,
+  `positions` (nur `style: "plan"`: Positionen der Bauteile wie in `pdf.export`), `svg`.
 
 ## Fehler
 
@@ -27,5 +28,5 @@ oder ein Mensch die Lage schnell sieht; massgebend bleiben Modell und Pläne.
 
 ```json
 → view_render_svg {"level": "GE-0001", "labels": false}
-← {"ok": true, "result": {"level": "EG", "unit": "mm", "view_box": [0, 0, 1000, 1000], "counts": {"ducts": 0, "pipes": 0, "fittings": 0, "parts": 0, "walls": 0, "beams": 0, "spaces": 0}, "refs": [], "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -1000 1000 1000\" data-level=\"EG\" data-unit=\"mm\">…</svg>"}}
+← {"ok": true, "result": {"level": "EG", "unit": "mm", "view_box": [0, 0, 1000, 1000], "counts": {"ducts": 0, "pipes": 0, "fittings": 0, "parts": 0, "walls": 0, "beams": 0, "spaces": 0}, "refs": [], "positions": [], "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -1000 1000 1000\" data-level=\"EG\" data-unit=\"mm\">…</svg>"}}
 ```
