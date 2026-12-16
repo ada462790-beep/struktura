@@ -35,6 +35,8 @@ zum ersten Beispiel-PDF (Kanal als dicker blauer Balken, «das Schlechteste»).
 - **Nachtrag Paket 68:** Ein Strang = gerade Stücke gleichen Teilsystems, gleichen Ø, gleicher
   Achse und Höhe mit Lücken ≤ 2 m; nur das längste Stück wird beschriftet und vermasst
   (`planstil::quiet_runs`). Volumenstrom rechts neben dem Bauteil statt über dem Kanal.
+- **Nachtrag Paket 69:** Durchlass schwarz in Frontplattengrösse mit «Ø160  125 m³/h», Gerät
+  ohne Kreuz, Raumstempel oben im Raum. Kategorie aus dem geladenen Katalogtyp.
 - **Offen** (Reihenfolge aus der Stilanalyse): ganze Massketten (mehrere Masse in Reihe,
   Achsraster, ein Mass je Strang), Durchlass-/Gerätesymbole aus Hersteller-IFC, Hinweis-Box,
   Etappenlinien, Umfahrzonen, Architektur-Hintergrund aus DWG/PDF, Firmenblock im Plankopf.

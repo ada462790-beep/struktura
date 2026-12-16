@@ -175,6 +175,7 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
             "fill-rl" => ("0.651 0.784 0.957", "0.651 0.784 0.957", 0.05, false),
             "fill-kon" => ("0.843 0.741 0.886", "0.843 0.741 0.886", 0.05, false),
             "fill-none" => ("0.8 0.88 0.95", "0.8 0.88 0.95", 0.05, false),
+            "fill-black" => ("0 0 0", "0 0 0", 0.05, false),
             "wall-plan" => ("0.9 0.9 0.9", "0.45 0.45 0.45", 0.25, false),
             "space-plan" => ("1 1 1", "0.7 0.7 0.7", 0.13, false),
             "beam-plan" => ("", "0.6 0.6 0.6", 0.18, true),

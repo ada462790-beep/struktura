@@ -387,54 +387,106 @@ pub(crate) fn fitting(st: &State, e: &Entity, ports: &[([f64; 3], f64)], scale: 
     out
 }
 
-/// Bauteil (Durchlass, Gerät, Klappe): Umriss mit Kreuz, Kennung daneben.
+/// Ins Projekt geladener Katalogtyp (`library.load`) eines Bauteils, falls vorhanden.
+fn loaded_type<'a>(st: &'a State, e: &Entity) -> Option<&'a Value> {
+    let tref = e.components.get("catalog_item")?.data["type"].as_str()?;
+    st.entities
+        .values()
+        .filter(|t| t.category == "type")
+        .filter_map(|t| t.components.get("catalog_type"))
+        .map(|c| &c.data)
+        .find(|c| c["ref"].as_str() == Some(tref))
+}
+
+/// Katalogkategorie eines Bauteils: aus dem geladenen Typ, sonst die Kategorie der Entität.
+fn part_category<'a>(st: &'a State, e: &'a Entity) -> &'a str {
+    loaded_type(st, e)
+        .and_then(|t| t["doc"]["category"].as_str())
+        .unwrap_or(e.category.as_str())
+}
+
+/// Bauteilsymbol um die Mitte `c` mit dem Anschluss-Ø `d`; gibt die Zeichnung und die halbe
+/// Symbolgrösse zurück.
+///
+/// - Luftdurchlass: schwarz gefülltes Quadrat in Frontplattengrösse (Spalte `b` des geladenen
+///   Katalogtyps, sonst Ø + 100 mm), daneben «Ø160» und der Volumenstrom – wie in Montageplänen.
+/// - Gerät: Umriss in Teilsystemfarbe ohne Kreuz.
+/// - übrige (Klappe, Ventil …): Umriss mit Kreuz.
 pub(crate) fn part(
     st: &State,
     e: &Entity,
-    lo: [f64; 2],
-    hi: [f64; 2],
+    c: [f64; 2],
+    d: f64,
     scale: f64,
     labels: bool,
-) -> Vec<Prim> {
+) -> (Vec<Prim>, f64) {
     let class = class_of(st, e);
+    let category = part_category(st, e);
     let w = CONTOUR * scale;
+    let front = loaded_type(st, e).and_then(|t| {
+        let size = e.components.get("catalog_item")?.data["size"].as_str()?;
+        let row = t["doc"]["sizes"]
+            .as_array()?
+            .iter()
+            .find(|r| r["key"].as_str() == Some(size))?;
+        crate::polyline::col_m(row, "b").map(|m| m * 1000.0)
+    });
+    let half = match category {
+        "terminal" => front.unwrap_or(d.max(100.0) + 100.0) / 2.0,
+        _ => (d.max(100.0) + 100.0) / 2.0,
+    };
+    let lo = [c[0] - half, c[1] - half];
+    let hi = [c[0] + half, c[1] + half];
+    let square = vec![lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]];
+    let mut outline = square.clone();
+    outline.push(lo);
     let mut out = vec![
         Prim::Polygon {
-            class: fill_of(class),
-            pts: vec![lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]],
+            class: if category == "terminal" {
+                "fill-black"
+            } else {
+                fill_of(class)
+            },
+            pts: square,
         },
-        line(
-            "contour",
-            vec![lo, [hi[0], lo[1]], hi, [lo[0], hi[1]], lo],
-            w,
-            Dash::Solid,
-        ),
-        line("contour", vec![lo, hi], AXIS * scale, Dash::Solid),
-        line(
+        line("contour", outline, w, Dash::Solid),
+    ];
+    if !matches!(category, "terminal" | "equipment") {
+        out.push(line("contour", vec![lo, hi], AXIS * scale, Dash::Solid));
+        out.push(line(
             "contour",
             vec![[lo[0], hi[1]], [hi[0], lo[1]]],
             AXIS * scale,
             Dash::Solid,
-        ),
-    ];
-    // Kennung steht in der Positionsnummer; am Symbol nur der Volumenstrom
-    if let Some(flow) = labels
-        .then(|| e.components.get("design"))
-        .flatten()
+        ));
+    }
+    if !labels {
+        return (out, half);
+    }
+    // Kennung steht in der Positionsnummer; am Symbol Ø (Durchlass) und Volumenstrom
+    let flow = e
+        .components
+        .get("design")
         .and_then(|c| c.data["flow"].as_str())
-    {
+        .map(|f| f.replace("m3/", "m³/"));
+    let mut parts = Vec::new();
+    if category == "terminal" && d > 0.0 {
+        parts.push(format!("Ø{}", d.round()));
+    }
+    parts.extend(flow);
+    if !parts.is_empty() {
         // rechts neben dem Symbol, ausserhalb des Kanals (Text wird mittig gesetzt)
-        let text = flow.replace("m3/", "m³/");
-        let half = text.chars().count() as f64 * 0.5 * LABEL / 2.0;
+        let text = parts.join("  ");
+        let tw = text.chars().count() as f64 * 0.5 * LABEL / 2.0;
         out.push(Prim::Text {
             class: Some("label"),
-            at: [hi[0] + (2.0 + half) * scale, (lo[1] + hi[1]) / 2.0],
+            at: [hi[0] + (2.0 + tw) * scale, c[1]],
             text,
             size: Some(LABEL * scale),
             rot: 0.0,
         });
     }
-    out
+    (out, half)
 }
 
 /// Gerade Kanal-/Rohrstücke, die keine eigene Beschriftung und kein eigenes Mass bekommen: Liegen
@@ -559,9 +611,7 @@ pub(crate) fn positions<'a>(
             .unwrap_or_default()
             .to_string();
         let t = loaded.get(&tref);
-        let category = t
-            .and_then(|t| t["doc"]["category"].as_str())
-            .unwrap_or(e.category.as_str());
+        let category = part_category(st, e);
         let name = t.and_then(|t| t["doc"]["name"].as_str()).map_or_else(
             || tref.trim_start_matches("lib:").to_string(),
             str::to_string,

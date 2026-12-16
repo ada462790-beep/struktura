@@ -332,9 +332,14 @@ pub(crate) fn draw(
                     .as_str()
                     .map(|n| format!("{n} "))
                     .unwrap_or_default();
+                // Planstil: Raumstempel oben im Raum, damit Durchlässe in der Mitte frei bleiben
+                let at = match inp.plan {
+                    Some(sc) => [(lo[0] + hi[0]) / 2.0, hi[1] - 6.0 * sc],
+                    None => [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0],
+                };
                 prims.push(Prim::Text {
                     class: Some("space"),
-                    at: [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0],
+                    at,
                     text: format!("{num}{} {area:.2} m²", e.name.clone().unwrap_or_default()),
                     size: inp.plan.map(|sc| 2.5 * sc),
                     rot: 0.0,
@@ -451,16 +456,9 @@ pub(crate) fn draw(
                 }
                 "fitting" => crate::planstil::fitting(st, e, &ports, sc),
                 _ => {
-                    let s = d.max(100.0) + 100.0;
-                    parts.push((lbl.clone(), [cx, cy], s / 2.0, e.id));
-                    crate::planstil::part(
-                        st,
-                        e,
-                        [cx - s / 2.0, cy - s / 2.0],
-                        [cx + s / 2.0, cy + s / 2.0],
-                        sc,
-                        labels,
-                    )
+                    let (prims, half) = crate::planstil::part(st, e, [cx, cy], d, sc, labels);
+                    parts.push((lbl.clone(), [cx, cy], half, e.id));
+                    prims
                 }
             };
             let ins = crate::planstil::insulation_mm(e);
@@ -703,7 +701,7 @@ pub(crate) fn to_svg(dr: &Drawing) -> String {
     );
     let _ = write!(
         svg,
-        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}text.label{{fill:#000;text-anchor:middle}}.sys-zul,.sys-abl,.sys-aul,.sys-fol,.sys-uml,.sys-vl,.sys-rl,.sys-kon,.sys-none{{fill:none;stroke-linecap:butt;stroke-linejoin:miter}}.sys-zul{{stroke:#d91a1a}}.sys-abl{{stroke:#c89600}}.sys-aul{{stroke:#1a8c1a}}.sys-fol{{stroke:#80501a}}.sys-uml{{stroke:#e67300}}.sys-vl{{stroke:#cc0000}}.sys-rl{{stroke:#004dcc}}.sys-kon{{stroke:#80339a}}.sys-none{{stroke:#1f6fb2}}.contour{{fill:none;stroke:#000;stroke-linecap:butt}}.dim{{fill:none;stroke:#0033cc}}text.dim{{fill:#0033cc;stroke:none}}.fill-zul{{fill:#f4a6a6}}.fill-abl{{fill:#f7dc6f}}.fill-aul{{fill:#a9dfa9}}.fill-fol{{fill:#d2b48c}}.fill-uml{{fill:#f8c471}}.fill-vl{{fill:#f4a6a6}}.fill-rl{{fill:#a6c8f4}}.fill-kon{{fill:#d7bde2}}.fill-none{{fill:#cce0f2}}.wall-plan{{fill:#e6e6e6;stroke:#737373;stroke-width:12}}.space-plan{{fill:#fff;stroke:#b3b3b3;stroke-width:6}}.beam-plan{{fill:none;stroke:#999;stroke-width:9;stroke-dasharray:150 75}}text.space{{fill:#2f5f2f}}</style>",
+        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}text.label{{fill:#000;text-anchor:middle}}.sys-zul,.sys-abl,.sys-aul,.sys-fol,.sys-uml,.sys-vl,.sys-rl,.sys-kon,.sys-none{{fill:none;stroke-linecap:butt;stroke-linejoin:miter}}.sys-zul{{stroke:#d91a1a}}.sys-abl{{stroke:#c89600}}.sys-aul{{stroke:#1a8c1a}}.sys-fol{{stroke:#80501a}}.sys-uml{{stroke:#e67300}}.sys-vl{{stroke:#cc0000}}.sys-rl{{stroke:#004dcc}}.sys-kon{{stroke:#80339a}}.sys-none{{stroke:#1f6fb2}}.contour{{fill:none;stroke:#000;stroke-linecap:butt}}.dim{{fill:none;stroke:#0033cc}}text.dim{{fill:#0033cc;stroke:none}}.fill-zul{{fill:#f4a6a6}}.fill-abl{{fill:#f7dc6f}}.fill-aul{{fill:#a9dfa9}}.fill-fol{{fill:#d2b48c}}.fill-uml{{fill:#f8c471}}.fill-vl{{fill:#f4a6a6}}.fill-rl{{fill:#a6c8f4}}.fill-kon{{fill:#d7bde2}}.fill-none{{fill:#cce0f2}}.fill-black{{fill:#000}}.wall-plan{{fill:#e6e6e6;stroke:#737373;stroke-width:12}}.space-plan{{fill:#fff;stroke:#b3b3b3;stroke-width:6}}.beam-plan{{fill:none;stroke:#999;stroke-width:9;stroke-dasharray:150 75}}text.space{{fill:#2f5f2f}}</style>",
         r(font)
     );
     for s in &dr.shapes {
