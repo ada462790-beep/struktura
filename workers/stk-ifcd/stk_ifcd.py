@@ -421,7 +421,7 @@ def export(params):
                    c("IfcDirection", tuple(float(x) for x in n)), c("IfcDirection", rd))
             ppl = c("IfcLocalPlacement", pl, ax)
             port = c("IfcDistributionPort", _gid(e["uuid"], p["name"]), None, p["name"], None, None, ppl, None,
-                     "NOTDEFINED", "DUCT", "VENTILATION")
+                     "NOTDEFINED", e.get("port_type", "DUCT"), e.get("system_type", "VENTILATION"))
             ports.append(port)
             port_ent[(e["uuid"], p["name"])] = port
         if ports:
@@ -445,7 +445,7 @@ def export(params):
         by_uuid[e["uuid"]] = e
     els = {e.GlobalId: e for e in f.by_type("IfcDistributionElement")}
     for s in m["systems"]:
-        sysent = c("IfcDistributionSystem", _gid(s["uuid"]), None, s["name"], None, None, s["kennung"], "VENTILATION")
+        sysent = c("IfcDistributionSystem", _gid(s["uuid"]), None, s["name"], None, None, s["kennung"], s.get("system_type", "VENTILATION"))
         members = [els[_gid(u)] for u in s["elements"] if _gid(u) in els]
         if members:
             c("IfcRelAssignsToGroup", _gid(s["uuid"], "rel:group"), None, None, None, members, None, sysent)
