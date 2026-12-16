@@ -205,6 +205,8 @@ pub(crate) struct DrawIn<'a> {
     /// Planstil mit Massstab (Nenner, z. B. 50): Kanäle zweilinig, Beschriftung, Farben nach
     /// Teilsystem; `None` = Schema für Agenten (einlinig, Kurz-IDs).
     pub(crate) plan: Option<f64>,
+    /// Anmerkungen der Ansicht (`annotation.place`); nur im Planstil gezeichnet.
+    pub(crate) annotations: &'a [Value],
 }
 
 fn bounds(pts: &[[f64; 2]]) -> ([f64; 2], [f64; 2]) {
@@ -594,6 +596,33 @@ pub(crate) fn draw(
             });
         }
     }
+    // Planstil: Anmerkungen der Ansicht (Hinweis-Box, Etappenlinie, Freitext)
+    if let Some(sc) = inp.plan {
+        for an in inp.annotations {
+            let prims = crate::planstil::annotation(an, sc);
+            if prims.is_empty() {
+                continue;
+            }
+            let mut pts: Vec<[f64; 2]> = Vec::new();
+            for p in &prims {
+                match p {
+                    Prim::Line { pts: q, .. } | Prim::Polygon { pts: q, .. } => {
+                        pts.extend(q.iter().copied());
+                    }
+                    Prim::Rect { lo, hi, .. } => pts.extend([*lo, *hi]),
+                    Prim::Text { at, .. } => pts.push(*at),
+                }
+            }
+            let (lo, hi) = bounds(&pts);
+            shapes.push(Shape {
+                key: format!("annotation[{}]", an["n"].as_u64().unwrap_or(0)),
+                kind: "note",
+                prims,
+                lo,
+                hi,
+            });
+        }
+    }
     // Ausschnitt
     if let Some((alo, ahi)) = area {
         shapes.retain(|s| {
@@ -644,6 +673,7 @@ pub(crate) fn draw(
             "fitting" => 4,
             "dim" => 6,
             "pos" => 7,
+            "note" => 8,
             _ => 5,
         };
         (order(a.kind), &a.key).cmp(&(order(b.kind), &b.key))
@@ -701,7 +731,7 @@ pub(crate) fn to_svg(dr: &Drawing) -> String {
     );
     let _ = write!(
         svg,
-        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}text.label{{fill:#000;text-anchor:middle}}.sys-zul,.sys-abl,.sys-aul,.sys-fol,.sys-uml,.sys-vl,.sys-rl,.sys-kon,.sys-none{{fill:none;stroke-linecap:butt;stroke-linejoin:miter}}.sys-zul{{stroke:#d91a1a}}.sys-abl{{stroke:#c89600}}.sys-aul{{stroke:#1a8c1a}}.sys-fol{{stroke:#80501a}}.sys-uml{{stroke:#e67300}}.sys-vl{{stroke:#cc0000}}.sys-rl{{stroke:#004dcc}}.sys-kon{{stroke:#80339a}}.sys-none{{stroke:#1f6fb2}}.contour{{fill:none;stroke:#000;stroke-linecap:butt}}.dim{{fill:none;stroke:#0033cc}}text.dim{{fill:#0033cc;stroke:none}}.fill-zul{{fill:#f4a6a6}}.fill-abl{{fill:#f7dc6f}}.fill-aul{{fill:#a9dfa9}}.fill-fol{{fill:#d2b48c}}.fill-uml{{fill:#f8c471}}.fill-vl{{fill:#f4a6a6}}.fill-rl{{fill:#a6c8f4}}.fill-kon{{fill:#d7bde2}}.fill-none{{fill:#cce0f2}}.fill-black{{fill:#000}}.wall-plan{{fill:#e6e6e6;stroke:#737373;stroke-width:12}}.space-plan{{fill:#fff;stroke:#b3b3b3;stroke-width:6}}.beam-plan{{fill:none;stroke:#999;stroke-width:9;stroke-dasharray:150 75}}text.space{{fill:#2f5f2f}}</style>",
+        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}text.label{{fill:#000;text-anchor:middle}}.sys-zul,.sys-abl,.sys-aul,.sys-fol,.sys-uml,.sys-vl,.sys-rl,.sys-kon,.sys-none{{fill:none;stroke-linecap:butt;stroke-linejoin:miter}}.sys-zul{{stroke:#d91a1a}}.sys-abl{{stroke:#c89600}}.sys-aul{{stroke:#1a8c1a}}.sys-fol{{stroke:#80501a}}.sys-uml{{stroke:#e67300}}.sys-vl{{stroke:#cc0000}}.sys-rl{{stroke:#004dcc}}.sys-kon{{stroke:#80339a}}.sys-none{{stroke:#1f6fb2}}.contour{{fill:none;stroke:#000;stroke-linecap:butt}}.dim{{fill:none;stroke:#0033cc}}text.dim{{fill:#0033cc;stroke:none}}.fill-zul{{fill:#f4a6a6}}.fill-abl{{fill:#f7dc6f}}.fill-aul{{fill:#a9dfa9}}.fill-fol{{fill:#d2b48c}}.fill-uml{{fill:#f8c471}}.fill-vl{{fill:#f4a6a6}}.fill-rl{{fill:#a6c8f4}}.fill-kon{{fill:#d7bde2}}.fill-none{{fill:#cce0f2}}.fill-black{{fill:#000}}.note{{fill:#fff;stroke:#d90000;stroke-width:25}}.stage{{fill:none;stroke:#d90000}}text.note{{fill:#d90000}}.wall-plan{{fill:#e6e6e6;stroke:#737373;stroke-width:12}}.space-plan{{fill:#fff;stroke:#b3b3b3;stroke-width:6}}.beam-plan{{fill:none;stroke:#999;stroke-width:9;stroke-dasharray:150 75}}text.space{{fill:#2f5f2f}}</style>",
         r(font)
     );
     for s in &dr.shapes {
@@ -815,6 +845,7 @@ impl ExternalReader for RenderSvgReader {
                     Some("plan") => Some(50.0),
                     _ => None,
                 },
+                annotations: &[],
             },
         )?;
         let svg = to_svg(&dr);

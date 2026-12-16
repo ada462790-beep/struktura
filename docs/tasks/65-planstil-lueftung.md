@@ -37,6 +37,11 @@ zum ersten Beispiel-PDF (Kanal als dicker blauer Balken, «das Schlechteste»).
   (`planstil::quiet_runs`). Volumenstrom rechts neben dem Bauteil statt über dem Kanal.
 - **Nachtrag Paket 69:** Durchlass schwarz in Frontplattengrösse mit «Ø160  125 m³/h», Gerät
   ohne Kreuz, Raumstempel oben im Raum. Kategorie aus dem geladenen Katalogtyp.
+- **Nachtrag Paket 70:** `annotation.place` (Register I2, Profile leer) mit `text`, `note`
+  (rote Box), `stage_line` (rote strichpunktierte Etappenlinie). Anmerkungen stehen in der
+  Ansicht (`view.annotations`), Bezug `PL-….annotation[n]` – keine eigene Entität, weil A
+  kein Kurz-ID-Präfix für Anmerkungen kennt (Claude-Entscheid). `view.render_svg` zeigt sie nicht
+  (hat keine Ansicht als Eingabe).
 - **Offen** (Reihenfolge aus der Stilanalyse): ganze Massketten (mehrere Masse in Reihe,
   Achsraster, ein Mass je Strang), Durchlass-/Gerätesymbole aus Hersteller-IFC, Hinweis-Box,
   Etappenlinien, Umfahrzonen, Architektur-Hintergrund aus DWG/PDF, Firmenblock im Plankopf.

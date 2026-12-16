@@ -3,6 +3,7 @@
 //! Paket 18: Fangmerkmale der Referenzschicht ([`features`]) und `model.snap_points` ([`snap`]).
 
 pub mod align;
+pub mod annotation;
 pub mod auto;
 pub mod check;
 pub mod connect;
@@ -140,6 +141,10 @@ pub fn planners() -> Vec<(
             std::sync::Arc::new(plan::ViewCreatePlanPlanner),
         ),
         ("pdf.export", std::sync::Arc::new(pdf::PdfExportPlanner)),
+        (
+            "annotation.place",
+            std::sync::Arc::new(annotation::AnnotationPlacePlanner),
+        ),
         (
             "space.create",
             std::sync::Arc::new(space::SpaceCreatePlanner),

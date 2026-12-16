@@ -385,3 +385,74 @@ fn terminal_drawn_black_with_diameter() {
     );
     assert_eq!(svg["result"]["positions"][0]["art"], "Luftdurchlass");
 }
+
+/// Paket 70: `annotation.place` – Hinweis-Box und Etappenlinie in der Planansicht, im PDF rot.
+#[test]
+fn annotations_note_and_stage_line_in_pdf() {
+    let Some((d, mut s)) = setup() else { return };
+    let pl = plan(
+        &mut s,
+        json!({"name": "Anmerkungen", "area": {"from": xyz(4_000.0, -1_000.0), "to": xyz(25_000.0, 13_000.0)}}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"))["result"]["id"]
+        .as_str()
+        .expect("id")
+        .to_string();
+    assert_eq!(pl, "PL-0001");
+    // Beispiele aus der Doku laufen als Kontrakttest
+    let e = stk_catalog::Catalog::get("annotation.place").expect("registriert");
+    let exs = stk_catalog::contract::doc_examples(e).expect("beispiele");
+    assert_eq!(exs.len(), 2);
+    for (k, ex) in exs.iter().enumerate() {
+        stk_catalog::schema::validate(&(e.input_schema)(), &ex.input).expect("schema");
+        let mut input = ex.input.clone();
+        input["apply"] = json!(true);
+        let env = s
+            .call("annotation.place", input)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(
+            env["result"]["id"],
+            json!(format!("PL-0001.annotation[{}]", k + 1)),
+            "{env}"
+        );
+    }
+    s.call(
+        "pdf.export",
+        json!({"view": pl, "path": "an.pdf", "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let k =
+        String::from_utf8_lossy(&std::fs::read(d.path().join("an.pdf")).expect("pdf")).to_string();
+    assert!(k.contains("(WICHTIG)"), "Box-Titel");
+    assert!(
+        k.contains("(Kan\\344le vor Montage mit Bauleitung abstimmen)"),
+        "Box-Zeile"
+    );
+    assert!(k.contains("(Etappe 1 | Etappe 2)"), "Etappe");
+    assert!(k.contains("0.85 0 0 RG"), "rot");
+}
+
+/// Paket 70: Fehlerpfade von `annotation.place`.
+#[test]
+fn annotation_errors() {
+    let Some((_d, mut s)) = setup() else { return };
+    let pl = plan(&mut s, json!({})).unwrap_or_else(|e| panic!("{e}"))["result"]["id"]
+        .as_str()
+        .expect("id")
+        .to_string();
+    let at = xyz(1_000.0, 1_000.0);
+    let mut c = |v: Value| s.call("annotation.place", v).expect_err("Fehler erwartet");
+    let e = c(json!({"view": "level:3.OG", "kind": "text", "at": at, "text": "x"}));
+    assert_eq!(e["error"]["field"], "/view", "{e}");
+    assert_eq!(err_code(&e), "E_VALIDATION");
+    let e = c(json!({"view": pl, "kind": "note", "at": at}));
+    assert_eq!(e["error"]["field"], "/text", "{e}");
+    let e = c(json!({"view": pl, "kind": "stage_line", "at": at}));
+    assert_eq!(e["error"]["field"], "/to", "{e}");
+    let e = c(json!({"view": pl, "kind": "text", "at": at, "to": at, "text": "x"}));
+    assert_eq!(e["error"]["field"], "/to", "{e}");
+    let e = c(json!({"view": pl, "kind": "stage_line", "at": at, "to": at}));
+    assert_eq!(e["error"]["field"], "/to", "{e}");
+    let e = c(json!({"view": "PL-0099", "kind": "text", "at": at, "text": "x"}));
+    assert_eq!(err_code(&e), "E_NOT_FOUND", "{e}");
+}

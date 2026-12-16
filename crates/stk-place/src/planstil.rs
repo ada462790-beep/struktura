@@ -561,6 +561,79 @@ pub(crate) fn quiet_runs(
     quiet
 }
 
+/// Anmerkung einer Ansicht (`annotation.place`) im Planstil, Masse in Modell-mm.
+///
+/// - `text`: schwarzer Text 2,5 mm, Mitte bei `at`.
+/// - `note`: rote Box (0,5 mm) mit weissem Grund, linke obere Ecke bei `at`, Zeilen rot 2,5 mm.
+/// - `stage_line`: rote strichpunktierte Linie 0,7 mm von `at` nach `to`, Text in der Mitte
+///   parallel zur Linie.
+pub(crate) fn annotation(an: &Value, scale: f64) -> Vec<Prim> {
+    let pt = |v: &Value| Some([v.get(0)?.as_f64()?, v.get(1)?.as_f64()?]);
+    let Some(at) = pt(&an["at"]) else {
+        return Vec::new();
+    };
+    let text = an["text"].as_str().unwrap_or_default();
+    let size = 2.5 * scale;
+    match an["kind"].as_str() {
+        Some("text") => vec![Prim::Text {
+            class: Some("label"),
+            at,
+            text: text.to_string(),
+            size: Some(size),
+            rot: 0.0,
+        }],
+        Some("note") => {
+            let lines: Vec<&str> = text.lines().collect();
+            let chars = lines.iter().map(|l| l.chars().count()).max().unwrap_or(1) as f64;
+            let w = chars * 0.5 * size + 4.0 * scale;
+            let row = 1.6 * size;
+            let h = lines.len() as f64 * row + 2.0 * scale;
+            let lo = [at[0], at[1] - h];
+            let hi = [at[0] + w, at[1]];
+            let mut out = vec![Prim::Rect {
+                class: "note",
+                lo,
+                hi,
+            }];
+            for (i, l) in lines.iter().enumerate() {
+                out.push(Prim::Text {
+                    class: Some("note"),
+                    at: [at[0] + w / 2.0, at[1] - scale - (i as f64 + 0.5) * row],
+                    text: (*l).to_string(),
+                    size: Some(size),
+                    rot: 0.0,
+                });
+            }
+            out
+        }
+        Some("stage_line") => {
+            let Some(to) = pt(&an["to"]) else {
+                return Vec::new();
+            };
+            let mut out = vec![line("stage", vec![at, to], 0.7 * scale, Dash::Axis)];
+            if !text.is_empty() {
+                let dir = unit(sub(to, at));
+                let mut rot = dir[1].atan2(dir[0]).to_degrees();
+                if rot > 90.0 {
+                    rot -= 180.0;
+                } else if rot <= -90.0 {
+                    rot += 180.0;
+                }
+                let mid = mul(add(at, to), 0.5);
+                out.push(Prim::Text {
+                    class: Some("note"),
+                    at: add(mid, mul(perp(dir), 2.5 * scale)),
+                    text: text.to_string(),
+                    size: Some(size),
+                    rot,
+                });
+            }
+            out
+        }
+        _ => Vec::new(),
+    }
+}
+
 /// Deutsche Bezeichnung der Katalogkategorie für die Spalte «Art».
 fn art_of(category: &str) -> &'static str {
     match category {

@@ -176,6 +176,8 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
             "fill-kon" => ("0.843 0.741 0.886", "0.843 0.741 0.886", 0.05, false),
             "fill-none" => ("0.8 0.88 0.95", "0.8 0.88 0.95", 0.05, false),
             "fill-black" => ("0 0 0", "0 0 0", 0.05, false),
+            "note" => ("1 1 1", "0.85 0 0", 0.5, false),
+            "stage" => ("", "0.85 0 0", 0.0, false),
             "wall-plan" => ("0.9 0.9 0.9", "0.45 0.45 0.45", 0.25, false),
             "space-plan" => ("1 1 1", "0.7 0.7 0.7", 0.13, false),
             "beam-plan" => ("", "0.6 0.6 0.6", 0.18, true),
@@ -281,6 +283,7 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
                         Some("ref") => "0.4 0.4 0.4",
                         Some("space") => "0.184 0.373 0.184",
                         Some("dim") => "0 0.2 0.8",
+                        Some("note") => "0.85 0 0",
                         _ => "0 0 0",
                     };
                     // Helvetica: mittlere Zeichenbreite ≈ 0,5 × Schrifthöhe; Text mittig setzen.
@@ -562,6 +565,7 @@ impl ExternalPlanner for PdfExportPlanner {
                 labels: true,
                 reference: v["reference"].as_bool().unwrap_or(true),
                 plan: Some(scale.denominator()),
+                annotations: v["annotations"].as_array().map_or(&[], Vec::as_slice),
             },
         )?;
         let den = scale.denominator();
