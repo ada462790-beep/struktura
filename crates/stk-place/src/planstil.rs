@@ -899,7 +899,7 @@ pub(crate) fn device_label(
     let size = 2.5 * scale;
     let row = 1.7 * size;
     let chars = rows_in.iter().map(|r| r.chars().count()).max().unwrap_or(1) as f64;
-    let w = chars * 0.55 * size + 3.0 * scale;
+    let w = chars * 0.6 * size + 3.0 * scale;
     let h = rows_in.len() as f64 * row;
     // Lage: rechts, unten (bündig links, mittig, bündig rechts), links, oben – die erste, die
     // nichts anderes überdeckt; zuerst mit weitem, dann mit engem Abstand zum Gerät. Ist
@@ -1036,6 +1036,20 @@ pub(crate) fn dimension(a: [f64; 2], b: [f64; 2], scale: f64) -> Vec<Prim> {
 
 /// Rechteck im Grundriss (lo, hi) in mm.
 pub(crate) type Bx = ([f64; 2], [f64; 2]);
+
+/// Quader (lo, hi) in mm.
+pub(crate) type Bx3 = ([f64; 3], [f64; 3]);
+
+/// Höhenangabe eines Durchlasses wie in Montageplänen: Oberkante ab Unterkante Decke,
+/// z. B. «OK= -30mm UKD».
+pub(crate) fn ukd_text(off: f64) -> String {
+    let v = off.round() as i64;
+    match v {
+        0 => "OK= ±0mm UKD".to_string(),
+        v if v < 0 => format!("OK= -{}mm UKD", -v),
+        v => format!("OK= +{v}mm UKD"),
+    }
+}
 
 /// Ungefährer Platzbedarf eines mittig gesetzten Texts (Zeichenbreite 0,55 × Höhe).
 pub(crate) fn text_box(at: [f64; 2], text: &str, size: f64, rot: f64) -> Bx {
@@ -1399,6 +1413,13 @@ mod tests {
             .collect();
         assert_eq!(texts, ["300", "400"]);
         assert!(!blocked.is_empty());
+    }
+
+    #[test]
+    fn ukd_text_signs() {
+        assert_eq!(ukd_text(-30.2), "OK= -30mm UKD");
+        assert_eq!(ukd_text(0.3), "OK= ±0mm UKD");
+        assert_eq!(ukd_text(40.0), "OK= +40mm UKD");
     }
 
     #[test]
