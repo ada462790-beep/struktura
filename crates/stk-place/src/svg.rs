@@ -734,7 +734,12 @@ pub(crate) fn draw(
                     {
                         rows.push(format!("Volumenstrom {}", f.replace("m3/", "m³/")));
                     }
-                    crate::planstil::device_label(*c, *h, &rows, sc)
+                    let obstacles: Vec<([f64; 2], [f64; 2])> = shapes
+                        .iter()
+                        .filter(|s| !matches!(s.kind, "space" | "underlay") && s.key != *r)
+                        .map(|s| (s.lo, s.hi))
+                        .collect();
+                    crate::planstil::device_label(*c, *h, &rows, sc, &obstacles)
                 } else {
                     crate::planstil::position_mark(*c, *h, row.pos, sc)
                 };

@@ -889,15 +889,64 @@ pub(crate) fn position_mark(c: [f64; 2], half: f64, pos: usize, scale: f64) -> V
 /// Beschriftungskasten eines Geräts wie in Montageplänen: Kopf «Lüftungsgerät», darunter
 /// «Fabrikat …» und «Typ …», mit Hinweisstrich zur Geräteecke. Ersetzt beim Gerät den
 /// Positionskreis; die Positionstabelle führt es weiter.
-pub(crate) fn device_label(c: [f64; 2], half: f64, rows_in: &[String], scale: f64) -> Vec<Prim> {
+pub(crate) fn device_label(
+    c: [f64; 2],
+    half: f64,
+    rows_in: &[String],
+    scale: f64,
+    obstacles: &[([f64; 2], [f64; 2])],
+) -> Vec<Prim> {
     let size = 2.5 * scale;
     let row = 1.7 * size;
     let chars = rows_in.iter().map(|r| r.chars().count()).max().unwrap_or(1) as f64;
     let w = chars * 0.55 * size + 3.0 * scale;
     let h = rows_in.len() as f64 * row;
-    // rechts neben dem Gerät, Hinweisstrich von der Gerätekante zur Kastenmitte
-    let edge = [c[0] + half, c[1]];
-    let lo = [edge[0] + 8.0 * scale, c[1] - h / 2.0];
+    let gap = 8.0 * scale;
+    // Lage: rechts, unten (bündig links, mittig, bündig rechts), links, oben – die erste, die
+    // nichts anderes überdeckt
+    let cands = [
+        (
+            [c[0] + half + gap, c[1] - h / 2.0],
+            [c[0] + half, c[1]],
+            [c[0] + half + gap, c[1]],
+        ),
+        (
+            [c[0] - half, c[1] - half - gap - h],
+            [c[0], c[1] - half],
+            [c[0], c[1] - half - gap],
+        ),
+        (
+            [c[0] - w / 2.0, c[1] - half - gap - h],
+            [c[0], c[1] - half],
+            [c[0], c[1] - half - gap],
+        ),
+        (
+            [c[0] + half - w, c[1] - half - gap - h],
+            [c[0], c[1] - half],
+            [c[0], c[1] - half - gap],
+        ),
+        (
+            [c[0] - half - gap - w, c[1] - h / 2.0],
+            [c[0] - half, c[1]],
+            [c[0] - half - gap, c[1]],
+        ),
+        (
+            [c[0] - w / 2.0, c[1] + half + gap],
+            [c[0], c[1] + half],
+            [c[0], c[1] + half + gap],
+        ),
+    ];
+    let free = |lo: [f64; 2]| {
+        let hi = [lo[0] + w, lo[1] + h];
+        !obstacles
+            .iter()
+            .any(|(a, b)| a[0] < hi[0] && b[0] > lo[0] && a[1] < hi[1] && b[1] > lo[1])
+    };
+    let (lo, from, to) = cands
+        .iter()
+        .copied()
+        .find(|(lo, _, _)| free(*lo))
+        .unwrap_or(cands[0]);
     let hi = [lo[0] + w, lo[1] + h];
     let mut out = vec![
         Prim::Rect {
@@ -905,12 +954,7 @@ pub(crate) fn device_label(c: [f64; 2], half: f64, rows_in: &[String], scale: f6
             lo,
             hi,
         },
-        line(
-            "contour",
-            vec![edge, [lo[0], c[1]]],
-            AXIS * scale,
-            Dash::Solid,
-        ),
+        line("contour", vec![from, to], AXIS * scale, Dash::Solid),
     ];
     for k in 1..rows_in.len() {
         let y = hi[1] - k as f64 * row;
@@ -1030,6 +1074,32 @@ pub(crate) fn wall_dimension(
 
 #[cfg(test)]
 mod tests {
+
+    fn box_lo(prims: &[Prim]) -> [f64; 2] {
+        prims
+            .iter()
+            .find_map(|p| match p {
+                Prim::Rect {
+                    class: "box", lo, ..
+                } => Some(*lo),
+                _ => None,
+            })
+            .expect("Kasten")
+    }
+
+    #[test]
+    fn device_label_avoids_other_shapes() {
+        let rows = vec!["Lüftungsgerät".to_string(), "Typ X".to_string()];
+        // frei: rechts neben dem Gerät
+        let free = device_label([0.0, 0.0], 400.0, &rows, 50.0, &[]);
+        assert!(box_lo(&free)[0] > 400.0);
+        // rechts belegt (Kanal) → unter dem Gerät, bündig links
+        let busy = [([450.0, -300.0], [5000.0, 300.0])];
+        let below = device_label([0.0, 0.0], 400.0, &rows, 50.0, &busy);
+        let lo = box_lo(&below);
+        assert!(lo[1] < -400.0, "{lo:?}");
+        assert!((lo[0] + 400.0).abs() < 1e-9, "{lo:?}");
+    }
     use super::*;
 
     #[test]
