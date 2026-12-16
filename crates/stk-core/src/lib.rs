@@ -14,7 +14,7 @@ pub mod ops;
 pub mod reads;
 pub mod session;
 
-pub use actor::{Actor, CoreError, ReplayReport, replay};
+pub use actor::{Actor, Confirmation, CoreError, ReplayReport, replay};
 pub use changeset::{Author, AuthorKind, Changeset, Kind};
 pub use ops::{ApplyError, Op, Read};
 pub use session::{Mode, Principal, Session};

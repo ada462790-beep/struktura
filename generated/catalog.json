@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 65,
+  "implemented": 69,
   "commands": [
     {
       "command": "ahu.check",
@@ -1535,52 +1535,222 @@
     },
     {
       "command": "confirmation.deny",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "confirmation": "BS-0001",
+            "comment": "Falscher Zielordner"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "confirmation": "BS-0001",
+              "status": "denied",
+              "comment": "Falscher Zielordner"
+            }
+          }
+        }
+      ],
       "purpose": "Anfrage ablehnen mit Kommentar; nur Mensch in der UI oder signierte Policy",
       "level": "uebernehmen",
       "side_effect": "Projektdaten",
       "job": false,
       "milestone": "I1",
       "profiles": [],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ConfirmationDeny",
+        "description": "Bestätigungsanfrage ablehnen; nur Mensch (bzw. signierte Policy headless).",
+        "type": "object",
+        "properties": {
+          "confirmation": {
+            "type": "string",
+            "pattern": "^BS-[0-9]{4,}$"
+          },
+          "comment": {
+            "description": "Begründung für den Agenten; landet im Audit.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "confirmation",
+          "comment"
+        ],
+        "$id": "struktura://command/confirmation.deny/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/confirmation.deny/v1/output"
+      },
       "mcp_name": "confirmation_deny"
     },
     {
       "command": "confirmation.grant",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "confirmation": "BS-0001",
+            "comment": "Export für Koordinationssitzung"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "confirmation": "BS-0001",
+              "status": "granted",
+              "decided_by": "u:test",
+              "export": {
+                "state": "done"
+              }
+            }
+          }
+        }
+      ],
       "purpose": "Anfrage bestätigen, gebunden an `ops_hash` bzw. Hash der Export-Parameter; nur Mensch in der UI oder signierte Policy als Policy-Approver (K07)",
       "level": "uebernehmen",
       "side_effect": "wie Ziel",
       "job": false,
       "milestone": "I1",
       "profiles": [],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ConfirmationGrant",
+        "description": "Bestätigungsanfrage bestätigen; nur Mensch (bzw. signierte Policy headless).",
+        "type": "object",
+        "properties": {
+          "confirmation": {
+            "type": "string",
+            "pattern": "^BS-[0-9]{4,}$"
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "confirmation"
+        ],
+        "$id": "struktura://command/confirmation.grant/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/confirmation.grant/v1/output"
+      },
       "mcp_name": "confirmation_grant"
     },
     {
       "command": "confirmation.list",
-      "examples": [],
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "ok": true,
+            "result": {
+              "status": "pending",
+              "count": 0,
+              "items": []
+            }
+          }
+        }
+      ],
       "purpose": "Offene Bestätigungsanfragen `BS-…` (Vorschlag, Export, Netz) mit Gründen; Posteingang der UI",
       "level": "lesen",
       "side_effect": "keiner",
       "job": false,
       "milestone": "I1",
       "profiles": [],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ConfirmationList",
+        "description": "Offene bzw. alle Bestätigungsanfragen `BS-…` (Posteingang der UI).",
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "Filter; ohne Angabe nur offene (`pending`).",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ConfirmationState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$defs": {
+          "ConfirmationState": {
+            "description": "Zustand einer Bestätigungsanfrage.",
+            "type": "string",
+            "enum": [
+              "pending",
+              "granted",
+              "denied",
+              "expired",
+              "all"
+            ]
+          }
+        },
+        "$id": "struktura://command/confirmation.list/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/confirmation.list/v1/output"
+      },
       "mcp_name": "confirmation_list"
     },
     {
       "command": "confirmation.status",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "confirmation": "BS-0001",
+            "wait_s": 30
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "confirmation": "BS-0001",
+              "kind": "export",
+              "command": "ifc.export",
+              "status": "pending",
+              "reasons": [
+                "file_export"
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Status einer Bestätigungsanfrage inkl. Export-Handle (`pending`, `granted`, `denied`, `expired`; Export `running`/`done`/`failed` mit Pfad und `job_id`); Long-Poll ≤ 30 s",
       "level": "lesen",
       "side_effect": "keiner",
@@ -1589,10 +1759,45 @@
       "profiles": [
         "core"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ConfirmationStatus",
+        "description": "Status einer Bestätigungsanfrage mit Export-Handle.",
+        "type": "object",
+        "properties": {
+          "confirmation": {
+            "type": "string",
+            "pattern": "^BS-[0-9]{4,}$"
+          },
+          "wait_s": {
+            "description": "Long-Poll in Sekunden (≤ 30); der Kern antwortet sofort (deterministisch, ohne Warten).",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint32",
+            "minimum": 0,
+            "maximum": 30
+          }
+        },
+        "required": [
+          "confirmation"
+        ],
+        "$id": "struktura://command/confirmation.status/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/confirmation.status/v1/output"
+      },
       "mcp_name": "confirmation_status"
     },
     {

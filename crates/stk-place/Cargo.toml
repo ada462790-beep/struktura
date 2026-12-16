@@ -23,6 +23,7 @@ serde_json = { workspace = true }
 schemars = { workspace = true }
 
 [dev-dependencies]
+rusqlite = { workspace = true }
 proptest = { workspace = true }
 tempfile = "3"
 stk-ifc = { workspace = true }
