@@ -349,3 +349,39 @@ fn parts_get_position_numbers_and_table() {
         assert!(k.contains(t), "Positionstabelle: {t}");
     }
 }
+
+/// Paket 69: Luftdurchlass als schwarz gefülltes Quadrat in Frontplattengrösse mit «Ø160» und
+/// Volumenstrom daneben.
+#[test]
+fn terminal_drawn_black_with_diameter() {
+    let Some((_d, mut s)) = setup() else { return };
+    s.call(
+        "library.load",
+        json!({"types": ["lib:test.bauteil.durchlass"], "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    s.call(
+        "part.place",
+        json!({"category": "terminal", "type": "lib:test.bauteil.durchlass", "size": "400/160",
+               "system": "subsystem:ZUL-1",
+               "placement": {"point": {"xyz": ["22000 mm", "1500 mm", "12900 mm"]}},
+               "design": {"flow": "125 m3/h"}, "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let svg = s
+        .call(
+            "view.render_svg",
+            json!({"level": "level:3.OG", "style": "plan"}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let text = svg["result"]["svg"].as_str().unwrap_or("");
+    assert!(
+        text.contains(r#"<polygon class="fill-black" data-ref="DL-0001" points="21800,-1300 22200,-1300 22200,-1700 21800,-1700""#),
+        "Durchlass schwarz, 400 × 400 (Frontplatte)"
+    );
+    assert!(
+        text.contains(">Ø160  125 m³/h</text>"),
+        "Ø und Volumenstrom"
+    );
+    assert_eq!(svg["result"]["positions"][0]["art"], "Luftdurchlass");
+}
