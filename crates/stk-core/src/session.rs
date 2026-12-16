@@ -69,6 +69,9 @@ impl Principal {
     }
 }
 
+/// Gültigkeit einer Bestätigungsanfrage (Z41): 24 h.
+const CONFIRMATION_MS: u64 = 24 * 3600 * 1000;
+
 /// Gültigkeit eines Idempotenz-Schlüssels (Z13): 24 h.
 const IDEMPOTENCY_MS: u64 = 24 * 3600 * 1000;
 
@@ -81,6 +84,8 @@ const SESSION_READS: &[&str] = &[
     "proposal.show",
     "proposal.status",
     "proposal.check",
+    "confirmation.list",
+    "confirmation.status",
 ];
 
 /// Referenzentitäten sind schreibgeschützt (A20): nur `ifc.import` und `ref_model.*` ändern sie.
@@ -152,6 +157,8 @@ pub struct Session<C: Clock + Clone> {
     pub readers: BTreeMap<String, std::sync::Arc<dyn ExternalReader>>,
     jobs: BTreeMap<String, Job>,
     prepared: Option<Prepared>,
+    /// Zuletzt ausgestellte Bestätigungsanfrage (`BS-…`, Gründe) für die Fehler-Hülle.
+    last_confirmation: Option<(String, Vec<String>)>,
 }
 
 impl<C: Clock + Clone> std::fmt::Debug for Session<C> {
@@ -221,6 +228,7 @@ impl<C: Clock + Clone> Session<C> {
             readers: BTreeMap::new(),
             jobs: BTreeMap::new(),
             prepared: None,
+            last_confirmation: None,
         }
     }
 
@@ -259,7 +267,21 @@ impl<C: Clock + Clone> Session<C> {
 
     /// Führt einen Befehl aus. `Ok` = Hülle (C §1.5), `Err` = Fehler-Envelope (K04).
     pub fn call(&mut self, command: &str, input: Value) -> Result<Value, Value> {
-        self.call_inner(command, input).map_err(|e| e.envelope())
+        self.last_confirmation = None;
+        self.call_inner(command, input).map_err(|e| {
+            let mut env = e.envelope();
+            // C §1.5: bestätigungspflichtige Antworten tragen `confirmation_id` und Gründe.
+            if let Some((id, reasons)) = self.last_confirmation.take()
+                && matches!(
+                    e.code,
+                    ErrorCode::E_CONFIRMATION_REQUIRED | ErrorCode::E_UNTRUSTED_CONTEXT
+                )
+            {
+                env["confirmation_id"] = json!(id);
+                env["confirmation_reasons"] = json!(reasons);
+            }
+            env
+        })
     }
 
     fn call_inner(&mut self, command: &str, input: Value) -> Result<Value, CommandError> {
@@ -379,6 +401,8 @@ impl<C: Clock + Clone> Session<C> {
             "proposal.accept" => self.proposal_accept(&input)?,
             "proposal.withdraw" => self.proposal_withdraw(&input)?,
             "proposal.reject" => self.proposal_reject(&input)?,
+            "confirmation.grant" => self.confirmation_grant(&input)?,
+            "confirmation.deny" => self.confirmation_deny(&input)?,
             "proposal.create" => self.proposal_create(&input)?,
             "history.undo" => self.history_undo(&input)?,
             _ => self.write_command(entry.name, entry.version, input)?,
@@ -532,6 +556,13 @@ impl<C: Clock + Clone> Session<C> {
                 })
             }
             "proposal.check" => self.proposal_check(input)?,
+            "confirmation.list" => self.confirmation_list(input)?,
+            "confirmation.status" => {
+                let sid = input["confirmation"].as_str().unwrap_or_default();
+                let c = self.confirmation_row(sid)?;
+                let (now, _) = self.now();
+                Self::confirmation_json(&c, now)
+            }
             "proposal.status" => {
                 let sid = input["proposal"].as_str().unwrap_or_default();
                 let p = self.proposal_row(sid, "/proposal")?;
@@ -1004,11 +1035,13 @@ impl<C: Clock + Clone> Session<C> {
                 Some(crate::approver::Decision::Confirm(_))
             );
             if !confirmed {
+                let bs = self.request_confirmation(name, own, &["file_export"])?;
                 return Err(CommandError::new(
                     ErrorCode::E_CONFIRMATION_REQUIRED,
-                    format!("{name} schreibt eine Datei; ein Mensch bestätigt das in Struktura (Z14 d)"),
+                    format!("{name} schreibt eine Datei; ein Mensch bestätigt das in Struktura (Z14 d, Anfrage {bs})"),
                 )
-                .hint("Ohne apply den Bericht holen und dem Menschen zeigen; der Mensch exportiert selbst oder bestätigt."));
+                .hint("Der Mensch bestätigt im Posteingang (confirmation.grant); danach schreibt der Kern die Datei mit genau diesen Parametern. Status mit confirmation_status abfragen.")
+                .suggest("confirmation.status", json!({"confirmation": bs, "wait_s": 30})));
             }
         }
         let applied = if commit {
@@ -1454,6 +1487,215 @@ impl<C: Clock + Clone> Session<C> {
             "revision": {"variant": "main", "base": head, "after": null},
             "proposal": {"id": sid, "status": "rejected"},
             "result": {"proposal": sid, "status": "rejected", "author": pr.changeset.author.id, "reason": reason},
+            "warnings": [], "notes": [], "next": [], "untrusted": []
+        }))
+    }
+
+    /// Bestätigungsanfrage `BS-…` für einen Befehl mit den gebundenen Parametern ausstellen
+    /// (C §1.8). Die Anfrage gilt Z41 (24 h).
+    fn request_confirmation(
+        &mut self,
+        command: &str,
+        own: &Value,
+        reasons: &[&str],
+    ) -> Result<String, CommandError> {
+        let sid = self.actor.next_short_id("BS", true).map_err(core_err)?;
+        let (ms, at) = self.now();
+        let params_hash = Hash::of(&json!({"command": command, "input": own})).to_hex();
+        let c = crate::actor::Confirmation {
+            short_id: sid.to_string(),
+            target: command.to_string(),
+            data: json!({
+                "kind": "export", "command": command, "input": own, "params_hash": params_hash,
+                "reasons": reasons, "expires_ms": ms + CONFIRMATION_MS, "expires_at": rfc3339(ms + CONFIRMATION_MS),
+            }),
+            author: self.principal.author.id.clone(),
+            created_at: at,
+            status: "pending".into(),
+        };
+        let id = self.ids.next_id();
+        let session = self.session_id.clone();
+        self.actor
+            .store_confirmation(id, &c, Some(&session))
+            .map_err(core_err)?;
+        self.last_confirmation = Some((
+            c.short_id.clone(),
+            reasons.iter().map(|r| (*r).to_string()).collect(),
+        ));
+        Ok(c.short_id)
+    }
+
+    fn confirmation_row(&self, sid: &str) -> Result<crate::actor::Confirmation, CommandError> {
+        self.actor
+            .confirmation(sid)
+            .map_err(core_err)?
+            .ok_or_else(|| {
+                CommandError::new(
+                    ErrorCode::E_NOT_FOUND,
+                    format!("Bestätigungsanfrage {sid} gibt es nicht"),
+                )
+                .field("/confirmation")
+                .suggest("confirmation.list", json!({}))
+            })
+    }
+
+    /// Status mit Ablauf (Z41): offene Anfragen nach Fristende gelten als `expired`.
+    fn effective_status(c: &crate::actor::Confirmation, now: u64) -> String {
+        if c.status == "pending" && c.data["expires_ms"].as_u64().is_some_and(|e| now > e) {
+            "expired".into()
+        } else {
+            c.status.clone()
+        }
+    }
+
+    fn confirmation_json(c: &crate::actor::Confirmation, now: u64) -> Value {
+        json!({
+            "confirmation": c.short_id,
+            "kind": c.data["kind"],
+            "command": c.target,
+            "status": Self::effective_status(c, now),
+            "reasons": c.data["reasons"],
+            "input": c.data["input"],
+            "requested_by": c.author,
+            "created_at": c.created_at,
+            "expires_at": c.data["expires_at"],
+            "decided_by": c.data.get("decided_by").cloned().unwrap_or(Value::Null),
+            "comment": c.data.get("comment").cloned().unwrap_or(Value::Null),
+            "export": c.data.get("export").cloned().unwrap_or(Value::Null),
+        })
+    }
+
+    fn confirmation_list(&mut self, input: &Value) -> Result<Value, CommandError> {
+        let (now, _) = self.now();
+        let want = input
+            .get("status")
+            .and_then(Value::as_str)
+            .unwrap_or("pending");
+        let items: Vec<Value> = self
+            .actor
+            .confirmations()
+            .map_err(core_err)?
+            .iter()
+            .filter(|c| want == "all" || Self::effective_status(c, now) == want)
+            .map(|c| Self::confirmation_json(c, now))
+            .collect();
+        Ok(json!({"status": want, "count": items.len(), "items": items}))
+    }
+
+    /// Nur Mensch (X18); headless entscheidet die Policy schon bei der Anfrage (K07).
+    fn human_only(&self, command: &str) -> Result<(), CommandError> {
+        if self.principal.author.kind == AuthorKind::Agent {
+            return Err(CommandError::new(
+                ErrorCode::E_UI_ONLY,
+                format!("{command} entscheidet ein Mensch in Struktura"),
+            )
+            .hint("Status mit confirmation_status abfragen und warten."));
+        }
+        Ok(())
+    }
+
+    /// Offene, nicht abgelaufene Anfrage zum Entscheiden laden.
+    fn open_confirmation(&mut self, sid: &str) -> Result<crate::actor::Confirmation, CommandError> {
+        let mut c = self.confirmation_row(sid)?;
+        let (now, _) = self.now();
+        match Self::effective_status(&c, now).as_str() {
+            "pending" => Ok(c),
+            "expired" => {
+                let (_, at) = self.now();
+                c.status = "expired".into();
+                self.actor
+                    .decide_confirmation(&c, "system", &at, "confirmation.expire")
+                    .map_err(core_err)?;
+                Err(CommandError::new(
+                    ErrorCode::E_CONFIRMATION_EXPIRED,
+                    format!("Bestätigungsanfrage {sid} ist abgelaufen (Z41: 24 h)"),
+                )
+                .field("/confirmation")
+                .hint("Der Agent stellt den Befehl neu; das erzeugt eine neue Anfrage."))
+            }
+            other => Err(CommandError::validation(
+                "/confirmation",
+                &format!("Bestätigungsanfrage {sid} ist schon {other}"),
+            )),
+        }
+    }
+
+    fn confirmation_grant(&mut self, input: &Value) -> Result<Value, CommandError> {
+        self.human_only("confirmation.grant")?;
+        let sid = input["confirmation"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string();
+        let mut c = self.open_confirmation(&sid)?;
+        // Bindung an die Parameter (C §1.8): gespeicherte Eingabe muss zum Hash passen.
+        let params = c.data["input"].clone();
+        let hash = Hash::of(&json!({"command": c.target, "input": params})).to_hex();
+        if c.data["params_hash"].as_str() != Some(hash.as_str()) {
+            return Err(CommandError::internal(&format!(
+                "Bestätigungsanfrage {sid}: Parameter passen nicht zum gebundenen Hash"
+            )));
+        }
+        let mut run = params;
+        run["apply"] = json!(true);
+        let export = match self.call_inner(&c.target.clone(), run) {
+            Ok(env) => {
+                json!({"state": "done", "result": env["result"].get("applied").cloned().unwrap_or(Value::Null)})
+            }
+            Err(e) => {
+                json!({"state": "failed", "error": {"code": e.code.code(), "message": e.message}})
+            }
+        };
+        let (_, at) = self.now();
+        let by = self.principal.author.id.clone();
+        c.status = "granted".into();
+        c.data["decided_by"] = json!(by);
+        c.data["decided_at"] = json!(at);
+        c.data["comment"] = input.get("comment").cloned().unwrap_or(Value::Null);
+        c.data["export"] = export;
+        self.actor
+            .decide_confirmation(&c, &by, &at, "confirmation.grant")
+            .map_err(core_err)?;
+        let head = self.actor.head();
+        Ok(json!({
+            "ok": true, "command": "confirmation.grant", "command_version": 1,
+            "revision": {"variant": "main", "base": head, "after": null},
+            "result": Self::confirmation_json(&c, 0),
+            "warnings": [], "notes": [], "next": [], "untrusted": []
+        }))
+    }
+
+    fn confirmation_deny(&mut self, input: &Value) -> Result<Value, CommandError> {
+        self.human_only("confirmation.deny")?;
+        let sid = input["confirmation"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string();
+        let comment = input["comment"]
+            .as_str()
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        if comment.is_empty() {
+            return Err(CommandError::validation(
+                "/comment",
+                "Begründung fehlt; der Agent braucht sie, um weiterzukommen",
+            ));
+        }
+        let mut c = self.open_confirmation(&sid)?;
+        let (_, at) = self.now();
+        let by = self.principal.author.id.clone();
+        c.status = "denied".into();
+        c.data["decided_by"] = json!(by);
+        c.data["decided_at"] = json!(at);
+        c.data["comment"] = json!(comment);
+        self.actor
+            .decide_confirmation(&c, &by, &at, "confirmation.deny")
+            .map_err(core_err)?;
+        let head = self.actor.head();
+        Ok(json!({
+            "ok": true, "command": "confirmation.deny", "command_version": 1,
+            "revision": {"variant": "main", "base": head, "after": null},
+            "result": Self::confirmation_json(&c, 0),
             "warnings": [], "notes": [], "next": [], "untrusted": []
         }))
     }

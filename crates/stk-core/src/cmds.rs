@@ -627,6 +627,82 @@ pub struct ProposalReject {
     pub reason: String,
 }
 
+/// Offene bzw. alle Bestätigungsanfragen `BS-…` (Posteingang der UI).
+#[command(name = "confirmation.list", level = "lesen", side_effect = "keiner", milestone = "I1", profiles = [], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ConfirmationList {
+    /// Filter; ohne Angabe nur offene (`pending`).
+    pub status: Option<ConfirmationState>,
+}
+
+/// Zustand einer Bestätigungsanfrage.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum ConfirmationState {
+    Pending,
+    Granted,
+    Denied,
+    Expired,
+    All,
+}
+
+/// Status einer Bestätigungsanfrage mit Export-Handle.
+#[command(name = "confirmation.status", level = "lesen", side_effect = "keiner", milestone = "I1", profiles = ["core"], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ConfirmationStatus {
+    #[schemars(regex(pattern = r"^BS-[0-9]{4,}$"))]
+    pub confirmation: String,
+    /// Long-Poll in Sekunden (≤ 30); der Kern antwortet sofort (deterministisch, ohne Warten).
+    #[schemars(range(min = 0, max = 30))]
+    pub wait_s: Option<u32>,
+}
+
+/// Bestätigungsanfrage bestätigen; nur Mensch (bzw. signierte Policy headless).
+#[command(name = "confirmation.grant", level = "uebernehmen", side_effect = "wie Ziel", milestone = "I1", profiles = [], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ConfirmationGrant {
+    #[schemars(regex(pattern = r"^BS-[0-9]{4,}$"))]
+    pub confirmation: String,
+    #[schemars(length(max = 500))]
+    pub comment: Option<String>,
+}
+
+/// Bestätigungsanfrage ablehnen; nur Mensch (bzw. signierte Policy headless).
+#[command(name = "confirmation.deny", level = "uebernehmen", side_effect = "Projektdaten", milestone = "I1", profiles = [], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ConfirmationDeny {
+    #[schemars(regex(pattern = r"^BS-[0-9]{4,}$"))]
+    pub confirmation: String,
+    /// Begründung für den Agenten; landet im Audit.
+    #[schemars(length(min = 1, max = 500))]
+    pub comment: String,
+}
+
+impl Execute for ConfirmationList {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+impl Execute for ConfirmationStatus {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+impl Execute for ConfirmationGrant {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+impl Execute for ConfirmationDeny {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+
 /// Letztes eigenes übernommenes Changeset rückgängig machen.
 #[command(name = "history.undo", level = "uebernehmen", side_effect = "Modell", milestone = "I1", profiles = ["admin"], output = Value)]
 #[derive(Debug, Deserialize, JsonSchema)]

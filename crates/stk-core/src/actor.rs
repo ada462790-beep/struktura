@@ -516,6 +516,123 @@ impl Actor {
     }
 
     /// Lesezugriff auf die Datei (Idempotenz, Berührungen).
+    /// Neue Bestätigungsanfrage speichern (Status `pending`) und im Audit vermerken.
+    pub fn store_confirmation(
+        &mut self,
+        id: EntityId,
+        c: &Confirmation,
+        session: Option<&str>,
+    ) -> Result<()> {
+        let data = String::from_utf8(
+            canon::to_canonical_bytes(&c.data).map_err(|e| CoreError::Corrupt(e.to_string()))?,
+        )
+        .map_err(|e| CoreError::Corrupt(e.to_string()))?;
+        let audit = AuditEntry {
+            at: c.created_at.clone(),
+            principal: c.author.clone(),
+            session: session.map(str::to_string),
+            command: "confirmation.request".into(),
+            changeset: None,
+            detail: Some(json!({"confirmation": c.short_id, "target": c.target}).to_string()),
+        };
+        self.store.write(|tx| {
+            tx.sql()
+                .execute(
+                    "INSERT INTO project_data(id, short_id, kind, target, data, author, session, created_at, status)
+                     VALUES (?1, ?2, 'confirmation', ?3, ?4, ?5, ?6, ?7, ?8)",
+                    params![
+                        &id.0.as_bytes()[..],
+                        c.short_id,
+                        c.target,
+                        data,
+                        c.author,
+                        session,
+                        c.created_at,
+                        c.status
+                    ],
+                )
+                .map_err(StoreError::Sql)?;
+            tx.append_audit(&audit)?;
+            Ok(())
+        })?;
+        Ok(())
+    }
+
+    fn row_confirmation(r: &rusqlite::Row<'_>) -> rusqlite::Result<Confirmation> {
+        let data: String = r.get(2)?;
+        Ok(Confirmation {
+            short_id: r.get(0)?,
+            target: r.get(1)?,
+            data: serde_json::from_str(&data).unwrap_or(serde_json::Value::Null),
+            author: r.get(3)?,
+            created_at: r.get(4)?,
+            status: r.get::<_, Option<String>>(5)?.unwrap_or_default(),
+        })
+    }
+
+    /// Bestätigungsanfrage nach Kurz-ID.
+    pub fn confirmation(&self, short_id: &str) -> Result<Option<Confirmation>> {
+        Ok(self
+            .store
+            .sql()
+            .query_row(
+                "SELECT short_id, target, data, author, created_at, status FROM project_data
+                 WHERE kind = 'confirmation' AND short_id = ?1",
+                [short_id],
+                Self::row_confirmation,
+            )
+            .optional()?)
+    }
+
+    /// Alle Bestätigungsanfragen, nach Kurz-ID sortiert.
+    pub fn confirmations(&self) -> Result<Vec<Confirmation>> {
+        let mut st = self.store.sql().prepare(
+            "SELECT short_id, target, data, author, created_at, status FROM project_data
+             WHERE kind = 'confirmation' ORDER BY short_id",
+        )?;
+        let rows = st
+            .query_map([], Self::row_confirmation)?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
+    }
+
+    /// Entscheid bzw. Ergebnis einer Bestätigungsanfrage schreiben und im Audit vermerken.
+    pub fn decide_confirmation(
+        &mut self,
+        c: &Confirmation,
+        by: &str,
+        at: &str,
+        command: &str,
+    ) -> Result<()> {
+        let data = String::from_utf8(
+            canon::to_canonical_bytes(&c.data).map_err(|e| CoreError::Corrupt(e.to_string()))?,
+        )
+        .map_err(|e| CoreError::Corrupt(e.to_string()))?;
+        let audit = AuditEntry {
+            at: at.to_string(),
+            principal: by.to_string(),
+            session: None,
+            command: command.to_string(),
+            changeset: None,
+            detail: Some(
+                json!({"confirmation": c.short_id, "status": c.status, "comment": c.data.get("comment")})
+                    .to_string(),
+            ),
+        };
+        self.store.write(|tx| {
+            tx.sql()
+                .execute(
+                    "UPDATE project_data SET data = ?2, status = ?3
+                     WHERE kind = 'confirmation' AND short_id = ?1",
+                    params![c.short_id, data, c.status],
+                )
+                .map_err(StoreError::Sql)?;
+            tx.append_audit(&audit)?;
+            Ok(())
+        })?;
+        Ok(())
+    }
+
     pub fn store(&self) -> &Store {
         &self.store
     }
@@ -699,6 +816,18 @@ pub struct Proposal {
     pub state: String,
     pub revision: Option<i64>,
     pub changeset: Changeset,
+}
+
+/// Bestätigungsanfrage `BS-…` (C §1.8, Tabelle `project_data`, Art `confirmation`).
+#[derive(Debug, Clone)]
+pub struct Confirmation {
+    pub short_id: String,
+    /// Zielbefehl bzw. Vorschlag.
+    pub target: String,
+    pub data: serde_json::Value,
+    pub author: String,
+    pub created_at: String,
+    pub status: String,
 }
 
 /// Ergebnis eines Replays (Ebene 1, B-4.15).
