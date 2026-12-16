@@ -456,3 +456,96 @@ fn annotation_errors() {
     let e = c(json!({"view": "PL-0099", "kind": "text", "at": at, "text": "x"}));
     assert_eq!(err_code(&e), "E_NOT_FOUND", "{e}");
 }
+
+/// Kleine Architekten-DXF in m: Aussenwand (LWPOLYLINE), Tür als Block, Raumtext, Möbel-Layer.
+fn arch_dxf(units: bool) -> String {
+    let header = if units {
+        "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n6\n0\nENDSEC\n"
+    } else {
+        ""
+    };
+    format!(
+        "{header}0\nSECTION\n2\nBLOCKS\n0\nBLOCK\n2\nTUER90\n10\n0\n20\n0\n0\nARC\n8\n0\n10\n0\n20\n0\n40\n0.9\n50\n0\n51\n90\n0\nENDBLK\n0\nENDSEC\n\
+         0\nSECTION\n2\nENTITIES\n\
+         0\nLWPOLYLINE\n8\nA-WAND\n70\n1\n10\n0\n20\n0\n10\n6\n20\n0\n10\n6\n20\n4\n10\n0\n20\n4\n\
+         0\nINSERT\n8\nA-TUER\n2\nTUER90\n10\n1\n20\n0\n\
+         0\nTEXT\n8\nA-RAUM\n10\n3\n20\n2\n40\n0.25\n1\nBüro 3.12\n\
+         0\nCIRCLE\n8\nA-MOEBEL\n10\n2\n20\n2\n40\n0.4\n\
+         0\nENDSEC\n0\nEOF\n"
+    )
+}
+
+/// Paket 71: `dxf.import` – Architekten-DXF als hellgraue Unterlage im Plan.
+#[test]
+fn dxf_underlay_in_plan() {
+    let Some((d, mut s)) = setup() else { return };
+    std::fs::write(d.path().join("arch.dxf"), arch_dxf(true)).expect("dxf");
+    let env = s
+        .call(
+            "dxf.import",
+            json!({"path": "arch.dxf", "level": "level:3.OG", "layers": ["A-WAND", "A-TUER", "A-RAUM"],
+                   "origin": xyz(20_000.0, 10_000.0), "apply": true}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let r = &env["result"];
+    assert_eq!(r["id"], "UL-0001", "{r}");
+    assert_eq!(r["unit"], "m", "{r}");
+    assert_eq!(r["items"], 3, "{r}");
+    assert_eq!(r["bbox"]["min"], json!([20000.0, 10000.0]), "{r}");
+    assert_eq!(r["bbox"]["max"], json!([26000.0, 14000.0]), "{r}");
+    let moebel = r["layers"]
+        .as_array()
+        .and_then(|a| a.iter().find(|l| l["name"] == "A-MOEBEL"))
+        .cloned()
+        .unwrap_or_default();
+    assert_eq!(moebel["shown"], false, "{r}");
+    let svg = s
+        .call(
+            "view.render_svg",
+            json!({"level": "level:3.OG", "style": "plan"}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let text = svg["result"]["svg"].as_str().unwrap_or("");
+    assert!(
+        text.contains(r#"<polyline class="underlay" data-ref="UL-0001.layer[A-WAND]""#)
+            && text.contains(
+                r#"points="20000,-10000 26000,-10000 26000,-14000 20000,-14000 20000,-10000""#
+            ),
+        "Wand der Unterlage in mm"
+    );
+    assert!(text.contains(">Büro 3.12</text>"), "Raumtext");
+    assert!(!text.contains("A-MOEBEL"), "Layer ausgeblendet");
+    // Tür-Bogen (Block) mit Radius 900 mm um (21000, 10000)
+    assert!(
+        text.contains(r#"points="21900,-10000 21886,-10156"#),
+        "Block aufgelöst"
+    );
+}
+
+/// Paket 71: Fehlerpfade von `dxf.import`.
+#[test]
+fn dxf_import_errors() {
+    let Some((d, mut s)) = setup() else { return };
+    std::fs::write(d.path().join("ohne.dxf"), arch_dxf(false)).expect("dxf");
+    std::fs::write(d.path().join("bin.dxf"), b"AutoCAD Binary DXF\r\n\x1a\0").expect("bin");
+    std::fs::write(d.path().join("plan.dwg"), b"AC1032").expect("dwg");
+    let mut c = |v: Value| s.call("dxf.import", v).expect_err("Fehler erwartet");
+    let e = c(json!({"path": "ohne.dxf", "level": "level:3.OG"}));
+    assert_eq!(e["error"]["field"], "/unit", "{e}");
+    let e = c(json!({"path": "ohne.dxf", "level": "level:3.OG", "unit": "m", "layers": ["X"]}));
+    assert_eq!(e["error"]["field"], "/layers/0", "{e}");
+    assert!(
+        e["error"]["hint"].as_str().unwrap_or("").contains("A-WAND"),
+        "{e}"
+    );
+    let e = c(json!({"path": "ohne.dxf", "level": "level:3.OG", "unit": "m", "cut": "1 m"}));
+    assert_eq!(e["error"]["field"], "/cut", "{e}");
+    let e = c(json!({"path": "bin.dxf", "level": "level:3.OG"}));
+    assert_eq!(e["error"]["field"], "/path", "{e}");
+    let e = c(json!({"path": "plan.dwg", "level": "level:3.OG"}));
+    assert_eq!(e["error"]["field"], "/path", "{e}");
+    let e = c(json!({"path": "fehlt.dxf", "level": "level:3.OG"}));
+    assert_eq!(err_code(&e), "E_NOT_FOUND", "{e}");
+    let e = c(json!({"path": "ohne.dxf", "level": "PL-0099", "unit": "m"}));
+    assert_eq!(err_code(&e), "E_NOT_FOUND", "{e}");
+}

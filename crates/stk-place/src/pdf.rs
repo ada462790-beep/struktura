@@ -178,6 +178,7 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
             "fill-black" => ("0 0 0", "0 0 0", 0.05, false),
             "note" => ("1 1 1", "0.85 0 0", 0.5, false),
             "stage" => ("", "0.85 0 0", 0.0, false),
+            "underlay" => ("", "0.7 0.7 0.7", 0.0, false),
             "wall-plan" => ("0.9 0.9 0.9", "0.45 0.45 0.45", 0.25, false),
             "space-plan" => ("1 1 1", "0.7 0.7 0.7", 0.13, false),
             "beam-plan" => ("", "0.6 0.6 0.6", 0.18, true),
@@ -284,6 +285,7 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
                         Some("space") => "0.184 0.373 0.184",
                         Some("dim") => "0 0.2 0.8",
                         Some("note") => "0.85 0 0",
+                        Some("underlay") => "0.55 0.55 0.55",
                         _ => "0 0 0",
                     };
                     // Helvetica: mittlere Zeichenbreite ≈ 0,5 × Schrifthöhe; Text mittig setzen.

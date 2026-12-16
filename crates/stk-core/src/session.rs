@@ -813,6 +813,16 @@ impl<C: Clock + Clone> Session<C> {
                 {
                     loaded.insert(h, d);
                 }
+                // Linien von Unterlagen (`dxf.import`), für Pläne
+                if let Some(h) = e
+                    .components
+                    .get("underlay")
+                    .and_then(|c| serde_json::from_value::<Hash>(c.data["lines"].clone()).ok())
+                    && !loaded.contains_key(&h)
+                    && let Some(d) = self.actor.blob(&h).map_err(core_err)?
+                {
+                    loaded.insert(h, d);
+                }
             }
         }
         let blobs = |h: &Hash| loaded.get(h).cloned();
