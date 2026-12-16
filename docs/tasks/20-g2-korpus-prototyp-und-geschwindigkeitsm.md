@@ -32,11 +32,12 @@ Der Auftraggeber hat einen IFC-Export eines echten Lüftungsprojekts aus Trimble
 für ein Autorenwerkzeug** (Gate: 3 von 4).
 
 **Ergebnis Nova (K5):** Querschnitt, Systemzuordnung, Formstücktyp und ζ-Parameter liegen weit
-über den Teilzielen. Die Topologie fällt durch: Nova exportiert nur einen Teil der Verbindungen
-als Ports. Ohne Nacharbeit sind deshalb nur **6,7 %** der Teilstrecken rechenbar; ohne das
-Topologie-Kriterium wären es **96,7 %**. Nach A-Register Z17 liegt Nova damit im Band
-«< 60 %», solange die Topologie nicht rekonstruiert wird. Der Engpass ist eindeutig die
-Netzrekonstruktion, nicht die Daten je Bauteil.
+über den Teilzielen. Die Topologie fällt durch: Nur 58,9 % der Bauteile haben alle erwarteten
+Ports verbunden. Ohne Nacharbeit sind deshalb nur **6,7 %** der Teilstrecken rechenbar; ohne das
+Topologie-Kriterium wären es **96,7 %**. Die Geometrieprobe (B9) zeigt: Ein grosser Teil der
+fehlenden Verbindungen ist auch in der Geometrie offen, also ein Zustand des Modells und kein
+Exportfehler. Ob das Modell fertig ist, weiss nur der Auftraggeber (Offene Frage 5). Ein
+belastbarer Z17-Wert für Nova braucht deshalb ein abgeschlossenes Netz.
 
 | Teilmessgrösse (Z17) | Ziel | Nova K5 |
 |---|---|---|
@@ -71,7 +72,7 @@ aufeinander (Abweichung max. 0,6 mm). Das Netz zerfällt über die Ports in **28
 
 | Nr. | Befund | Folge |
 |---|---|---|
-| B9 | **Nova exportiert Verbindungen lückenhaft.** 606 erwartete Ports fehlen ganz (nicht offen, sondern nicht vorhanden): 281 an starren Kanälen, 116 an Bögen, 62 an Flexrohren, 22 an Abzweigen. Wo Ports exportiert sind, stimmen sie. | Netz aus IFC braucht eine Rekonstruktion über Geometrie (Achsen- und Endpunktabgleich), nicht nur über Ports. Die einfache Berührungsprobe reicht nicht (B9 → 31 Treffer) |
+| B9 | **Verbindungen fehlen, meist auch in der Geometrie.** 606 erwartete Ports fehlen ganz (nicht offen, sondern nicht vorhanden): 281 an starren Kanälen, 116 an Bögen, 62 an Flexrohren, 22 an Abzweigen. Wo Ports exportiert sind, stimmen sie. Geometrieprobe über die offenen Ringe der Netze (746 freie Enden): 311 haben im Umkreis von 60 mm kein Bauteil (offen auch in der Geometrie), 137 enden an einem portlosen `IfcProxy`, rund 105 berühren ein nicht verbundenes Netzbauteil (rekonstruierbar), der Rest liegt an bereits verbundenen Nachbarn (Ringe an Steckverbindungen). Stirnseitiger Abgleich (≤ 15 mm, gegenläufig, gleicher Ø) findet nur 13 Paare. | Eine Rekonstruktion über Geometrie (`network.reconstruct`, I2) hebt die Topologie hier nur auf rund 65–70 %. Für einen belastbaren Wert braucht es ein abgeschlossenes Netz (Offene Frage 5) |
 | B10 | **Teile ohne Ports neben offenen Enden.** 155 von 346 offenen Bauteilen mit Nachbar < 50 mm liegen an einem `IfcProxy` (System «Geometrie», 245 Stück, ohne Psets und Ports). Auch die Verteilerkästen (`IfcBuildingElementProxy`, 12), die Schalldämpfer (2) und die Mess-/Regelobjekte (98) haben keine Ports. | Proxies als mögliche Bindeglieder prüfen; Verteiler und Schalldämpfer brauchen Ports aus dem Katalog (wie B4) |
 | B11 | **Fachdaten sind gut.** `Pset_MEP` trägt Ø bzw. Seite 1/2, Länge, Winkel, Radius, Ø Haupt/Abzweig, Medium; Durchlässe tragen Volumenstrom, Schalldämpfer `Calc-Zeta`. Nur 11 Übergänge «Rechteck-Rund» ohne zweite Grösse und 8 Bauteile ohne System. | Abbildung `Pset_MEP` → Struktura-Typen lohnt sich; Eigenschaftsnamen sind Nova-spezifisch (Englisch mit Einheit im Namen) |
 | B12 | **Geschosse und Georeferenz unbrauchbar.** Geschosshöhen gemischt relativ und absolut (0 / 2 m / 446,6 m / 455,1 m), die Georeferenz zeigt nicht in die Schweiz. Längeneinheit Meter. | wie B1/B3: Geschosszuordnung über Regel oder von Hand, `by_georef` nicht automatisch |
@@ -164,6 +165,8 @@ entspricht der heutigen Planung. Grundlage für eine echte Messung ist Z49 monat
    Das steht so weder in A noch in C.
 3. **R2.2 nachführen?** Die Schätzung oben ersetzt die Annahme in R2.2 erst, wenn der
    Auftraggeber das freigibt (`docs/konzept/` nur mit Auftrag).
+5. **Ist das Nova-Netz K5 fertig gezeichnet?** 311 Kanalenden sind auch geometrisch offen (B9).
+   Wenn das Modell ein Zwischenstand ist, misst K5 den Planungsstand und nicht den Export.
 4. **Dürfen anonymisierte Ausschnitte des Korpus als Testdaten ins Repo?** Ohne Erlaubnis bleiben
    die Dateien draussen.
 
@@ -171,8 +174,8 @@ entspricht der heutigen Planung. Grundlage für eine echte Messung ist Z49 monat
 
 - **Fertig:** Sichtung, Import- und Zeitmessung, Befunde B1–B8 (B7/B8 Nachtrag K3/K4), Z49-Auswertung mit Schätzung.
 - **Fertig (16.12.):** Z17-Teilmessung für Nova (K5), Befunde B9–B13.
-- **Nicht fertig:** Z17 für weitere Werkzeuge (kein Korpus), Netzrekonstruktion über Geometrie
-  (B9), Änderung R2.2, Fixes zu B1–B6.
+- **Nicht fertig:** Z17 für weitere Werkzeuge (kein Korpus), belastbarer Nova-Wert (Offene
+  Frage 5), Netzrekonstruktion über Geometrie (`network.reconstruct`, I2), Änderung R2.2, Fixes zu B1–B6.
 - **Annahmen:** Die drei identischen Uploads zählen als eine Datei; Messungen auf 4 Kernen,
   Release-Build.
 - **Prüfen:** Dateien aus den Projektdateien in einen Projektordner kopieren, dann
