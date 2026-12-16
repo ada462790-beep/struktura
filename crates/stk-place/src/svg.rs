@@ -629,43 +629,6 @@ pub(crate) fn draw(
             });
         }
     }
-    // Planstil: Mass von der nächsten Wand zur Kanalachse
-    if let (Some(sc), true) = (inp.plan, labels) {
-        let walls: Vec<([f64; 2], [f64; 2])> = scene
-            .obstacles()
-            .iter()
-            .filter(|ob| matches!(ob.category.as_str(), "wall" | "column"))
-            .filter(|ob| ob.bbox.0[2] * 1000.0 < top && ob.bbox.1[2] * 1000.0 > fbok)
-            .map(|ob| {
-                (
-                    [ob.bbox.0[0] * 1000.0, ob.bbox.0[1] * 1000.0],
-                    [ob.bbox.1[0] * 1000.0, ob.bbox.1[1] * 1000.0],
-                )
-            })
-            .collect();
-        for (key, axis) in &runs {
-            let prims = crate::planstil::wall_dimension(axis, &walls, sc);
-            if prims.is_empty() {
-                continue;
-            }
-            let pts: Vec<[f64; 2]> = prims
-                .iter()
-                .filter_map(|p| match p {
-                    Prim::Line { pts, .. } => Some(pts.clone()),
-                    _ => None,
-                })
-                .flatten()
-                .collect();
-            let (lo, hi) = bounds(&pts);
-            shapes.push(Shape {
-                key: format!("{key}.mass"),
-                kind: "dim",
-                prims,
-                lo,
-                hi,
-            });
-        }
-    }
     // Planstil: Anmerkungen der Ansicht (Hinweis-Box, Etappenlinie, Freitext)
     if let Some(sc) = inp.plan {
         for an in inp.annotations {
@@ -759,6 +722,88 @@ pub(crate) fn draw(
                     lo,
                     hi,
                 });
+            }
+        }
+    }
+    // Planstil: Mass von der nächsten Wand zur Kanalachse (nach den Beschriftungskästen,
+    // damit es ihnen ausweicht)
+    if let (Some(sc), true) = (inp.plan, labels) {
+        let walls: Vec<([f64; 2], [f64; 2])> = scene
+            .obstacles()
+            .iter()
+            .filter(|ob| matches!(ob.category.as_str(), "wall" | "column"))
+            .filter(|ob| ob.bbox.0[2] * 1000.0 < top && ob.bbox.1[2] * 1000.0 > fbok)
+            .map(|ob| {
+                (
+                    [ob.bbox.0[0] * 1000.0, ob.bbox.0[1] * 1000.0],
+                    [ob.bbox.1[0] * 1000.0, ob.bbox.1[1] * 1000.0],
+                )
+            })
+            .collect();
+        // Masse kreuzen Kanäle, überdecken aber keine Beschriftung und kein anderes Mass
+        let mut blocked: Vec<crate::planstil::Bx> = shapes
+            .iter()
+            .filter(|s| {
+                matches!(
+                    s.kind,
+                    "duct" | "pipe" | "fitting" | "part" | "pos" | "note"
+                )
+            })
+            .flat_map(|s| {
+                // Beschriftungskästen und Hinweise ganz, bei Kanälen nur die Texte
+                let whole = matches!(s.kind, "pos" | "note");
+                crate::planstil::prim_boxes(&s.prims, 2.5 * sc, !whole)
+            })
+            .collect();
+        for (key, axis) in &runs {
+            let prims = crate::planstil::wall_dimension(axis, &walls, sc, &blocked);
+            blocked.extend(crate::planstil::prim_boxes(&prims, 2.0 * sc, false));
+            if prims.is_empty() {
+                continue;
+            }
+            let pts: Vec<[f64; 2]> = prims
+                .iter()
+                .filter_map(|p| match p {
+                    Prim::Line { pts, .. } => Some(pts.clone()),
+                    _ => None,
+                })
+                .flatten()
+                .collect();
+            let (lo, hi) = bounds(&pts);
+            shapes.push(Shape {
+                key: format!("{key}.mass"),
+                kind: "dim",
+                prims,
+                lo,
+                hi,
+            });
+        }
+    }
+    // Planstil: Raumstempel an eine Stelle, die kein Kanal, Bauteil, Mass oder Text belegt
+    if let (Some(sc), true) = (inp.plan, labels) {
+        let obstacles: Vec<crate::planstil::Bx> = shapes
+            .iter()
+            .filter(|s| {
+                matches!(
+                    s.kind,
+                    "duct" | "pipe" | "fitting" | "part" | "pos" | "dim" | "note"
+                )
+            })
+            .flat_map(|s| crate::planstil::prim_boxes(&s.prims, 2.5 * sc, false))
+            .collect();
+        for s in shapes.iter_mut().filter(|s| s.kind == "space") {
+            let room = (s.lo, s.hi);
+            for p in &mut s.prims {
+                if let Prim::Text {
+                    class: Some("space"),
+                    at,
+                    text,
+                    size: Some(size),
+                    ..
+                } = p
+                {
+                    *at = crate::planstil::room_stamp_at(room, text, *size, &obstacles);
+                }
             }
         }
     }

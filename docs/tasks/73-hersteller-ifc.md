@@ -69,3 +69,15 @@ L-Verbindung mit senkrechtem Stück, Bogen und Nippel – kein neuer Befehl nöt
 Strängen ZUL/ABL/AUL/FOL an einer ComfoAir Q350 (ausserhalb Repo). Der Gerätekasten überdeckte dabei
 Kanäle; er sucht jetzt den ersten freien Platz (rechts, unten bündig links/mittig/rechts, links,
 oben) gegen Wände, Kanäle, Formstücke, Masse und Beschriftungen.
+
+## Nachtrag Paket 76: Freistellen im Plan
+
+- Raumstempel: `planstil::room_stamp_at` sucht im Raum eine Stelle, die kein Kanal, Formstück,
+  Bauteil, Mass, Hinweis oder Gerätekasten belegt (oben mittig, dann zeilenweise nach unten,
+  je mittig/links/rechts). Ist alles belegt, bleibt er oben mittig.
+- Masse Wand→Achse: Messpunkt auf einem Drittel, sonst zwei Drittel, Mitte, Sechstel, fünf
+  Sechstel – der erste, an dem Masslinie und Zahl keine Beschriftung, keinen Gerätekasten und
+  kein anderes Mass überdecken. Masse werden deshalb nach den Positionen/Kästen gesetzt.
+- Gerätekasten: zweite Runde mit engem Abstand (2,5 mm Papier); ist alles belegt, die Lage
+  mit der kleinsten überdeckten Fläche statt «rechts».
+- Prüfen: Unit-Tests `room_stamp_avoids_ducts`, `wall_dimension_moves_off_labels`.
