@@ -11475,6 +11475,7 @@
               ],
               "counts": {
                 "ducts": 0,
+                "pipes": 0,
                 "fittings": 0,
                 "parts": 0,
                 "walls": 0,

@@ -19,6 +19,9 @@ use stk_model::{Entity, Hash, Snapshot, State};
 
 use crate::scene::Scene;
 
+/// Mindeststrichstärke in mm: kleine Rohre bleiben im Grundriss sichtbar (einlinig).
+const MIN_STROKE: f64 = 30.0;
+
 /// Grundriss als SVG (Felder von Claude festgelegt, 15.12.2026).
 #[command(name = "view.render_svg", level = "lesen", side_effect = "keiner", milestone = "I1", profiles = ["core"], output = Value)]
 #[derive(Debug, Clone, Deserialize)]
@@ -184,7 +187,8 @@ impl ExternalReader for RenderSvgReader {
                 .unwrap_or_default();
             let d = ports.iter().map(|p| p.1).fold(0.0, f64::max);
             let (kind, line): (&str, Vec<[f64; 3]>) = match e.category.as_str() {
-                "duct" | "pipe" if axis.len() >= 2 => ("duct", axis),
+                "duct" if axis.len() >= 2 => ("duct", axis),
+                "pipe" if axis.len() >= 2 => ("pipe", axis),
                 _ if ports.len() >= 2 && e.category == "fitting" => {
                     ("fitting", ports.iter().map(|p| p.0).collect())
                 }
@@ -224,27 +228,37 @@ impl ExternalReader for RenderSvgReader {
                         .iter()
                         .map(|p| format!("{},{}", r(p[0]), r(-p[1])))
                         .collect();
+                    // Kleine Rohre einlinig mit Mindeststrichstärke, sonst massstäblich (Ø).
                     let _ = write!(
                         svg,
                         r#"<polyline class="{kind}" data-ref="{}" stroke-width="{}" points="{}"/>"#,
                         esc(&lbl),
-                        r(d.max(1.0)),
+                        r(d.max(MIN_STROKE)),
                         pts.join(" ")
                     );
                 }
             }
             if labels && kind != "fitting" {
+                // Rohr mit Gefälle: Gefälle hinter die Kennung.
+                let slope = (kind == "pipe")
+                    .then(|| e.components.get("run"))
+                    .flatten()
+                    .and_then(|c| c.data["slope"]["value"].as_str().map(str::to_string));
+                let text = match slope {
+                    Some(sl) => format!("{lbl} {sl}"),
+                    None => lbl.clone(),
+                };
                 let _ = write!(
                     svg,
                     r#"<text x="{}" y="{}">{}</text>"#,
                     r(cx),
                     r(-cy),
-                    esc(&lbl)
+                    esc(&text)
                 );
             }
             shapes.push(Shape {
                 key: lbl,
-                kind: if kind == "duct" { "duct" } else { kind },
+                kind,
                 svg,
                 lo,
                 hi,
@@ -298,7 +312,7 @@ impl ExternalReader for RenderSvgReader {
             let order = |k: &str| match k {
                 "wall" => 0,
                 "beam" => 1,
-                "duct" => 2,
+                "duct" | "pipe" => 2,
                 "fitting" => 3,
                 _ => 4,
             };
@@ -338,7 +352,7 @@ impl ExternalReader for RenderSvgReader {
         );
         let _ = write!(
             svg,
-            "<style>.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}</style>",
+            "<style>.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}</style>",
             r(font)
         );
         for s in &shapes {
@@ -350,7 +364,7 @@ impl ExternalReader for RenderSvgReader {
             "level": lname,
             "unit": "mm",
             "view_box": [r(lo[0]), r(lo[1]), r(hi[0]), r(hi[1])],
-            "counts": {"ducts": count("duct"), "fittings": count("fitting"), "parts": count("part"),
+            "counts": {"ducts": count("duct"), "pipes": count("pipe"), "fittings": count("fitting"), "parts": count("part"),
                        "walls": count("wall"), "beams": count("beam")},
             "refs": shapes.iter().map(|s| s.key.clone()).collect::<Vec<_>>(),
             "svg": svg,
