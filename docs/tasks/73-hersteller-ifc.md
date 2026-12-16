@@ -89,3 +89,12 @@ oben) gegen Wände, Kanäle, Formstücke, Masse und Beschriftungen.
   Einzelmasse. Messpunkt wie bisher (Drittel, sonst freie Stelle); jeder Strang wird einmal
   vermasst. Vorbild: Montagepläne (MON), Masse in mm ohne Einheit, blau.
 - Prüfen: Unit-Test `parallel_runs_share_one_chain` (300 + 400).
+
+## Nachtrag Paket 78: Höhenangabe am Durchlass
+
+- Durchlässe unter einer Decke der Referenz bekommen einen Kasten «OK= -250mm UKD» mit
+  Hinweisstrich (Oberkante Durchlass = höchster Port, ab Unterkante der nächsten Decke darüber;
+  liegt die Oberkante in der Decke, zählt diese). Ohne Decke über dem Durchlass kein Kasten.
+- Kästen (Gerät, Höhe) weichen auch den Flächen anderer Kästen aus; Kastenbreite 0,6 × Schrifthöhe
+  je Zeichen.
+- Prüfen: `terminal_height_below_ceiling`, Unit-Test `ukd_text_signs`.

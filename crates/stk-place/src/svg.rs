@@ -274,6 +274,8 @@ pub(crate) fn draw(
     let mut runs: Vec<(String, Vec<[f64; 2]>)> = Vec::new();
     // Planstil: Bauteile für Positionsnummern (Kennung, Mitte, halbe Symbolgrösse)
     let mut parts: Vec<(String, [f64; 2], f64, stk_model::EntityId)> = Vec::new();
+    // Oberkante der Durchlässe (mm), für die Höhenangabe «OK= … UKD»
+    let mut terminal_top: std::collections::BTreeMap<String, f64> = Default::default();
     // Planstil: gerade Stücke eines Strangs nur einmal beschriften und vermassen
     let quiet = if inp.plan.is_some() && labels {
         let items: Vec<(stk_model::EntityId, [[f64; 3]; 2], f64)> = st
@@ -467,6 +469,10 @@ pub(crate) fn draw(
                         hi = [hi[0].max(c[0] + half), hi[1].max(c[1] + half)];
                     }
                     parts.push((lbl.clone(), c, half, e.id));
+                    if crate::planstil::part_category(st, e) == "terminal" {
+                        let top = line.iter().map(|p| p[2]).fold(f64::NEG_INFINITY, f64::max);
+                        terminal_top.insert(lbl.clone(), top);
+                    }
                     prims
                 }
             };
@@ -672,6 +678,25 @@ pub(crate) fn draw(
             .collect();
         parts.retain(|p| shown.contains(p.0.as_str()));
         positions = crate::planstil::positions(st, parts.iter().map(|p| (p.0.as_str(), p.3)));
+        let slabs: Vec<crate::planstil::Bx3> = scene
+            .obstacles()
+            .iter()
+            .filter(|o| matches!(o.category.as_str(), "slab" | "roof"))
+            .map(|o| {
+                (
+                    [
+                        o.bbox.0[0] * 1000.0,
+                        o.bbox.0[1] * 1000.0,
+                        o.bbox.0[2] * 1000.0,
+                    ],
+                    [
+                        o.bbox.1[0] * 1000.0,
+                        o.bbox.1[1] * 1000.0,
+                        o.bbox.1[2] * 1000.0,
+                    ],
+                )
+            })
+            .collect();
         for row in &positions {
             for r in &row.refs {
                 let Some((_, c, h, _)) = parts.iter().find(|p| &p.0 == r) else {
@@ -697,11 +722,7 @@ pub(crate) fn draw(
                     {
                         rows.push(format!("Volumenstrom {}", f.replace("m3/", "m³/")));
                     }
-                    let obstacles: Vec<([f64; 2], [f64; 2])> = shapes
-                        .iter()
-                        .filter(|s| !matches!(s.kind, "space" | "underlay") && s.key != *r)
-                        .map(|s| (s.lo, s.hi))
-                        .collect();
+                    let obstacles = label_obstacles(&shapes, r, sc);
                     crate::planstil::device_label(*c, *h, &rows, sc, &obstacles)
                 } else {
                     crate::planstil::position_mark(*c, *h, row.pos, sc)
@@ -717,6 +738,25 @@ pub(crate) fn draw(
                 let (lo, hi) = bounds(&pts);
                 shapes.push(Shape {
                     key: format!("{r}.pos"),
+                    kind: "pos",
+                    prims,
+                    lo,
+                    hi,
+                });
+                // Durchlass: Höhe der Oberkante ab Unterkante Decke im Kasten, wie in
+                // Montageplänen («OK= -30mm UKD»)
+                let Some(top) = terminal_top.get(r) else {
+                    continue;
+                };
+                let Some(uk) = slab_above(&slabs, *c, *top) else {
+                    continue;
+                };
+                let rows = [crate::planstil::ukd_text(*top - uk)];
+                let obstacles = label_obstacles(&shapes, r, sc);
+                let prims = crate::planstil::device_label(*c, *h, &rows, sc, &obstacles);
+                let (lo, hi) = bounds_of(&crate::planstil::prim_boxes(&prims, 2.5 * sc, false));
+                shapes.push(Shape {
+                    key: format!("{r}.hoehe"),
                     kind: "pos",
                     prims,
                     lo,
@@ -1000,4 +1040,37 @@ impl ExternalReader for RenderSvgReader {
             "svg": svg,
         }))
     }
+}
+
+/// Belegte Flächen für einen Beschriftungskasten: alle gezeichneten Objekte ausser Räumen,
+/// Unterlagen und dem Bauteil selbst; Kästen und Kreise mit ihrer ganzen Fläche.
+fn label_obstacles(shapes: &[Shape], own: &str, sc: f64) -> Vec<crate::planstil::Bx> {
+    let mut out = Vec::new();
+    for s in shapes
+        .iter()
+        .filter(|s| !matches!(s.kind, "space" | "underlay") && s.key != own)
+    {
+        if s.kind == "pos" {
+            out.extend(crate::planstil::prim_boxes(&s.prims, 2.5 * sc, false));
+        } else {
+            out.push((s.lo, s.hi));
+        }
+    }
+    out
+}
+
+/// Unterkante der nächsten Decke über einem Punkt (mm). Liegt die Oberkante des Bauteils in
+/// der Decke (Einlage), zählt diese Decke.
+fn slab_above(slabs: &[crate::planstil::Bx3], c: [f64; 2], top: f64) -> Option<f64> {
+    slabs
+        .iter()
+        .filter(|(lo, hi)| c[0] >= lo[0] && c[0] <= hi[0] && c[1] >= lo[1] && c[1] <= hi[1])
+        .filter(|(_, hi)| hi[2] > top)
+        .map(|(lo, _)| lo[2])
+        .min_by(f64::total_cmp)
+}
+
+fn bounds_of(boxes: &[crate::planstil::Bx]) -> ([f64; 2], [f64; 2]) {
+    let pts: Vec<[f64; 2]> = boxes.iter().flat_map(|b| [b.0, b.1]).collect();
+    bounds(&pts)
 }

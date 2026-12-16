@@ -384,6 +384,49 @@ fn terminal_drawn_black_with_diameter() {
         "Ø und Volumenstrom"
     );
     assert_eq!(svg["result"]["positions"][0]["art"], "Luftdurchlass");
+    // ausserhalb der Decke der Referenz: keine Höhenangabe
+    assert!(!text.contains("DL-0001.hoehe"), "ohne Decke keine Höhe");
+}
+
+/// Paket 78: Durchlass unter der Decke bekommt «OK= … UKD» im Kasten mit Hinweisstrich.
+#[test]
+fn terminal_height_below_ceiling() {
+    let Some((_d, mut s)) = setup() else { return };
+    s.call(
+        "library.load",
+        json!({"types": ["lib:test.bauteil.durchlass"], "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    // Decke der Referenz: x/y 0…18 m, UK 13'400; Durchlass Oberkante 12'900 + 250 = 13'150
+    s.call(
+        "part.place",
+        json!({"category": "terminal", "type": "lib:test.bauteil.durchlass", "size": "400/160",
+               "system": "subsystem:ZUL-1",
+               "placement": {"point": {"xyz": ["9000 mm", "6000 mm", "12900 mm"]}},
+               "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let svg = s
+        .call(
+            "view.render_svg",
+            json!({"level": "level:3.OG", "style": "plan"}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let text = svg["result"]["svg"].as_str().unwrap_or("");
+    let els: Vec<&str> = text
+        .split('<')
+        .filter(|l| l.contains(r#"data-ref="DL-0001.hoehe""#))
+        .collect();
+    assert!(
+        els.iter()
+            .any(|l| l.starts_with("rect") && l.contains("box")),
+        "Kasten: {els:?}"
+    );
+    assert!(
+        els.iter().any(|l| l.starts_with("polyline")),
+        "Hinweisstrich: {els:?}"
+    );
+    assert!(text.contains(">OK= -250mm UKD<"), "{els:?}");
 }
 
 /// Paket 70: `annotation.place` – Hinweis-Box und Etappenlinie in der Planansicht, im PDF rot.
