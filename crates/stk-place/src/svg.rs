@@ -516,6 +516,69 @@ pub(crate) fn draw(
             hi,
         });
     }
+    // Unterlagen (dxf.import): hellgrauer Hintergrund je Layer
+    if inp.reference {
+        for e in st.entities.values().filter(|e| e.category == "underlay") {
+            let Some(u) = e.components.get("underlay") else {
+                continue;
+            };
+            if u.data["level"].as_str() != Some(level_sid.as_str()) {
+                continue;
+            }
+            let Some(bytes) = serde_json::from_value::<Hash>(u.data["lines"].clone())
+                .ok()
+                .and_then(|h| blobs(&h))
+            else {
+                continue;
+            };
+            let Ok(doc) = serde_json::from_slice::<Value>(&bytes) else {
+                continue;
+            };
+            let sid = label(e);
+            for (lname, items) in doc["layers"].as_object().into_iter().flatten() {
+                let mut prims = Vec::new();
+                let mut pts_all: Vec<[f64; 2]> = Vec::new();
+                for it in items.as_array().into_iter().flatten() {
+                    let xy = |v: &Value| Some([v.get(0)?.as_f64()?, v.get(1)?.as_f64()?]);
+                    if let Some(p) = it["p"].as_array() {
+                        let mut pts: Vec<[f64; 2]> = p.iter().filter_map(xy).collect();
+                        if it["c"].as_bool() == Some(true)
+                            && let Some(f) = pts.first().copied()
+                        {
+                            pts.push(f);
+                        }
+                        pts_all.extend(pts.iter().copied());
+                        prims.push(Prim::Line {
+                            class: "underlay",
+                            pts,
+                            width: inp.plan.map_or(MIN_STROKE / 2.0, |sc| 0.13 * sc),
+                            dash: Dash::Solid,
+                        });
+                    } else if let (Some(t), Some(at)) = (it["t"].as_str(), xy(&it["at"])) {
+                        pts_all.push(at);
+                        prims.push(Prim::Text {
+                            class: Some("underlay"),
+                            at,
+                            text: t.to_string(),
+                            size: it["h"].as_f64().filter(|h| *h > 0.0),
+                            rot: it["r"].as_f64().unwrap_or(0.0),
+                        });
+                    }
+                }
+                if prims.is_empty() {
+                    continue;
+                }
+                let (lo, hi) = bounds(&pts_all);
+                shapes.push(Shape {
+                    key: format!("{sid}.layer[{lname}]"),
+                    kind: "underlay",
+                    prims,
+                    lo,
+                    hi,
+                });
+            }
+        }
+    }
     // Referenzschicht
     if inp.reference {
         for ob in scene.obstacles() {
@@ -666,6 +729,7 @@ pub(crate) fn draw(
     }
     shapes.sort_by(|a, b| {
         let order = |k: &str| match k {
+            "underlay" => -1,
             "space" => 0,
             "wall" => 1,
             "beam" => 2,
@@ -731,7 +795,7 @@ pub(crate) fn to_svg(dr: &Drawing) -> String {
     );
     let _ = write!(
         svg,
-        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}text.label{{fill:#000;text-anchor:middle}}.sys-zul,.sys-abl,.sys-aul,.sys-fol,.sys-uml,.sys-vl,.sys-rl,.sys-kon,.sys-none{{fill:none;stroke-linecap:butt;stroke-linejoin:miter}}.sys-zul{{stroke:#d91a1a}}.sys-abl{{stroke:#c89600}}.sys-aul{{stroke:#1a8c1a}}.sys-fol{{stroke:#80501a}}.sys-uml{{stroke:#e67300}}.sys-vl{{stroke:#cc0000}}.sys-rl{{stroke:#004dcc}}.sys-kon{{stroke:#80339a}}.sys-none{{stroke:#1f6fb2}}.contour{{fill:none;stroke:#000;stroke-linecap:butt}}.dim{{fill:none;stroke:#0033cc}}text.dim{{fill:#0033cc;stroke:none}}.fill-zul{{fill:#f4a6a6}}.fill-abl{{fill:#f7dc6f}}.fill-aul{{fill:#a9dfa9}}.fill-fol{{fill:#d2b48c}}.fill-uml{{fill:#f8c471}}.fill-vl{{fill:#f4a6a6}}.fill-rl{{fill:#a6c8f4}}.fill-kon{{fill:#d7bde2}}.fill-none{{fill:#cce0f2}}.fill-black{{fill:#000}}.note{{fill:#fff;stroke:#d90000;stroke-width:25}}.stage{{fill:none;stroke:#d90000}}text.note{{fill:#d90000}}.wall-plan{{fill:#e6e6e6;stroke:#737373;stroke-width:12}}.space-plan{{fill:#fff;stroke:#b3b3b3;stroke-width:6}}.beam-plan{{fill:none;stroke:#999;stroke-width:9;stroke-dasharray:150 75}}text.space{{fill:#2f5f2f}}</style>",
+        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}text.label{{fill:#000;text-anchor:middle}}.sys-zul,.sys-abl,.sys-aul,.sys-fol,.sys-uml,.sys-vl,.sys-rl,.sys-kon,.sys-none{{fill:none;stroke-linecap:butt;stroke-linejoin:miter}}.sys-zul{{stroke:#d91a1a}}.sys-abl{{stroke:#c89600}}.sys-aul{{stroke:#1a8c1a}}.sys-fol{{stroke:#80501a}}.sys-uml{{stroke:#e67300}}.sys-vl{{stroke:#cc0000}}.sys-rl{{stroke:#004dcc}}.sys-kon{{stroke:#80339a}}.sys-none{{stroke:#1f6fb2}}.contour{{fill:none;stroke:#000;stroke-linecap:butt}}.dim{{fill:none;stroke:#0033cc}}text.dim{{fill:#0033cc;stroke:none}}.fill-zul{{fill:#f4a6a6}}.fill-abl{{fill:#f7dc6f}}.fill-aul{{fill:#a9dfa9}}.fill-fol{{fill:#d2b48c}}.fill-uml{{fill:#f8c471}}.fill-vl{{fill:#f4a6a6}}.fill-rl{{fill:#a6c8f4}}.fill-kon{{fill:#d7bde2}}.fill-none{{fill:#cce0f2}}.fill-black{{fill:#000}}.underlay{{fill:none;stroke:#b3b3b3}}text.underlay{{fill:#8c8c8c;stroke:none}}.note{{fill:#fff;stroke:#d90000;stroke-width:25}}.stage{{fill:none;stroke:#d90000}}text.note{{fill:#d90000}}.wall-plan{{fill:#e6e6e6;stroke:#737373;stroke-width:12}}.space-plan{{fill:#fff;stroke:#b3b3b3;stroke-width:6}}.beam-plan{{fill:none;stroke:#999;stroke-width:9;stroke-dasharray:150 75}}text.space{{fill:#2f5f2f}}</style>",
         r(font)
     );
     for s in &dr.shapes {

@@ -8,6 +8,7 @@ pub mod auto;
 pub mod check;
 pub mod connect;
 pub mod describe;
+pub(crate) mod dxf;
 pub mod entmove;
 pub mod features;
 pub mod fitting;
@@ -36,6 +37,7 @@ pub mod space;
 pub mod svg;
 pub mod system;
 pub mod topology;
+pub mod underlay;
 pub mod update;
 pub mod validate;
 pub mod wall;
@@ -141,6 +143,10 @@ pub fn planners() -> Vec<(
             std::sync::Arc::new(plan::ViewCreatePlanPlanner),
         ),
         ("pdf.export", std::sync::Arc::new(pdf::PdfExportPlanner)),
+        (
+            "dxf.import",
+            std::sync::Arc::new(underlay::DxfImportPlanner),
+        ),
         (
             "annotation.place",
             std::sync::Arc::new(annotation::AnnotationPlacePlanner),

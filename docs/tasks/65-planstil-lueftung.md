@@ -42,6 +42,10 @@ zum ersten Beispiel-PDF (Kanal als dicker blauer Balken, «das Schlechteste»).
   Ansicht (`view.annotations`), Bezug `PL-….annotation[n]` – keine eigene Entität, weil A
   kein Kurz-ID-Präfix für Anmerkungen kennt (Claude-Entscheid). `view.render_svg` zeigt sie nicht
   (hat keine Ansicht als Eingabe).
+- **Nachtrag Paket 71:** `dxf.import` (Register I2) mit eigenem ASCII-DXF-Leser (`dxf.rs`),
+  Unterlage `UL-…` mit Linien-Blob, hellgrau im Plan. 3D-DXF: Schnitt (`cut`) oder Draufsicht.
+  Geprüft lokal mit der Nova-3D-DXF des Auftraggebers (109 303 3DFACE, 108 k Kanten, Import 3,3 s,
+  PDF 0,8 s); die Datei kommt nicht ins Repo. Session lädt Unterlagen-Blobs für Planer vor.
 - **Offen** (Reihenfolge aus der Stilanalyse): ganze Massketten (mehrere Masse in Reihe,
   Achsraster, ein Mass je Strang), Durchlass-/Gerätesymbole aus Hersteller-IFC, Hinweis-Box,
   Etappenlinien, Umfahrzonen, Architektur-Hintergrund aus DWG/PDF, Firmenblock im Plankopf.

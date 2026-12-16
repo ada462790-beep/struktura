@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 80,
+  "implemented": 81,
   "commands": [
     {
       "command": "ahu.check",
@@ -3330,7 +3330,52 @@
     },
     {
       "command": "dxf.import",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "path": "architekt/3OG.dxf",
+            "level": "level:3.OG",
+            "layers": [
+              "A-WAND",
+              "A-TUER",
+              "A-RAUM"
+            ],
+            "unit": "m"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "id": "UL-0001",
+              "name": "3OG.dxf",
+              "level": "GE-0002",
+              "unit": "m",
+              "items": 1834,
+              "layers": [
+                {
+                  "name": "A-MOEBEL",
+                  "items": 211,
+                  "shown": false
+                },
+                {
+                  "name": "A-RAUM",
+                  "items": 42,
+                  "shown": true
+                }
+              ],
+              "bbox": {
+                "min": [
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  24600.0,
+                  13800.0
+                ]
+              }
+            }
+          }
+        }
+      ],
       "purpose": "DXF als Unterlage importieren (Layer-Zuordnung)",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -3339,10 +3384,92 @@
       "profiles": [
         "interop"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "DxfImport",
+        "description": "DXF als Unterlage importieren (Layer-Zuordnung).",
+        "type": "object",
+        "properties": {
+          "path": {
+            "description": "ASCII-DXF im Projektordner, z. B. `architekt/3OG.dxf`.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "level": {
+            "description": "Geschoss, auf dem die Unterlage liegt, z. B. `level:3.OG`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "layers": {
+            "description": "Nur diese Layer übernehmen (Namen wie in der Datei); ohne Angabe alle.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 500
+          },
+          "unit": {
+            "description": "Einheit der Datei; ohne Angabe aus `$INSUNITS`.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DxfUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "origin": {
+            "description": "Lage des DXF-Nullpunkts im Projekt (PointRef, C §6.0); Standard 0/0."
+          },
+          "cut": {
+            "description": "Schnitthöhe in Dateikoordinaten für 3D-DXF (3DFACE), z. B. \"1 m\": Die Flächen werden dort\ngeschnitten wie in einem Grundriss. Ohne Angabe wird ein 3D-DXF von oben gesehen gezeichnet\n(sichtbare Flächenkanten)."
+          },
+          "name": {
+            "description": "Name der Unterlage; Standard der Dateiname.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "$defs": {
+          "DxfUnit": {
+            "description": "Längeneinheit der DXF-Datei.",
+            "type": "string",
+            "enum": [
+              "mm",
+              "cm",
+              "m"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "level"
+        ],
+        "$id": "struktura://command/dxf.import/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/dxf.import/v1/output"
+      },
       "mcp_name": "dxf_import"
     },
     {
