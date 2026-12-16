@@ -8,10 +8,12 @@
 //!
 //! Strichstärken und Schrifthöhen sind Papiermasse; das Modell rechnet sie mit dem Massstab um.
 
+use std::collections::BTreeMap;
+
 use serde_json::Value;
 use stk_model::{Entity, State};
 
-use crate::svg::{Dash, Prim};
+use crate::svg::{Dash, PosRow, Prim};
 
 /// Strichstärken in mm auf Papier.
 pub(crate) const CONTOUR: f64 = 0.35;
@@ -393,7 +395,6 @@ pub(crate) fn part(
     hi: [f64; 2],
     scale: f64,
     labels: bool,
-    key: &str,
 ) -> Vec<Prim> {
     let class = class_of(st, e);
     let w = CONTOUR * scale;
@@ -416,24 +417,134 @@ pub(crate) fn part(
             Dash::Solid,
         ),
     ];
-    if labels {
-        let flow = e
-            .components
-            .get("design")
-            .and_then(|c| c.data["flow"].as_str().map(str::to_string));
-        let text = match flow {
-            Some(f) => format!("{key}  {f}"),
-            None => key.to_string(),
-        };
+    // Kennung steht in der Positionsnummer; am Symbol nur der Volumenstrom
+    if let Some(flow) = labels
+        .then(|| e.components.get("design"))
+        .flatten()
+        .and_then(|c| c.data["flow"].as_str())
+    {
         out.push(Prim::Text {
             class: Some("label"),
             at: [(lo[0] + hi[0]) / 2.0, hi[1] + 2.0 * scale],
-            text,
+            text: flow.replace("m3/", "m³/"),
             size: Some(LABEL * scale),
             rot: 0.0,
         });
     }
     out
+}
+
+/// Deutsche Bezeichnung der Katalogkategorie für die Spalte «Art».
+fn art_of(category: &str) -> &'static str {
+    match category {
+        "damper" => "Klappe",
+        "terminal" => "Luftdurchlass",
+        "equipment" => "Gerät",
+        "valve" => "Ventil",
+        "flex" => "Flexrohr",
+        "support" => "Befestigung",
+        "connector" => "Verbinder",
+        "fitting" => "Formstück",
+        "insulation" => "Dämmung",
+        "duct" => "Kanal",
+        "pipe" => "Rohr",
+        _ => "Bauteil",
+    }
+}
+
+/// Positionen der Bauteile: gleicher Katalogtyp und gleiche Grösse ergeben eine Position.
+/// Name, Kategorie und Hersteller kommen aus dem ins Projekt geladenen Katalogtyp
+/// (`library.load`); ist der Typ nicht geladen, steht der Typschlüssel und «–».
+/// Nummeriert wird nach Art, Typ und Grösse, damit der Plan bei gleichem Modell gleich bleibt.
+pub(crate) fn positions<'a>(
+    st: &State,
+    parts: impl Iterator<Item = (&'a str, stk_model::EntityId)>,
+) -> Vec<PosRow> {
+    let loaded: BTreeMap<String, &Value> = st
+        .entities
+        .values()
+        .filter(|e| e.category == "type")
+        .filter_map(|e| {
+            let c = e.components.get("catalog_type")?;
+            Some((c.data["ref"].as_str()?.to_string(), &c.data))
+        })
+        .collect();
+    let mut groups: BTreeMap<(String, String, String, String), Vec<String>> = BTreeMap::new();
+    for (key, id) in parts {
+        let Some(e) = st.entity(&id) else {
+            continue;
+        };
+        let item = e.components.get("catalog_item").map(|c| &c.data);
+        let tref = item
+            .and_then(|i| i["type"].as_str())
+            .unwrap_or_default()
+            .to_string();
+        let size = item
+            .and_then(|i| i["size"].as_str())
+            .unwrap_or_default()
+            .to_string();
+        let t = loaded.get(&tref);
+        let category = t
+            .and_then(|t| t["doc"]["category"].as_str())
+            .unwrap_or(e.category.as_str());
+        let name = t.and_then(|t| t["doc"]["name"].as_str()).map_or_else(
+            || tref.trim_start_matches("lib:").to_string(),
+            str::to_string,
+        );
+        let maker = t
+            .and_then(|t| t["catalog_doc"]["manufacturer"].as_str())
+            .unwrap_or("–")
+            .to_string();
+        groups
+            .entry((art_of(category).to_string(), name, size, maker))
+            .or_default()
+            .push(key.to_string());
+    }
+    groups
+        .into_iter()
+        .enumerate()
+        .map(|(i, ((art, type_name, size, manufacturer), mut refs))| {
+            refs.sort();
+            PosRow {
+                pos: i + 1,
+                art,
+                manufacturer,
+                type_name,
+                size,
+                refs,
+            }
+        })
+        .collect()
+}
+
+/// Positionskreis rechts unterhalb des Bauteilsymbols mit Hinweisstrich (Kreis Ø 6 mm Papier).
+pub(crate) fn position_mark(c: [f64; 2], half: f64, pos: usize, scale: f64) -> Vec<Prim> {
+    let r = 3.0 * scale;
+    let corner = [c[0] + half, c[1] - half];
+    let m = [corner[0] + 4.0 * scale + r, corner[1] - 4.0 * scale - r];
+    let circle: Vec<[f64; 2]> = (0..=36)
+        .map(|k| {
+            let a = f64::from(k) * 10.0_f64.to_radians();
+            [m[0] + r * a.cos(), m[1] + r * a.sin()]
+        })
+        .collect();
+    let toward = unit(sub(corner, m));
+    vec![
+        line("contour", circle, AXIS * scale * 1.5, Dash::Solid),
+        line(
+            "contour",
+            vec![corner, add(m, mul(toward, r))],
+            AXIS * scale,
+            Dash::Solid,
+        ),
+        Prim::Text {
+            class: Some("label"),
+            at: m,
+            text: pos.to_string(),
+            size: Some(LABEL * 1.25 * scale),
+            rot: 0.0,
+        },
+    ]
 }
 
 /// Masslinie von `a` nach `b` mit Schrägstrichen an den Enden (Architektenstriche) und dem Mass

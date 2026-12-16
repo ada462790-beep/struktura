@@ -168,6 +168,26 @@ pub(crate) struct Drawing {
     pub(crate) shapes: Vec<Shape>,
     pub(crate) lo: [f64; 2],
     pub(crate) hi: [f64; 2],
+    /// Planstil: Positionen der Bauteile (gleicher Typ und gleiche Grösse = eine Position).
+    pub(crate) positions: Vec<PosRow>,
+}
+
+/// Zeile der Positionstabelle (Art, Fabrikat, Typ, Grösse, Menge) wie in Montageplänen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PosRow {
+    pub(crate) pos: usize,
+    pub(crate) art: String,
+    pub(crate) manufacturer: String,
+    pub(crate) type_name: String,
+    pub(crate) size: String,
+    pub(crate) refs: Vec<String>,
+}
+
+impl PosRow {
+    pub(crate) fn to_json(&self) -> Value {
+        json!({"pos": self.pos, "art": self.art, "manufacturer": self.manufacturer,
+               "type": self.type_name, "size": self.size, "count": self.refs.len(), "refs": self.refs})
+    }
 }
 
 impl Drawing {
@@ -250,6 +270,8 @@ pub(crate) fn draw(
     let mut own_walls = std::collections::BTreeSet::new();
     // Planstil: Achsen der Kanäle/Rohre für die Massketten
     let mut runs: Vec<(String, Vec<[f64; 2]>)> = Vec::new();
+    // Planstil: Bauteile für Positionsnummern (Kennung, Mitte, halbe Symbolgrösse)
+    let mut parts: Vec<(String, [f64; 2], f64, stk_model::EntityId)> = Vec::new();
     for e in st.entities.values() {
         if e.ref_model.is_some() {
             continue;
@@ -401,6 +423,7 @@ pub(crate) fn draw(
                 "fitting" => crate::planstil::fitting(st, e, &ports, sc),
                 _ => {
                     let s = d.max(100.0) + 100.0;
+                    parts.push((lbl.clone(), [cx, cy], s / 2.0, e.id));
                     crate::planstil::part(
                         st,
                         e,
@@ -408,7 +431,6 @@ pub(crate) fn draw(
                         [cx + s / 2.0, cy + s / 2.0],
                         sc,
                         labels,
-                        &lbl,
                     )
                 }
             };
@@ -551,6 +573,41 @@ pub(crate) fn draw(
             s.hi[0] >= alo[0] && s.lo[0] <= ahi[0] && s.hi[1] >= alo[1] && s.lo[1] <= ahi[1]
         });
     }
+    // Planstil: Positionsnummern der sichtbaren Bauteile
+    let mut positions = Vec::new();
+    if let (Some(sc), true) = (inp.plan, labels) {
+        let shown: std::collections::BTreeSet<&str> = shapes
+            .iter()
+            .filter(|s| s.kind == "part")
+            .map(|s| s.key.as_str())
+            .collect();
+        parts.retain(|p| shown.contains(p.0.as_str()));
+        positions = crate::planstil::positions(st, parts.iter().map(|p| (p.0.as_str(), p.3)));
+        for row in &positions {
+            for r in &row.refs {
+                let Some((_, c, h, _)) = parts.iter().find(|p| &p.0 == r) else {
+                    continue;
+                };
+                let prims = crate::planstil::position_mark(*c, *h, row.pos, sc);
+                let pts: Vec<[f64; 2]> = prims
+                    .iter()
+                    .filter_map(|p| match p {
+                        Prim::Line { pts, .. } => Some(pts.clone()),
+                        _ => None,
+                    })
+                    .flatten()
+                    .collect();
+                let (lo, hi) = bounds(&pts);
+                shapes.push(Shape {
+                    key: format!("{r}.pos"),
+                    kind: "pos",
+                    prims,
+                    lo,
+                    hi,
+                });
+            }
+        }
+    }
     shapes.sort_by(|a, b| {
         let order = |k: &str| match k {
             "space" => 0,
@@ -559,6 +616,7 @@ pub(crate) fn draw(
             "duct" | "pipe" => 3,
             "fitting" => 4,
             "dim" => 6,
+            "pos" => 7,
             _ => 5,
         };
         (order(a.kind), &a.key).cmp(&(order(b.kind), &b.key))
@@ -590,6 +648,7 @@ pub(crate) fn draw(
         shapes,
         lo,
         hi,
+        positions,
     })
 }
 
@@ -740,6 +799,7 @@ impl ExternalReader for RenderSvgReader {
             "counts": {"ducts": dr.count("duct"), "pipes": dr.count("pipe"), "fittings": dr.count("fitting"), "parts": dr.count("part"),
                        "walls": dr.count("wall"), "beams": dr.count("beam"), "spaces": dr.count("space")},
             "refs": dr.shapes.iter().map(|s| s.key.clone()).collect::<Vec<_>>(),
+            "positions": dr.positions.iter().map(PosRow::to_json).collect::<Vec<_>>(),
             "svg": svg,
         }))
     }
