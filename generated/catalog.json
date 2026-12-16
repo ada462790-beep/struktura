@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 76,
+  "implemented": 79,
   "commands": [
     {
       "command": "ahu.check",
@@ -8428,7 +8428,29 @@
     },
     {
       "command": "project.create",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "path": "mfh-rebberg.stk",
+            "name": "MFH Rebberg",
+            "number": "24-017"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "path": "/projekte/mfh-rebberg.stk",
+              "project": "PR-0001",
+              "name": "MFH Rebberg",
+              "number": "24-017",
+              "template": "leer",
+              "units": {
+                "length": "mm"
+              },
+              "opened": false
+            }
+          }
+        }
+      ],
       "purpose": "Neues Projekt (.stk) mit Vorlage, Einheiten und Normpaket anlegen; neue Datei im freigegebenen Projektordner gilt nicht als Export (Z14)",
       "level": "vorschlagen",
       "side_effect": "Datei",
@@ -8438,10 +8460,72 @@
         "architektur",
         "admin"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ProjectCreate",
+        "description": "Neues Projekt (.stk) anlegen; läuft über den Host (`crate::host`), nicht über die Sitzung.",
+        "type": "object",
+        "properties": {
+          "path": {
+            "description": "Zieldatei `.stk`, relativ zum freigegebenen Projektordner.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 50
+          },
+          "template": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ProjectTemplate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$defs": {
+          "ProjectTemplate": {
+            "description": "Vorlage für `project.create`.",
+            "oneOf": [
+              {
+                "description": "Leeres Projekt ohne Geschosse.",
+                "type": "string",
+                "const": "leer"
+              }
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "name"
+        ],
+        "$id": "struktura://command/project.create/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/project.create/v1/output"
+      },
       "mcp_name": "project_create"
     },
     {
@@ -8508,7 +8592,26 @@
     },
     {
       "command": "project.open",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "path": "mfh-rebberg.stk"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "path": "/projekte/mfh-rebberg.stk",
+              "project": "PR-0001",
+              "name": "MFH Rebberg",
+              "number": "24-017",
+              "revision": 0,
+              "entities": 0,
+              "levels": 0,
+              "locked": true
+            }
+          }
+        }
+      ],
       "purpose": "Projektdatei öffnen und Dateisperre setzen; über MCP nur headless (stdio), sonst gehört das Projekt zum Zugang",
       "level": "lesen",
       "side_effect": "keiner",
@@ -8517,10 +8620,36 @@
       "profiles": [
         "admin"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ProjectOpen",
+        "description": "Projektdatei öffnen und sperren; läuft über den Host.",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "$id": "struktura://command/project.open/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/project.open/v1/output"
+      },
       "mcp_name": "project_open"
     },
     {
@@ -10228,17 +10357,58 @@
     },
     {
       "command": "session.open",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "label": "Lüftung 3.OG"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "session_id": "ses_…",
+              "label": "Lüftung 3.OG",
+              "idle_timeout": "8 h",
+              "max_lifetime": "24 h"
+            }
+          }
+        }
+      ],
       "purpose": "Sitzung öffnen; liefert `session_id` (Lebensdauer Z40). Taint und Ausführen-Policy hängen an der Sitzung (K09)",
       "level": "lesen",
       "side_effect": "keiner",
       "job": false,
       "milestone": "I1",
       "profiles": [],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "SessionOpen",
+        "description": "Neue Arbeitssitzung `ses_…` (K09, Z40); läuft über den Host.",
+        "type": "object",
+        "properties": {
+          "label": {
+            "description": "Bezeichnung für Audit und `session.info`, z. B. der Gesprächsabschnitt.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100
+          }
+        },
+        "$id": "struktura://command/session.open/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/session.open/v1/output"
+      },
       "mcp_name": "session_open"
     },
     {

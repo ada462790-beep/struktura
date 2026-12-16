@@ -36,6 +36,7 @@ impl CoreError {
     pub fn code(&self) -> &'static str {
         match self {
             CoreError::Apply(e) => e.code(),
+            CoreError::Store(StoreError::Lock(stk_store::LockError::Held { .. })) => "E_LOCKED",
             CoreError::Store(_) | CoreError::Corrupt(_) => "E_INTERNAL",
             CoreError::BaseAfterHead { .. } => "E_VALIDATION",
             CoreError::Permission(_) => "E_PERMISSION",

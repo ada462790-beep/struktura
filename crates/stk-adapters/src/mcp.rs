@@ -17,7 +17,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use stk_catalog::mcp::{self as view, ToolView};
 use stk_catalog::{ErrorCode, register};
-use stk_core::{Mode, Principal, Session};
+use stk_core::{Host, Mode, Principal, Session};
 use stk_foundation::id::Clock;
 
 /// Gültigkeit der Tool-Liste im Client-Cache (B-5.3.2): 1 h, privat (hängt am Token).
@@ -97,9 +97,10 @@ impl Access {
     }
 }
 
-/// Der Server: eine Sitzung je Prozess (B-5.3.2: der Shim öffnet sie beim Start).
+/// Der Server: ein Host je Prozess (B-5.3.2: der Shim öffnet beim Start das Projekt und die
+/// Standardsitzung; weitere Sitzungen über `session.open`, Paket 63).
 pub struct StrukturaMcp<C: Clock + Clone + Send + 'static> {
-    session: Arc<Mutex<Session<C>>>,
+    session: Arc<Mutex<Host<C>>>,
     tools: Arc<Vec<ToolView>>,
     profiles: Vec<String>,
 }
@@ -125,17 +126,19 @@ impl<C: Clock + Clone + Send + 'static> Clone for StrukturaMcp<C> {
 
 impl<C: Clock + Clone + Send + 'static> StrukturaMcp<C> {
     /// Baut den Server; die Profilgrenze (K02) wird hier geprüft.
-    pub fn new(mut session: Session<C>, access: &Access) -> Result<Self, String> {
+    pub fn new(session: Session<C>, access: &Access) -> Result<Self, String> {
+        let host = Host::from_session(session, 0x6d63_7000);
+        Self::with_host(host, access)
+    }
+
+    /// Baut den Server über einem Host (auch ohne offenes Projekt, nur headless).
+    pub fn with_host(mut host: Host<C>, access: &Access) -> Result<Self, String> {
         let tools = view::tools_for(&access.profiles, &access.principal.level)
             .map_err(|e| e.to_string())?;
-        session.principal = {
-            let mut p = access.principal.clone();
-            p.author.session = Some(session.session_id.clone());
-            p
-        };
-        session.profiles = access.profiles.clone();
+        host.set_principal(access.principal.clone());
+        host.set_profiles(access.profiles.clone());
         Ok(StrukturaMcp {
-            session: Arc::new(Mutex::new(session)),
+            session: Arc::new(Mutex::new(host)),
             tools: Arc::new(tools),
             profiles: access.profiles.clone(),
         })

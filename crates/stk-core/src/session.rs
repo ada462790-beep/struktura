@@ -23,7 +23,7 @@ use crate::ops::{self, Op};
 /// Stufen nach C §1.8, aufsteigend.
 pub const LEVELS: [&str; 4] = ["lesen", "vorschlagen", "uebernehmen", "verwalten"];
 
-fn rank(level: &str) -> usize {
+pub(crate) fn rank(level: &str) -> usize {
     LEVELS.iter().position(|l| *l == level).unwrap_or(0)
 }
 
@@ -248,6 +248,16 @@ impl<C: Clock + Clone> Session<C> {
             principal,
             None,
         ))
+    }
+
+    /// Uhr der Sitzung (für den Host, der weitere Sitzungen öffnet).
+    pub fn clock(&self) -> C {
+        self.clock.clone()
+    }
+
+    /// Approver-Policy der Sitzung (für den Host).
+    pub(crate) fn approver(&self) -> Option<ApproverPolicy> {
+        self.approver.clone()
     }
 
     pub fn actor(&self) -> &Actor {
@@ -690,7 +700,7 @@ impl<C: Clock + Clone> Session<C> {
         }))
     }
 
-    fn validate(entry: &CommandEntry, input: &Value) -> Result<(), CommandError> {
+    pub(crate) fn validate(entry: &CommandEntry, input: &Value) -> Result<(), CommandError> {
         if let Err(v) = schema::validate(&(entry.input_schema)(), input) {
             let first = v.into_iter().next().unwrap_or(schema::Violation {
                 pointer: String::new(),
