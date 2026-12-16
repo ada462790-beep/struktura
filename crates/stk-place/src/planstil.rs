@@ -127,6 +127,40 @@ fn line(class: &'static str, pts: Vec<[f64; 2]>, width: f64, dash: Dash) -> Prim
     }
 }
 
+/// Schraffur 45° für geschnittene Wände im Grundriss (wie Architekturpläne): parallele Linien
+/// im Abstand `spacing`, beschnitten auf das konvexe Polygon `poly`.
+pub(crate) fn hatch(poly: &[[f64; 2]], spacing: f64, width: f64) -> Vec<Prim> {
+    let mut out = Vec::new();
+    if poly.len() < 3 || spacing <= 0.0 {
+        return out;
+    }
+    // Linienschar y − x = c
+    let f = |p: &[f64; 2]| p[1] - p[0];
+    let lo = poly.iter().map(f).fold(f64::INFINITY, f64::min);
+    let hi = poly.iter().map(f).fold(f64::NEG_INFINITY, f64::max);
+    let mut c = (lo / spacing).floor() * spacing + spacing;
+    while c < hi {
+        let mut hits: Vec<[f64; 2]> = Vec::new();
+        for i in 0..poly.len() {
+            let (p, q) = (poly[i], poly[(i + 1) % poly.len()]);
+            let (fp, fq) = (f(&p) - c, f(&q) - c);
+            if (fp < 0.0) != (fq < 0.0) {
+                let t = fp / (fp - fq);
+                hits.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+            }
+        }
+        if hits.len() >= 2 {
+            hits.sort_by(|a, b| (a[0] + a[1]).total_cmp(&(b[0] + b[1])));
+            let (a, b) = (hits[0], hits[hits.len() - 1]);
+            if len(sub(b, a)) > 1e-6 {
+                out.push(line("hatch", vec![a, b], width, Dash::Solid));
+            }
+        }
+        c += spacing;
+    }
+    out
+}
+
 /// Zweilinige Darstellung eines Achsenzugs mit Ø `d` (mm), Achse, optional Dämmung.
 fn band(
     out: &mut Vec<Prim>,
@@ -1485,6 +1519,23 @@ mod tests {
             .collect();
         assert_eq!(texts, ["300", "400"]);
         assert!(!blocked.is_empty());
+    }
+
+    #[test]
+    fn hatch_clips_to_wall() {
+        // Wand 1000 × 200, Abstand 100: Linien y − x = c für c in (−1000, 200)
+        let poly = [[0.0, 0.0], [1000.0, 0.0], [1000.0, 200.0], [0.0, 200.0]];
+        let h = hatch(&poly, 100.0, 5.0);
+        assert_eq!(h.len(), 11);
+        for p in &h {
+            let Prim::Line { pts, .. } = p else {
+                panic!("Linie erwartet")
+            };
+            for q in pts {
+                assert!(q[0] >= -1e-9 && q[0] <= 1000.0 + 1e-9, "{q:?}");
+                assert!(q[1] >= -1e-9 && q[1] <= 200.0 + 1e-9, "{q:?}");
+            }
+        }
     }
 
     #[test]
