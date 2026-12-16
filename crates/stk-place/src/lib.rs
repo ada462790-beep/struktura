@@ -17,8 +17,10 @@ pub mod measure;
 pub mod netz;
 pub mod offset;
 pub mod partupdate;
+pub mod pdf;
 pub mod pipe;
 pub mod place;
+pub mod plan;
 pub mod polyline;
 pub mod ports;
 pub mod propcheck;
@@ -132,6 +134,11 @@ pub fn planners() -> Vec<(
         ),
         ("pipe.update", std::sync::Arc::new(pipe::PipeUpdatePlanner)),
         ("wall.create", std::sync::Arc::new(wall::WallCreatePlanner)),
+        (
+            "view.create_plan",
+            std::sync::Arc::new(plan::ViewCreatePlanPlanner),
+        ),
+        ("pdf.export", std::sync::Arc::new(pdf::PdfExportPlanner)),
         (
             "space.create",
             std::sync::Arc::new(space::SpaceCreatePlanner),

@@ -10,9 +10,10 @@ oder ein Mensch die Lage schnell sieht; massgebend bleiben Modell und Pläne.
 - Inhalt: eigene Elemente zwischen FBOK des Geschosses und FBOK des nächsten Geschosses:
   Kanäle als Linie mit Ø als Strichbreite, Rohre ebenso (Klasse `pipe`, Gefälle hinter der
   Kennung), Linien mindestens 30 mm breit, Formstücke als Linienzug durch ihre Ports, Bauteile
-  als Quadrat (mindestens 100 mm). Referenzschicht: Wände und Stützen als Fläche, Unterzüge
+  als Quadrat (mindestens 100 mm). Eigene Räume (`space.create`) als Fläche mit Nummer, Name und
+  Fläche, eigene Wände (`wall.create`) als Umriss. Referenzschicht: Wände und Stützen als Fläche, Unterzüge
   gestrichelt. Decken und Dächer erscheinen nicht.
-- Koordinaten in mm, auf 1 mm gerundet, y nach oben (im SVG gespiegelt), Reihenfolge Wände,
+- Koordinaten in mm, auf 1 mm gerundet, y nach oben (im SVG gespiegelt), Reihenfolge Räume, Wände,
   Unterzüge, Kanäle, Formstücke, Bauteile, je nach Kurz-ID. Gleicher Stand → gleiches SVG.
 - Antwort: `level`, `unit`, `view_box` [x_min, y_min, x_max, y_max], `counts`, `refs`, `svg`.
 
@@ -25,5 +26,5 @@ oder ein Mensch die Lage schnell sieht; massgebend bleiben Modell und Pläne.
 
 ```json
 → view_render_svg {"level": "GE-0001", "labels": false}
-← {"ok": true, "result": {"level": "EG", "unit": "mm", "view_box": [0, 0, 1000, 1000], "counts": {"ducts": 0, "pipes": 0, "fittings": 0, "parts": 0, "walls": 0, "beams": 0}, "refs": [], "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -1000 1000 1000\" data-level=\"EG\" data-unit=\"mm\">…</svg>"}}
+← {"ok": true, "result": {"level": "EG", "unit": "mm", "view_box": [0, 0, 1000, 1000], "counts": {"ducts": 0, "pipes": 0, "fittings": 0, "parts": 0, "walls": 0, "beams": 0, "spaces": 0}, "refs": [], "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -1000 1000 1000\" data-level=\"EG\" data-unit=\"mm\">…</svg>"}}
 ```

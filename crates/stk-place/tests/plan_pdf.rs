@@ -1,0 +1,200 @@
+//! Pakete 61–62: `view.create_plan` und `pdf.export` – Grundriss mit Wänden, Raum und Kanälen als
+//! massstäbliches PDF.
+
+mod common;
+use common::*;
+use serde_json::{Value, json};
+use stk_core::{Actor, Principal, Session};
+
+type S = Session<stk_foundation::id::SteppingClock>;
+
+fn xyz(x: f64, y: f64) -> Value {
+    json!({"xyz": [format!("{x} mm"), format!("{y} mm"), "0 mm"]})
+}
+
+/// Leitbeispiel-Kanal, dazu ein Raum 4000 × 3000 aus vier eigenen Wänden.
+fn setup() -> Option<(tempfile::TempDir, S)> {
+    let (d, mut s) = session()?;
+    let mut inp = leit_input();
+    inp["apply"] = json!(true);
+    s.call("duct.create_polyline", inp)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let c: [(f64, f64); 4] = [
+        (20_000.0, 0.0),
+        (24_200.0, 0.0),
+        (24_200.0, 3_200.0),
+        (20_000.0, 3_200.0),
+    ];
+    for k in 0..4 {
+        let (a, b) = (c[k], c[(k + 1) % 4]);
+        let sg = |v: f64| {
+            if v.abs() < 1e-9 {
+                0.0
+            } else {
+                v.signum() * 100.0
+            }
+        };
+        let (dx, dy) = (sg(b.0 - a.0), sg(b.1 - a.1));
+        s.call(
+            "wall.create",
+            json!({"level": "level:3.OG", "start": xyz(a.0 - dx, a.1 - dy), "end": xyz(b.0 + dx, b.1 + dy),
+                   "thickness": "200 mm", "height": "2600 mm", "apply": true}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    }
+    s.call(
+        "space.create",
+        json!({"level": "level:3.OG", "name": "Technik", "number": "3.001", "height": "2600 mm",
+               "point": xyz(21_000.0, 1_000.0), "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    Some((d, s))
+}
+
+fn plan(s: &mut S, extra: Value) -> Result<Value, Value> {
+    let mut inp = json!({"level": "level:3.OG", "kind": "floor_plan", "apply": true});
+    for (k, v) in extra.as_object().into_iter().flatten() {
+        inp[k] = v.clone();
+    }
+    s.call("view.create_plan", inp)
+}
+
+#[test]
+fn doc_examples_run() {
+    let Some((_d, mut s)) = setup() else { return };
+    for cmd in ["view.create_plan", "pdf.export"] {
+        let e = stk_catalog::Catalog::get(cmd).expect("registriert");
+        for ex in stk_catalog::contract::doc_examples(e).expect("beispiele") {
+            stk_catalog::schema::validate(&(e.input_schema)(), &ex.input).expect("schema");
+            let mut input = ex.input.clone();
+            if cmd == "view.create_plan" {
+                input["apply"] = json!(true); // pdf.export braucht die Ansicht
+            }
+            let env = s.call(cmd, input).unwrap_or_else(|e| panic!("{cmd}: {e}"));
+            assert_eq!(env["ok"], true);
+        }
+    }
+}
+
+#[test]
+fn plan_counts_and_svg_show_space_and_walls() {
+    let Some((_d, mut s)) = setup() else { return };
+    let env = plan(&mut s, json!({})).unwrap_or_else(|e| panic!("{e}"));
+    let r = &env["result"];
+    assert!(r["id"].as_str().unwrap_or("").starts_with("PL-"), "{r}");
+    assert_eq!(r["name"], "3.OG Grundriss", "{r}");
+    assert_eq!(r["scale"], "1:50");
+    assert_eq!(r["counts"]["spaces"], 1, "{r}");
+    assert!(r["counts"]["walls"].as_u64().unwrap_or(0) >= 4, "{r}");
+    assert_eq!(r["counts"]["ducts"], 2, "{r}");
+    assert!(r["paper"].as_str().is_some(), "{r}");
+    // gleicher Name nochmals → Fehler
+    let e = plan(&mut s, json!({})).expect_err("doppelt");
+    assert_eq!(e["error"]["field"], "/name", "{e}");
+    let ds =
+        plan(&mut s, json!({"kind": "ceiling_plan", "scale": "1:100"})).expect("deckenspiegel");
+    assert_eq!(ds["result"]["name"], "3.OG Deckenspiegel");
+    let svg = s
+        .call("view.render_svg", json!({"level": "level:3.OG"}))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let text = svg["result"]["svg"].as_str().unwrap_or("");
+    assert!(text.contains(r#"<polygon class="space""#), "Raum");
+    assert!(text.contains("3.001 Technik 12.00 m²"), "Raumtext");
+    assert!(text.contains(r#"<polygon class="wall""#), "eigene Wand");
+    assert_eq!(svg["result"]["counts"]["spaces"], 1);
+}
+
+#[test]
+fn pdf_export_writes_deterministic_scaled_pdf() {
+    let Some((d, mut s)) = setup() else { return };
+    let pl = plan(
+        &mut s,
+        json!({"area": {"from": xyz(19_000.0, -1_000.0), "to": xyz(25_000.0, 4_000.0)}}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"))["result"]["id"]
+        .as_str()
+        .expect("id")
+        .to_string();
+    // ohne apply: Bericht, keine Datei
+    let env = s
+        .call("pdf.export", json!({"view": pl, "path": "eg.pdf"}))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(env["result"]["paper"], "A4", "{env}"); // 6 × 5 m bei 1:50 = 120 × 100 mm
+    assert!(!d.path().join("eg.pdf").exists());
+    let env = s
+        .call(
+            "pdf.export",
+            json!({"view": pl, "path": "eg.pdf", "apply": true}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let bytes = std::fs::read(d.path().join("eg.pdf")).unwrap_or_else(|e| panic!("{e}: {env}"));
+    assert!(bytes.starts_with(b"%PDF-1.4"));
+    assert!(bytes.ends_with(b"%%EOF\n"));
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains("/MediaBox [0 0 841.89 595.28]"), "A4 quer");
+    assert!(
+        text.contains("(Massstab)") && text.contains("(1:50)"),
+        "Schriftfeld"
+    );
+    assert!(
+        text.contains("3.001 Technik 12.00 m\\262"),
+        "Raumtext mit ²"
+    );
+    s.call(
+        "pdf.export",
+        json!({"view": pl, "path": "eg2.pdf", "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        bytes,
+        std::fs::read(d.path().join("eg2.pdf")).expect("zweite"),
+        "deterministisch"
+    );
+}
+
+#[test]
+fn pdf_errors_and_agent_needs_confirmation() {
+    let Some((d, mut s)) = setup() else { return };
+    let pl = plan(&mut s, json!({})).expect("plan")["result"]["id"]
+        .as_str()
+        .expect("id")
+        .to_string();
+    let e = s
+        .call("pdf.export", json!({"view": "RM-0001", "path": "x.pdf"}))
+        .expect_err("keine Ansicht");
+    assert_eq!(err_code(&e), "E_VALIDATION", "{e}");
+    assert_eq!(e["error"]["field"], "/view", "{e}");
+    let e = s
+        .call(
+            "pdf.export",
+            json!({"view": pl, "path": "x.pdf", "paper": "A4"}),
+        )
+        .expect_err("zu klein");
+    assert_eq!(e["error"]["field"], "/paper", "{e}");
+    let e = s
+        .call("pdf.export", json!({"view": pl, "path": "x.ifc"}))
+        .expect_err("endung");
+    assert_eq!(e["error"]["field"], "/path", "{e}");
+    let path = s.actor().store().path().to_path_buf();
+    let services = s.services.clone();
+    drop(s);
+    let mut a = Session::new(
+        Actor::open(&path).expect("open"),
+        stk_foundation::id::SteppingClock::new(1_797_206_600_000, 1000),
+        23,
+        Principal::agent("claude", "vorschlagen"),
+        None,
+    );
+    a.services = services;
+    for (n, p) in stk_place::planners() {
+        a.planners.insert(n.into(), p);
+    }
+    let e = a
+        .call(
+            "pdf.export",
+            json!({"view": pl, "path": "a.pdf", "apply": true}),
+        )
+        .expect_err("bestätigung");
+    assert_eq!(err_code(&e), "E_CONFIRMATION_REQUIRED", "{e}");
+    assert!(!d.path().join("a.pdf").exists());
+}
