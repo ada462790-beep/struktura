@@ -17,8 +17,10 @@ des Grundrisses an der Unterkante.
     steht je Anschluss in der Komponente `ahu.systems` (EntityId-Felder), weil ein Gerät zu
     mehreren Teilsystemen gehört.
   - `design?`: Auslegungswerte, z. B. `{"flow": "350 m3/h"}`.
-- Kurz-ID `GR-…` (A-Register, Kurz-IDs). Im Plan erscheint das Gerät als Grundriss Breite × Tiefe
-  (Spalten `b` und `t`) mit den Luftanschlüssen; in der Positionstabelle als Art «Gerät».
+- Kurz-ID `GR-…` (A-Register, Kurz-IDs). Im Plan erscheint das Gerät als grauer Grundriss Breite ×
+  Tiefe (Spalten `b` und `t`), die Stutzen als Doppelkreis mit Mittelkreuz in der Farbe des
+  zugeordneten Teilsystems (ZUL rot, ABL gelb, AUL grün, FOL blau), daneben ein Kasten
+  «Lüftungsgerät / Fabrikat / Typ / Volumenstrom»; in der Positionstabelle als Art «Gerät».
 - Antwort wie `part.place`: `id`, `placement` (`point`), `ports` (Lage, Normale, Ø), `ports_open`.
 
 ## Fehler

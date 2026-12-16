@@ -51,3 +51,13 @@ Nicht fertig / Befunde:
 
 Prüfen: `cargo test -p stk-ifc --lib catalog`, `cargo test -p stk-adapters --test from_ifc`,
 `cargo test -p stk-place --test plan_pdf` (mit `STK_IFCD_PYTHON`).
+
+## Nachtrag Paket 74: Gerät detaillierter (Feedback Auftraggeber 16.12.: «auf unseren Plänen ist es detaillierter»)
+
+Vorbild: Montagepläne 288_EG_LUE (ComfoAir 180). Umgesetzt:
+- Gerätekörper grau gefüllt mit schwarzer Kontur.
+- Stutzen von oben als Doppelkreis in der Farbe des zugeordneten Teilsystems (`ahu.systems`) mit
+  Mittelkreuz: ZUL rot, ABL gelb, AUL grün, FOL blau (FOL vorher braun, jetzt wie im Vorbild blau).
+- Beschriftungskasten rechts neben dem Gerät mit Hinweisstrich: «Lüftungsgerät», «Fabrikat …»,
+  «Typ …», «Volumenstrom …» (aus `design.flow`). Er ersetzt beim Gerät den Positionskreis; die
+  Positionstabelle führt das Gerät weiter.

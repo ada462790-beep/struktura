@@ -399,7 +399,7 @@ fn loaded_type<'a>(st: &'a State, e: &Entity) -> Option<&'a Value> {
 }
 
 /// Katalogkategorie eines Bauteils: aus dem geladenen Typ, sonst die Kategorie der Entität.
-fn part_category<'a>(st: &'a State, e: &'a Entity) -> &'a str {
+pub(crate) fn part_category<'a>(st: &'a State, e: &'a Entity) -> &'a str {
     loaded_type(st, e)
         .and_then(|t| t["doc"]["category"].as_str())
         .unwrap_or(e.category.as_str())
@@ -436,8 +436,8 @@ pub(crate) fn footprint(st: &State, e: &Entity) -> Option<([f64; 2], [f64; 2], f
 /// oben/unten) oder als Stutzenlinie quer zur Anschlussrichtung (seitlich) – wie Gerätesymbole in
 /// Montageplänen. Kleine Anschlüsse (< 50 mm, z. B. Kondensat) bleiben weg.
 fn device(
+    st: &State,
     e: &Entity,
-    class: &'static str,
     (c, xd, b, t): ([f64; 2], [f64; 2], f64, f64),
     scale: f64,
 ) -> Vec<Prim> {
@@ -453,11 +453,30 @@ fn device(
     outline.push(corners[0]);
     let mut out = vec![
         Prim::Polygon {
-            class: fill_of(class),
+            class: "fill-device",
             pts: corners,
         },
         line("contour", outline, CONTOUR * scale, Dash::Solid),
     ];
+    // Teilsystem je Anschluss (ahu.place systems) → Farbe des Stutzens
+    let assigned = e.components.get("ahu").map(|c| c.data["systems"].clone());
+    let port_class = |name: &str| -> &'static str {
+        let kind = assigned
+            .as_ref()
+            .and_then(|m| m.get(name))
+            .and_then(Value::as_str)
+            .and_then(|id| st.entities.values().find(|x| x.id.to_string() == id))
+            .and_then(|x| x.components.get("subsystem"))
+            .and_then(|c| c.data["kind"].as_str());
+        match kind {
+            Some("ZUL") => "sys-zul",
+            Some("ABL") => "sys-abl",
+            Some("AUL") => "sys-aul",
+            Some("FOL") => "sys-fol",
+            Some("UML") => "sys-uml",
+            _ => "contour",
+        }
+    };
     let ports = e
         .components
         .get("placement")
@@ -482,14 +501,31 @@ fn device(
             continue;
         }
         if n[2].abs() > 0.7 {
-            let r = d / 2.0;
-            let circle: Vec<[f64; 2]> = (0..=36)
-                .map(|i| {
-                    let a = f64::from(i) * std::f64::consts::PI / 18.0;
-                    [px + r * libm::cos(a), py + r * libm::sin(a)]
-                })
-                .collect();
-            out.push(line("contour", circle, AXIS * scale, Dash::Solid));
+            // Stutzen von oben: Doppelkreis in Teilsystemfarbe mit Mittelkreuz (Montagepläne)
+            let pname = p["name"].as_str().unwrap_or_default();
+            let pc = port_class(pname);
+            for (r, w) in [(d / 2.0, 0.25), (d / 2.0 - 0.6 * scale, AXIS)] {
+                let circle: Vec<[f64; 2]> = (0..=36)
+                    .map(|i| {
+                        let a = f64::from(i) * std::f64::consts::PI / 18.0;
+                        [px + r * libm::cos(a), py + r * libm::sin(a)]
+                    })
+                    .collect();
+                out.push(line(pc, circle, w * scale, Dash::Solid));
+            }
+            let k = d * 0.35;
+            out.push(line(
+                "contour",
+                vec![[px - k, py], [px + k, py]],
+                AXIS * scale,
+                Dash::Solid,
+            ));
+            out.push(line(
+                "contour",
+                vec![[px, py - k], [px, py + k]],
+                AXIS * scale,
+                Dash::Solid,
+            ));
         } else {
             let h = (n[0] * n[0] + n[1] * n[1]).sqrt().max(1e-9);
             let q = [-n[1] / h * d / 2.0, n[0] / h * d / 2.0];
@@ -523,23 +559,8 @@ pub(crate) fn part(
     let category = part_category(st, e);
     if let Some(fp) = footprint(st, e) {
         let half = fp.2.max(fp.3) / 2.0;
-        let mut out = device(e, class, fp, scale);
-        if labels
-            && let Some(f) = e
-                .components
-                .get("design")
-                .and_then(|c| c.data["flow"].as_str())
-        {
-            let text = f.replace("m3/", "m³/");
-            let tw = text.chars().count() as f64 * 0.5 * LABEL / 2.0;
-            out.push(Prim::Text {
-                class: Some("label"),
-                at: [fp.0[0] + half + (2.0 + tw) * scale, fp.0[1]],
-                text,
-                size: Some(LABEL * scale),
-                rot: 0.0,
-            });
-        }
+        let out = device(st, e, fp, scale);
+        let _ = labels; // Beschriftung im Gerätekasten (device_label)
         return (out, half);
     }
     let w = CONTOUR * scale;
@@ -863,6 +884,57 @@ pub(crate) fn position_mark(c: [f64; 2], half: f64, pos: usize, scale: f64) -> V
             rot: 0.0,
         },
     ]
+}
+
+/// Beschriftungskasten eines Geräts wie in Montageplänen: Kopf «Lüftungsgerät», darunter
+/// «Fabrikat …» und «Typ …», mit Hinweisstrich zur Geräteecke. Ersetzt beim Gerät den
+/// Positionskreis; die Positionstabelle führt es weiter.
+pub(crate) fn device_label(c: [f64; 2], half: f64, rows_in: &[String], scale: f64) -> Vec<Prim> {
+    let size = 2.5 * scale;
+    let row = 1.7 * size;
+    let chars = rows_in.iter().map(|r| r.chars().count()).max().unwrap_or(1) as f64;
+    let w = chars * 0.55 * size + 3.0 * scale;
+    let h = rows_in.len() as f64 * row;
+    // rechts neben dem Gerät, Hinweisstrich von der Gerätekante zur Kastenmitte
+    let edge = [c[0] + half, c[1]];
+    let lo = [edge[0] + 8.0 * scale, c[1] - h / 2.0];
+    let hi = [lo[0] + w, lo[1] + h];
+    let mut out = vec![
+        Prim::Rect {
+            class: "box",
+            lo,
+            hi,
+        },
+        line(
+            "contour",
+            vec![edge, [lo[0], c[1]]],
+            AXIS * scale,
+            Dash::Solid,
+        ),
+    ];
+    for k in 1..rows_in.len() {
+        let y = hi[1] - k as f64 * row;
+        out.push(line(
+            "contour",
+            vec![[lo[0], y], [hi[0], y]],
+            AXIS * scale,
+            Dash::Solid,
+        ));
+    }
+    for (k, r) in rows_in.iter().enumerate() {
+        let tw = r.chars().count() as f64 * 0.5 * size;
+        out.push(Prim::Text {
+            class: Some("label"),
+            at: [
+                lo[0] + 1.5 * scale + tw / 2.0,
+                hi[1] - (k as f64 + 0.5) * row,
+            ],
+            text: r.clone(),
+            size: Some(size),
+            rot: 0.0,
+        });
+    }
+    out
 }
 
 /// Masslinie von `a` nach `b` mit Schrägstrichen an den Enden (Architektenstriche) und dem Mass

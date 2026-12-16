@@ -595,12 +595,28 @@ fn device_from_ifc_drawn_with_footprint_and_ports() {
     for p in ["22300,-1150", "22300,-1850", "21700,-1850", "21700,-1150"] {
         assert!(poly.contains(p), "Ecke {p} in {poly}");
     }
-    // vier Kreise Ø160 (je 37 Punkte), keine Kondensatanschlüsse
-    let circles = els
+    // Paket 74: vier Stutzen Ø160 als Doppelkreis (je 37 Punkte), keine Kondensatanschlüsse;
+    // der Zuluftstutzen (port[b] → ZUL-1) ist rot
+    let circles: Vec<&&str> = els
         .iter()
         .filter(|l| l.starts_with("polyline") && l.matches(',').count() == 37)
-        .count();
-    assert_eq!(circles, 4, "vier Luftanschlüsse: {els:?}");
+        .collect();
+    assert_eq!(circles.len(), 8, "vier Luftanschlüsse: {els:?}");
+    assert_eq!(
+        circles.iter().filter(|l| l.contains("sys-zul")).count(),
+        2,
+        "{circles:?}"
+    );
+    assert!(poly.contains("fill-device"), "Gerät grau: {poly}");
+    // Beschriftungskasten statt Positionskreis
+    assert!(text.contains(r#"data-ref="GR-0001.pos""#));
+    for t in [
+        ">Lüftungsgerät<",
+        ">Fabrikat Musterlüftung<",
+        ">Typ TG-350 R<",
+    ] {
+        assert!(text.contains(t), "{t}");
+    }
     let pos = &svg["result"]["positions"][0];
     assert_eq!(pos["art"], "Gerät", "{pos}");
     assert_eq!(pos["manufacturer"], "Musterlüftung", "{pos}");
