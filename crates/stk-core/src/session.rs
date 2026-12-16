@@ -790,9 +790,11 @@ impl<C: Clock + Clone> Session<C> {
         let mut loaded: BTreeMap<Hash, Vec<u8>> = BTreeMap::new();
         if external.as_ref().is_some_and(|p| p.wants_blobs()) {
             for e in state.entities.values() {
+                // Netze der Referenzschicht (`ref_geometry`) und eigener Wände (`geometry`).
                 if let Some(h) = e
                     .components
                     .get("ref_geometry")
+                    .or_else(|| e.components.get("geometry"))
                     .and_then(|c| serde_json::from_value::<Hash>(c.data["mesh"].clone()).ok())
                     && !loaded.contains_key(&h)
                     && let Some(d) = self.actor.blob(&h).map_err(core_err)?

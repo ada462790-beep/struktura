@@ -71,7 +71,7 @@ pub trait ExternalPlanner: Send + Sync {
     }
 
     /// `true`: `plan` braucht die Meshes der Referenzschicht (Höhenbezug, Kollision). Die Sitzung
-    /// lädt dann alle `ref_geometry`-Blobs des Stands vor und reicht sie über `PlanCtx::blobs`.
+    /// lädt dann alle Netz-Blobs (`ref_geometry`, `geometry`) des Stands vor und reicht sie über `PlanCtx::blobs`.
     fn wants_blobs(&self) -> bool {
         false
     }
