@@ -102,6 +102,32 @@ fn plan_counts_and_svg_show_space_and_walls() {
     assert!(text.contains("3.001 Technik 12.00 m²"), "Raumtext");
     assert!(text.contains(r#"<polygon class="wall""#), "eigene Wand");
     assert_eq!(svg["result"]["counts"]["spaces"], 1);
+    // Planstil: zweilinig in Zuluft-Rot, Achse strichpunktiert, Beschriftung mit Ø und UK ab FBOK
+    let svg = s
+        .call(
+            "view.render_svg",
+            json!({"level": "level:3.OG", "style": "plan"}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let text = svg["result"]["svg"].as_str().unwrap_or("");
+    assert!(
+        text.contains(r#"<polygon class="fill-zul" data-ref="EL-0001""#),
+        "Kanal ZUL-Fläche"
+    );
+    assert!(
+        text.contains(r#"<polyline class="contour" data-ref="EL-0001""#),
+        "Kontur"
+    );
+    assert!(text.contains("stroke-dasharray"), "Achse");
+    assert!(text.contains("ZUL-1  Ø250  UK +2.60"), "Beschriftung");
+    assert!(
+        text.contains(r#"transform="rotate(-90.0"#),
+        "Text entlang des senkrechten Kanals"
+    );
+    assert!(
+        !text.contains(">WD-0001<"),
+        "keine Kurz-IDs der Referenz im Plan"
+    );
 }
 
 #[test]
@@ -154,6 +180,27 @@ fn pdf_export_writes_deterministic_scaled_pdf() {
         std::fs::read(d.path().join("eg2.pdf")).expect("zweite"),
         "deterministisch"
     );
+    // Kanal im Planstil: Beschriftung mit Ø (WinAnsi \330) und UK
+    let pk = plan(&mut s, json!({"name": "Kanal", "plan_type": "MON", "revision": "B", "area": {"from": xyz(4_000.0, -1_000.0), "to": xyz(19_000.0, 13_000.0)}}))
+        .unwrap_or_else(|e| panic!("{e}"))["result"]["id"].as_str().expect("id").to_string();
+    s.call(
+        "pdf.export",
+        json!({"view": pk, "path": "k.pdf", "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let k = String::from_utf8_lossy(&std::fs::read(d.path().join("k.pdf")).expect("k")).to_string();
+    assert!(
+        k.contains("(ZUL-1  \\330250  UK +2.60)"),
+        "Kanalbeschriftung"
+    );
+    assert!(k.contains("0.957 0.651 0.651 rg"), "Zuluft-Fläche rot");
+    assert!(k.contains(" Tm "), "gedrehter Text");
+    assert!(
+        k.contains("0.85 0 0 rg") && k.contains("(MON)"),
+        "Planart rot im Plankopf"
+    );
+    assert!(k.contains("(Index)") && k.contains("(B)"), "Index");
+    assert!(k.contains("(BKP 244 L\\374ftungsanlage)"), "Gewerk");
 }
 
 #[test]

@@ -17,7 +17,7 @@ use stk_core::jobs::{ExternalPlanner, Prepared, ProgressHandle};
 use stk_model::Hash;
 
 use crate::plan::{PlanScale, paper_for};
-use crate::svg::{Area, DrawIn, Drawing, Prim, draw};
+use crate::svg::{Area, Dash, DrawIn, Drawing, Prim, draw};
 
 /// Papierformat (quer).
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
@@ -37,6 +37,15 @@ impl Paper {
             Paper::A2 => (594.0, 420.0),
             Paper::A1 => (841.0, 594.0),
             Paper::A0 => (1189.0, 841.0),
+        }
+    }
+    fn name(self) -> &'static str {
+        match self {
+            Paper::A4 => "A4",
+            Paper::A3 => "A3",
+            Paper::A2 => "A2",
+            Paper::A1 => "A1",
+            Paper::A0 => "A0",
         }
     }
     fn from_name(n: &str) -> Option<Self> {
@@ -108,9 +117,13 @@ fn pdf_str(s: &str) -> String {
             'è' => 0xE8,
             'à' => 0xE0,
             '²' => 0xB2,
+            'Ø' => 0xD8,
+            'ø' => 0xF8,
+            '×' => 0xD7,
+            '±' => 0xB1,
+            '·' => 0xB7,
             '³' => 0xB3,
             '°' => 0xB0,
-            '±' => 0xB1,
             '’' => 0x92,
             _ => b'?' as u32,
         };
@@ -130,7 +143,7 @@ fn f(x: f64) -> String {
 }
 
 /// Inhaltsstrom der Seite.
-fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &[(String, String)]) -> String {
+fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> String {
     let (pw, ph) = paper;
     let margin = 10.0;
     // Zeichenfläche: Papier ohne Rand; Plan mittig
@@ -149,6 +162,28 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &[(String, String
             "duct" | "fitting" => ("", "0.122 0.435 0.698", 0.0, false),
             "pipe" => ("", "0.71 0.208 0.165", 0.0, false),
             "part" => ("0.949 0.722 0.294", "0.478 0.322 0", 0.25, false),
+            "contour" => ("", "0 0 0", 0.0, false),
+            "fill-zul" => ("0.957 0.651 0.651", "0.957 0.651 0.651", 0.05, false),
+            "fill-abl" => ("0.969 0.863 0.435", "0.969 0.863 0.435", 0.05, false),
+            "fill-aul" => ("0.663 0.875 0.663", "0.663 0.875 0.663", 0.05, false),
+            "fill-fol" => ("0.824 0.706 0.549", "0.824 0.706 0.549", 0.05, false),
+            "fill-uml" => ("0.973 0.769 0.443", "0.973 0.769 0.443", 0.05, false),
+            "fill-vl" => ("0.957 0.651 0.651", "0.957 0.651 0.651", 0.05, false),
+            "fill-rl" => ("0.651 0.784 0.957", "0.651 0.784 0.957", 0.05, false),
+            "fill-kon" => ("0.843 0.741 0.886", "0.843 0.741 0.886", 0.05, false),
+            "fill-none" => ("0.8 0.88 0.95", "0.8 0.88 0.95", 0.05, false),
+            "wall-plan" => ("0.9 0.9 0.9", "0.45 0.45 0.45", 0.25, false),
+            "space-plan" => ("1 1 1", "0.7 0.7 0.7", 0.13, false),
+            "beam-plan" => ("", "0.6 0.6 0.6", 0.18, true),
+            "sys-zul" => ("", "0.851 0.102 0.102", 0.0, false),
+            "sys-abl" => ("", "0.784 0.588 0", 0.0, false),
+            "sys-aul" => ("", "0.102 0.549 0.102", 0.0, false),
+            "sys-fol" => ("", "0.502 0.314 0.102", 0.0, false),
+            "sys-uml" => ("", "0.902 0.451 0", 0.0, false),
+            "sys-vl" => ("", "0.8 0 0", 0.0, false),
+            "sys-rl" => ("", "0 0.302 0.8", 0.0, false),
+            "sys-kon" => ("", "0.502 0.2 0.604", 0.0, false),
+            "sys-none" => ("", "0.122 0.435 0.698", 0.0, false),
             _ => ("", "0 0 0", 0.25, false),
         }
     };
@@ -199,10 +234,26 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &[(String, String
                     }
                     let _ = writeln!(c, "h B");
                 }
-                Prim::Line { class, pts, width } => {
+                Prim::Line {
+                    class,
+                    pts,
+                    width,
+                    dash,
+                } => {
                     let (_, stroke, _, _) = style(class);
-                    let lw = (width / scale).max(0.25);
-                    let _ = writeln!(c, "{} w [] 0 d {stroke} RG", f(lw * PT));
+                    let lw = (width / scale).max(0.1);
+                    let d = match dash {
+                        Dash::Solid => "[] 0 d".to_string(),
+                        Dash::Dashed => format!("[{} {}] 0 d", f(3.0 * PT), f(1.5 * PT)),
+                        Dash::Axis => format!(
+                            "[{} {} {} {}] 0 d",
+                            f(8.0 * PT),
+                            f(1.5 * PT),
+                            f(0.5 * PT),
+                            f(1.5 * PT)
+                        ),
+                    };
+                    let _ = writeln!(c, "{} w {d} {stroke} RG", f(lw * PT));
                     for (i, q) in pts.iter().enumerate() {
                         let _ = writeln!(
                             c,
@@ -214,20 +265,34 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &[(String, String
                     }
                     let _ = writeln!(c, "S");
                 }
-                Prim::Text { class, at, text } => {
-                    let size = 2.5 * PT;
+                Prim::Text {
+                    class,
+                    at,
+                    text,
+                    size,
+                    rot,
+                } => {
+                    let size = size.map_or(2.5, |z| z / scale) * PT;
                     let gray = match class {
                         Some("ref") => "0.4 0.4 0.4",
                         Some("space") => "0.184 0.373 0.184",
                         _ => "0 0 0",
                     };
+                    // Helvetica: mittlere Zeichenbreite ≈ 0,5 × Schrifthöhe; Text mittig setzen.
                     let width = text.chars().count() as f64 * size * 0.5;
+                    let (cs, sn) = (rot.to_radians().cos(), rot.to_radians().sin());
+                    let (x0, y0) = (tx(at[0]), ty(at[1]));
+                    let (dx, dy) = (-width / 2.0, -size * 0.35);
                     let _ = writeln!(
                         c,
-                        "BT /F1 {} Tf {gray} rg {} {} Td {} Tj ET",
+                        "BT /F1 {} Tf {gray} rg {} {} {} {} {} {} Tm {} Tj ET",
                         f(size),
-                        f(tx(at[0]) - width / 2.0),
-                        f(ty(at[1]) - size * 0.35),
+                        f(cs),
+                        f(sn),
+                        f(-sn),
+                        f(cs),
+                        f(x0 + dx * cs - dy * sn),
+                        f(y0 + dx * sn + dy * cs),
                         pdf_str(text)
                     );
                 }
@@ -235,10 +300,34 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &[(String, String
         }
     }
     let _ = writeln!(c, "Q");
-    // Schriftfeld unten rechts: 120 × (6 × Zeilen) mm
-    let (bw, row) = (120.0, 6.0);
-    let bh = row * title.len() as f64;
+    // Plankopf unten rechts: 180 mm breit; links 3 Zeilen 4,5 mm, rechts Felder 2 × n
+    let (bw, lw_) = (180.0, 100.0);
+    let rows = title.cells.len().div_ceil(2).max(3) as f64;
+    let row = 6.0;
+    let top_h = rows * row;
+    let foot_h = 6.0;
+    let bh = top_h + foot_h;
     let (bx, by) = (pw - margin - bw, margin);
+    let rect = |c: &mut String, x: f64, y: f64, w: f64, h: f64| {
+        let _ = writeln!(
+            c,
+            "{} {} {} {} re S",
+            f(x * PT),
+            f(y * PT),
+            f(w * PT),
+            f(h * PT)
+        );
+    };
+    let text = |c: &mut String, x: f64, y: f64, size: f64, rgb: &str, t: &str| {
+        let _ = writeln!(
+            c,
+            "BT /F1 {} Tf {rgb} rg {} {} Td {} Tj ET",
+            f(size * PT),
+            f(x * PT),
+            f(y * PT),
+            pdf_str(t)
+        );
+    };
     let _ = writeln!(
         c,
         "0.3 w [] 0 d 1 1 1 rg 0 0 0 RG {} {} {} {} re B",
@@ -247,35 +336,31 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &[(String, String
         f(bw * PT),
         f(bh * PT)
     );
-    for (i, (k, v)) in title.iter().enumerate() {
-        let y = by + bh - (i as f64 + 1.0) * row;
-        if i > 0 {
-            let _ = writeln!(
-                c,
-                "{} {} m {} {} l S",
-                f(bx * PT),
-                f((y + row) * PT),
-                f((bx + bw) * PT),
-                f((y + row) * PT)
-            );
-        }
-        let _ = writeln!(
-            c,
-            "BT /F1 {} Tf 0 0 0 rg {} {} Td {} Tj ET",
-            f(2.2 * PT),
-            f((bx + 2.0) * PT),
-            f((y + 2.0) * PT),
-            pdf_str(k)
-        );
-        let _ = writeln!(
-            c,
-            "BT /F1 {} Tf 0 0 0 rg {} {} Td {} Tj ET",
-            f(3.0 * PT),
-            f((bx + 32.0) * PT),
-            f((y + 1.8) * PT),
-            pdf_str(v)
-        );
+    rect(&mut c, bx, by + foot_h, lw_, top_h);
+    let lh = top_h / 3.0;
+    for (i, l) in title.lines.iter().enumerate() {
+        let y = by + foot_h + top_h - (i as f64 + 1.0) * lh + (lh - 4.5) / 2.0 + 0.8;
+        text(&mut c, bx + 3.0, y, 4.5, "0 0 0", l);
     }
+    let cw = (bw - lw_) / 2.0;
+    for (i, (k, v, red)) in title.cells.iter().enumerate() {
+        let (col, r) = ((i % 2) as f64, (i / 2) as f64);
+        let x = bx + lw_ + col * cw;
+        let y = by + foot_h + top_h - (r + 1.0) * row;
+        rect(&mut c, x, y, cw, row);
+        text(&mut c, x + 1.5, y + 2.0, 2.0, "0.25 0.25 0.25", k);
+        let rgb = if *red { "0.85 0 0" } else { "0 0 0" };
+        text(&mut c, x + 17.0, y + 1.8, 3.0, rgb, v);
+    }
+    rect(&mut c, bx, by, bw, foot_h);
+    text(
+        &mut c,
+        bx + 3.0,
+        by + 2.0,
+        2.2,
+        "0.35 0.35 0.35",
+        &title.footer,
+    );
     // Rahmen
     let _ = writeln!(
         c,
@@ -328,6 +413,17 @@ fn pdf_bytes(stream: &str, paper: (f64, f64), title: &str) -> Vec<u8> {
 struct Prep {
     target: std::path::PathBuf,
     project_id: String,
+    project_name: Option<String>,
+    project_number: Option<String>,
+}
+
+/// Plankopf nach Vorbild der Montagepläne: links drei Zeilen (Objekt, Gewerk, Plan), rechts
+/// Felder mit Bezeichnung und Wert, unten der Modellstand.
+pub(crate) struct TitleBlock {
+    pub(crate) lines: [String; 3],
+    /// (Bezeichnung, Wert, rot hervorheben)
+    pub(crate) cells: Vec<(String, String, bool)>,
+    pub(crate) footer: String,
 }
 
 /// Planer: PDF im Kern erzeugen, Datei erst in `commit` schreiben.
@@ -350,6 +446,8 @@ impl ExternalPlanner for PdfExportPlanner {
                 .project_id
                 .clone()
                 .unwrap_or_else(|| "PR-0000".into()),
+            project_name: services.project_name.clone(),
+            project_number: services.project_number.clone(),
         }))
     }
 
@@ -398,6 +496,7 @@ impl ExternalPlanner for PdfExportPlanner {
                 area: area.as_ref(),
                 labels: true,
                 reference: v["reference"].as_bool().unwrap_or(true),
+                plan: Some(scale.denominator()),
             },
         )?;
         let den = scale.denominator();
@@ -425,16 +524,36 @@ impl ExternalPlanner for PdfExportPlanner {
         };
         let vname = ve.name.clone().unwrap_or_default();
         let sid = ve.short_id.map(|s| s.to_string()).unwrap_or_default();
-        let title = vec![
-            ("Projekt".to_string(), prep.project_id.clone()),
-            ("Plan".to_string(), format!("{sid} {vname}")),
-            ("Art".to_string(), format!("{kind}, Geschoss {}", dr.level)),
-            ("Massstab".to_string(), format!("1:{den}")),
-            (
-                "Stand".to_string(),
-                format!("Modell {}", &st.state_hash().to_hex()[..12]),
+        let plan_type = v["plan_type"].as_str().unwrap_or("VOR").to_string();
+        let title = TitleBlock {
+            lines: [
+                prep.project_name
+                    .clone()
+                    .unwrap_or_else(|| prep.project_id.clone()),
+                "BKP 244 Lüftungsanlage".to_string(),
+                format!("{kind} {}", dr.level),
+            ],
+            cells: vec![
+                ("Format".into(), paper.name().to_string(), false),
+                (
+                    "Projekt-Nr.".into(),
+                    prep.project_number.clone().unwrap_or_else(|| "-".into()),
+                    false,
+                ),
+                ("Massstab".into(), format!("1:{den}"), false),
+                ("Plan".into(), sid.clone(), false),
+                ("Planart".into(), plan_type, true),
+                (
+                    "Index".into(),
+                    v["revision"].as_str().unwrap_or("-").to_string(),
+                    false,
+                ),
+            ],
+            footer: format!(
+                "{vname}  ·  Stand Modell {}  ·  Struktura",
+                &st.state_hash().to_hex()[..12]
             ),
-        ];
+        };
         let stream = content(&dr, den, paper.size(), &title);
         let bytes = pdf_bytes(&stream, paper.size(), &format!("{sid} {vname}"));
         let hash = Hash::of_bytes(&bytes).to_hex();

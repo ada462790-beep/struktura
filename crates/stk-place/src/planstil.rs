@@ -1,0 +1,474 @@
+//! Planstil Lüftung/HLK (Paket 65–68) für `view.create_plan`, `pdf.export` und
+//! `view.render_svg {"style": "plan"}`: Kanäle und Rohre zweilinig mit strichpunktierter Achse,
+//! Dämmung als gestrichelte äussere Kontur, Bögen mit echter Bogengeometrie, Abzweige und
+//! Reduktionen über die Ports, Bauteile als Umriss mit Kreuz, Beschriftung am Kanal
+//! (Teilsystem, Ø, Unterkante ab FBOK). Farben nach Teilsystem-Art (DIN 1946-1, wie Nova:
+//! Zuluft rot, Abluft gelb, Aussenluft grün, Fortluft braun, Umluft orange; Vorlauf rot,
+//! Rücklauf blau, Kondensat violett).
+//!
+//! Strichstärken und Schrifthöhen sind Papiermasse; das Modell rechnet sie mit dem Massstab um.
+
+use serde_json::Value;
+use stk_model::{Entity, State};
+
+use crate::svg::{Dash, Prim};
+
+/// Strichstärken in mm auf Papier.
+pub(crate) const CONTOUR: f64 = 0.35;
+pub(crate) const AXIS: f64 = 0.13;
+pub(crate) const INSULATION: f64 = 0.18;
+/// Schrifthöhe der Beschriftung in mm auf Papier.
+pub(crate) const LABEL: f64 = 2.0;
+
+/// Füllklasse zur Farbklasse (heller Farbton zwischen den schwarzen Konturen).
+pub(crate) fn fill_of(class: &str) -> &'static str {
+    match class {
+        "sys-zul" => "fill-zul",
+        "sys-abl" => "fill-abl",
+        "sys-aul" => "fill-aul",
+        "sys-fol" => "fill-fol",
+        "sys-uml" => "fill-uml",
+        "sys-vl" => "fill-vl",
+        "sys-rl" => "fill-rl",
+        "sys-kon" => "fill-kon",
+        _ => "fill-none",
+    }
+}
+
+/// Farbklasse eines Elements aus der Art seines Teilsystems.
+pub(crate) fn class_of(st: &State, e: &Entity) -> &'static str {
+    let kind = st
+        .relations
+        .values()
+        .find(|r| r.rtype == "part_of" && r.from == e.id)
+        .and_then(|r| st.entities.get(&r.to))
+        .and_then(|s| s.components.get("subsystem"))
+        .and_then(|c| c.data["kind"].as_str().map(str::to_string));
+    match kind.as_deref() {
+        Some("ZUL") => "sys-zul",
+        Some("ABL") => "sys-abl",
+        Some("AUL") => "sys-aul",
+        Some("FOL") => "sys-fol",
+        Some("UML") => "sys-uml",
+        Some("VL") => "sys-vl",
+        Some("RL") => "sys-rl",
+        Some("KON") => "sys-kon",
+        _ => "sys-none",
+    }
+}
+
+/// Name des Teilsystems (z. B. «ZUL-1»).
+pub(crate) fn subsystem_name(st: &State, e: &Entity) -> Option<String> {
+    st.relations
+        .values()
+        .find(|r| r.rtype == "part_of" && r.from == e.id)
+        .and_then(|r| st.entities.get(&r.to))
+        .filter(|s| s.components.contains_key("subsystem"))
+        .and_then(|s| s.name.clone())
+}
+
+fn sub(a: [f64; 2], b: [f64; 2]) -> [f64; 2] {
+    [a[0] - b[0], a[1] - b[1]]
+}
+fn add(a: [f64; 2], b: [f64; 2]) -> [f64; 2] {
+    [a[0] + b[0], a[1] + b[1]]
+}
+fn mul(a: [f64; 2], k: f64) -> [f64; 2] {
+    [a[0] * k, a[1] * k]
+}
+fn len(a: [f64; 2]) -> f64 {
+    (a[0] * a[0] + a[1] * a[1]).sqrt()
+}
+fn unit(a: [f64; 2]) -> [f64; 2] {
+    let l = len(a).max(1e-9);
+    [a[0] / l, a[1] / l]
+}
+fn perp(a: [f64; 2]) -> [f64; 2] {
+    [-a[1], a[0]]
+}
+
+/// Linienzug seitlich versetzt (Gehrung an den Ecken).
+fn offset(pts: &[[f64; 2]], d: f64) -> Vec<[f64; 2]> {
+    let n = pts.len();
+    (0..n)
+        .map(|i| {
+            let prev = if i > 0 {
+                Some(unit(sub(pts[i], pts[i - 1])))
+            } else {
+                None
+            };
+            let next = if i + 1 < n {
+                Some(unit(sub(pts[i + 1], pts[i])))
+            } else {
+                None
+            };
+            let nrm = match (prev, next) {
+                (Some(a), Some(b)) => {
+                    let m = unit(add(perp(a), perp(b)));
+                    let c = (m[0] * perp(a)[0] + m[1] * perp(a)[1]).max(0.2);
+                    mul(m, 1.0 / c)
+                }
+                (Some(a), None) | (None, Some(a)) => perp(a),
+                (None, None) => [0.0, 0.0],
+            };
+            add(pts[i], mul(nrm, d))
+        })
+        .collect()
+}
+
+fn line(class: &'static str, pts: Vec<[f64; 2]>, width: f64, dash: Dash) -> Prim {
+    Prim::Line {
+        class,
+        pts,
+        width,
+        dash,
+    }
+}
+
+/// Zweilinige Darstellung eines Achsenzugs mit Ø `d` (mm), Achse, optional Dämmung.
+fn band(
+    out: &mut Vec<Prim>,
+    class: &'static str,
+    axis: &[[f64; 2]],
+    d: f64,
+    ins: f64,
+    scale: f64,
+    ends: bool,
+) {
+    if axis.len() < 2 {
+        return;
+    }
+    let left = offset(axis, d / 2.0);
+    let right = offset(axis, -d / 2.0);
+    // Fläche in der Farbe des Teilsystems, Konturen schwarz, Achse strichpunktiert (wie
+    // Montagepläne: Kontur 0,35, Achse 0,13)
+    let mut poly = left.clone();
+    poly.extend(right.iter().rev());
+    out.push(Prim::Polygon {
+        class: fill_of(class),
+        pts: poly,
+    });
+    if ends {
+        out.push(line(
+            "contour",
+            vec![left[0], right[0]],
+            CONTOUR * scale,
+            Dash::Solid,
+        ));
+        let k = axis.len() - 1;
+        out.push(line(
+            "contour",
+            vec![left[k], right[k]],
+            CONTOUR * scale,
+            Dash::Solid,
+        ));
+    }
+    out.push(line("contour", left, CONTOUR * scale, Dash::Solid));
+    out.push(line("contour", right, CONTOUR * scale, Dash::Solid));
+    out.push(line("contour", axis.to_vec(), AXIS * scale, Dash::Axis));
+    if ins > 0.0 {
+        out.push(line(
+            class,
+            offset(axis, d / 2.0 + ins),
+            INSULATION * scale,
+            Dash::Dashed,
+        ));
+        out.push(line(
+            class,
+            offset(axis, -d / 2.0 - ins),
+            INSULATION * scale,
+            Dash::Dashed,
+        ));
+    }
+}
+
+/// Flexrohr: Querstriche («Leiter») entlang der Achse.
+fn ticks(out: &mut Vec<Prim>, axis: &[[f64; 2]], d: f64, scale: f64) {
+    let step = (d * 0.6).max(1.2 * scale);
+    let mut carry = step / 2.0;
+    for w in axis.windows(2) {
+        let (a, b) = (w[0], w[1]);
+        let l = len(sub(b, a));
+        let dir = unit(sub(b, a));
+        let n = mul(perp(dir), d / 2.0);
+        let mut t = carry;
+        while t < l {
+            let p = add(a, mul(dir, t));
+            out.push(line(
+                "contour",
+                vec![add(p, n), sub(p, n)],
+                AXIS * scale,
+                Dash::Solid,
+            ));
+            t += step;
+        }
+        carry = t - l;
+    }
+}
+
+/// Flexrohr nach Katalogtyp oder Generator.
+pub(crate) fn is_flex(e: &Entity) -> bool {
+    let has = |c: &str, k: &str| {
+        e.components
+            .get(c)
+            .and_then(|x| x.data[k].as_str())
+            .is_some_and(|v| v.to_lowercase().contains("flex"))
+    };
+    has("catalog_item", "type") || has("placement", "generator")
+}
+
+/// Dämmdicke in mm aus `run.insulation.thickness`.
+pub(crate) fn insulation_mm(e: &Entity) -> f64 {
+    e.components
+        .get("run")
+        .map(|c| &c.data["insulation"]["thickness"])
+        .and_then(|v: &Value| crate::snap::len_m(v))
+        .map_or(0.0, |m| m * 1000.0)
+}
+
+/// Kote in m mit Vorzeichen, wie im Plan («+2.60»).
+fn kote(mm: f64) -> String {
+    let m = mm / 1000.0;
+    let s = format!("{m:+.2}");
+    if s == "-0.00" { "+0.00".into() } else { s }
+}
+
+/// Beschriftung parallel zum längsten Abschnitt, oberhalb der Kontur.
+fn label_along(out: &mut Vec<Prim>, axis: &[[f64; 2]], d: f64, scale: f64, text: String) {
+    let Some((a, b)) = axis
+        .windows(2)
+        .map(|w| (w[0], w[1]))
+        .max_by(|x, y| len(sub(x.1, x.0)).total_cmp(&len(sub(y.1, y.0))))
+    else {
+        return;
+    };
+    let mut dir = unit(sub(b, a));
+    // lesbar halten: Text läuft nach rechts oder nach oben
+    if dir[0] < -1e-9 || (dir[0].abs() <= 1e-9 && dir[1] < 0.0) {
+        dir = mul(dir, -1.0);
+    }
+    let mid = mul(add(a, b), 0.5);
+    let at = add(mid, mul(perp(dir), d / 2.0 + 1.6 * scale));
+    out.push(Prim::Text {
+        class: Some("label"),
+        at,
+        text,
+        size: Some(LABEL * scale),
+        rot: dir[1].atan2(dir[0]).to_degrees(),
+    });
+}
+
+/// Kanal oder Rohr im Planstil.
+pub(crate) fn run(
+    st: &State,
+    e: &Entity,
+    axis3: &[[f64; 3]],
+    d: f64,
+    fbok: f64,
+    scale: f64,
+    labels: bool,
+) -> Vec<Prim> {
+    let class = class_of(st, e);
+    let axis: Vec<[f64; 2]> = axis3.iter().map(|p| [p[0], p[1]]).collect();
+    let mut out = Vec::new();
+    band(&mut out, class, &axis, d, insulation_mm(e), scale, true);
+    if is_flex(e) {
+        ticks(&mut out, &axis, d, scale);
+    }
+    if labels {
+        let zmin = axis3.iter().map(|p| p[2]).fold(f64::INFINITY, f64::min);
+        let mut t = String::new();
+        if let Some(n) = subsystem_name(st, e) {
+            t.push_str(&n);
+            t.push_str("  ");
+        }
+        t.push_str(&format!(
+            "Ø{}  UK {}",
+            d.round(),
+            kote(zmin - d / 2.0 - fbok)
+        ));
+        if let Some(sl) = e
+            .components
+            .get("run")
+            .and_then(|c| c.data["slope"]["value"].as_str())
+        {
+            t.push_str(&format!("  {sl}"));
+        }
+        label_along(&mut out, &axis, d, scale, t);
+    }
+    out
+}
+
+/// Bogen: Mittellinie als Kreisbogen tangential an beide Ports.
+fn bend_axis(a: [f64; 2], v: [f64; 2], b: [f64; 2]) -> Vec<[f64; 2]> {
+    let (ta, tb) = (len(sub(v, a)), len(sub(b, v)));
+    if ta < 1e-6 || tb < 1e-6 {
+        return vec![a, b];
+    }
+    let (da, db) = (unit(sub(v, a)), unit(sub(b, v)));
+    let cross = da[0] * db[1] - da[1] * db[0];
+    let dot = (da[0] * db[0] + da[1] * db[1]).clamp(-1.0, 1.0);
+    let theta = dot.acos();
+    if theta < 1e-3 || (ta - tb).abs() > 0.02 * ta.max(tb) {
+        return vec![a, v, b];
+    }
+    let r = ta / (theta / 2.0).tan();
+    let side = if cross >= 0.0 {
+        perp(da)
+    } else {
+        mul(perp(da), -1.0)
+    };
+    let c = add(a, mul(side, r));
+    let a0 = (a[1] - c[1]).atan2(a[0] - c[0]);
+    let sgn = if cross >= 0.0 { 1.0 } else { -1.0 };
+    let n = ((theta.to_degrees() / 3.0).ceil() as usize).max(2);
+    let mut pts: Vec<[f64; 2]> = (0..=n)
+        .map(|i| {
+            let t = a0 + sgn * theta * i as f64 / n as f64;
+            [c[0] + r * t.cos(), c[1] + r * t.sin()]
+        })
+        .collect();
+    // kurze Stücke entlang der Tangente: Stirnkanten an den Ports stehen rechtwinklig
+    let eps = 0.5;
+    pts.insert(1, add(a, mul(da, eps)));
+    let k = pts.len() - 1;
+    pts.insert(k, sub(b, mul(db, eps)));
+    pts
+}
+
+/// Formstück im Planstil über seine Ports (Bogen mit Geometrie, sonst Bänder zur Mitte).
+pub(crate) fn fitting(st: &State, e: &Entity, ports: &[([f64; 3], f64)], scale: f64) -> Vec<Prim> {
+    let class = class_of(st, e);
+    let mut out = Vec::new();
+    let p2 = |p: &[f64; 3]| [p[0], p[1]];
+    let kind = e
+        .components
+        .get("fitting")
+        .and_then(|c| c.data["kind"].as_str())
+        .unwrap_or("");
+    let vertex = e
+        .components
+        .get("placement")
+        .and_then(|c| c.data["vertex"].as_array())
+        .and_then(|v| Some([v.first()?.as_f64()?, v.get(1)?.as_f64()?]));
+    match (kind, ports, vertex) {
+        ("bend", [(a, d), (b, _)], Some(v)) => {
+            let axis = bend_axis(p2(a), v, p2(b));
+            band(&mut out, class, &axis, *d, 0.0, scale, true);
+        }
+        (_, [(a, da), (b, db)], _) => {
+            // Reduktion, Nippel, Muffe: Trapez zwischen den Ports
+            let (a, b) = (p2(a), p2(b));
+            let dir = unit(sub(b, a));
+            let (na, nb) = (mul(perp(dir), da / 2.0), mul(perp(dir), db / 2.0));
+            let poly = vec![add(a, na), add(b, nb), sub(b, nb), sub(a, na), add(a, na)];
+            out.push(Prim::Polygon {
+                class: fill_of(class),
+                pts: poly[..4].to_vec(),
+            });
+            out.push(line("contour", poly, CONTOUR * scale, Dash::Solid));
+            out.push(line("contour", vec![a, b], AXIS * scale, Dash::Axis));
+        }
+        (_, ps, _) if ps.len() >= 3 => {
+            // Abzweig: Band von jedem Port zur Mitte der Ports
+            let n = ps.len() as f64;
+            let c = [
+                ps.iter().map(|p| p.0[0]).sum::<f64>() / n,
+                ps.iter().map(|p| p.0[1]).sum::<f64>() / n,
+            ];
+            for (p, d) in ps {
+                band(&mut out, class, &[p2(p), c], *d, 0.0, scale, false);
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+/// Bauteil (Durchlass, Gerät, Klappe): Umriss mit Kreuz, Kennung daneben.
+pub(crate) fn part(
+    st: &State,
+    e: &Entity,
+    lo: [f64; 2],
+    hi: [f64; 2],
+    scale: f64,
+    labels: bool,
+    key: &str,
+) -> Vec<Prim> {
+    let class = class_of(st, e);
+    let w = CONTOUR * scale;
+    let mut out = vec![
+        Prim::Polygon {
+            class: fill_of(class),
+            pts: vec![lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]],
+        },
+        line(
+            "contour",
+            vec![lo, [hi[0], lo[1]], hi, [lo[0], hi[1]], lo],
+            w,
+            Dash::Solid,
+        ),
+        line("contour", vec![lo, hi], AXIS * scale, Dash::Solid),
+        line(
+            "contour",
+            vec![[lo[0], hi[1]], [hi[0], lo[1]]],
+            AXIS * scale,
+            Dash::Solid,
+        ),
+    ];
+    if labels {
+        let flow = e
+            .components
+            .get("design")
+            .and_then(|c| c.data["flow"].as_str().map(str::to_string));
+        let text = match flow {
+            Some(f) => format!("{key}  {f}"),
+            None => key.to_string(),
+        };
+        out.push(Prim::Text {
+            class: Some("label"),
+            at: [(lo[0] + hi[0]) / 2.0, hi[1] + 2.0 * scale],
+            text,
+            size: Some(LABEL * scale),
+            rot: 0.0,
+        });
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn flex_ticks_follow_axis_spacing() {
+        let mut out = Vec::new();
+        // 1 m Achse, Ø 125: Abstand 75 mm → 13 Querstriche (ab halbem Abstand)
+        ticks(&mut out, &[[0.0, 0.0], [1000.0, 0.0]], 125.0, 50.0);
+        assert_eq!(out.len(), 13);
+        if let Some(Prim::Line { pts, .. }) = out.first() {
+            assert_eq!(pts[0], [37.5, 62.5]);
+            assert_eq!(pts[1], [37.5, -62.5]);
+        }
+    }
+
+    #[test]
+    fn bend_axis_is_tangent_arc() {
+        let pts = bend_axis([0.0, 0.0], [0.0, 250.0], [250.0, 250.0]);
+        let first = pts[0];
+        let last = pts[pts.len() - 1];
+        assert!((first[0]).abs() < 1e-9 && (first[1]).abs() < 1e-9);
+        assert!((last[0] - 250.0).abs() < 1e-6 && (last[1] - 250.0).abs() < 1e-6);
+        // alle Punkte auf dem Kreis um (250, 0) mit R 250 (Tangentenstücke 0,5 mm: < 0,001 mm)
+        for p in &pts {
+            assert!((len(sub(*p, [250.0, 0.0])) - 250.0).abs() < 1e-3);
+        }
+    }
+
+    #[test]
+    fn kote_has_sign_and_no_negative_zero() {
+        assert_eq!(kote(2600.0), "+2.60");
+        assert_eq!(kote(-0.001), "+0.00");
+        assert_eq!(kote(-150.0), "-0.15");
+    }
+}

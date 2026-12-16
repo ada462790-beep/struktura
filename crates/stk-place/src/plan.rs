@@ -78,6 +78,21 @@ pub struct ViewCreatePlan {
     pub area: Option<PlanArea>,
     /// Referenzschicht zeigen (Standard `true`).
     pub reference: Option<bool>,
+    /// Planart im Plankopf: EIN Einlagen, MON Montage, AUS Ausführung, VOR Vorabzug.
+    pub plan_type: Option<PlanType>,
+    /// Index (Revision) im Plankopf, z. B. «A».
+    #[schemars(length(min = 1, max = 5))]
+    pub revision: Option<String>,
+}
+
+/// Planart (Plankopf), wie in Montageplänen üblich.
+#[allow(clippy::upper_case_acronyms)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+pub enum PlanType {
+    EIN,
+    MON,
+    AUS,
+    VOR,
 }
 
 impl Execute for ViewCreatePlan {
@@ -143,6 +158,7 @@ impl ExternalPlanner for ViewCreatePlanPlanner {
                 area: area.as_ref(),
                 labels: true,
                 reference,
+                plan: None,
             },
         )?;
         let lid = stk_core::cmds::resolve(st, &inp.level, "/level")?;
@@ -181,6 +197,8 @@ impl ExternalPlanner for ViewCreatePlanPlanner {
             "scale": scale,
             "area": inp.area.as_ref().map(|a| json!({"from": a.from, "to": a.to})),
             "reference": reference,
+            "plan_type": inp.plan_type,
+            "revision": inp.revision,
         });
         let mut components = BTreeMap::new();
         components.insert("view".to_string(), Component::new(1, data));

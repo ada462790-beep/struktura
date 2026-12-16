@@ -6,7 +6,8 @@ oder ein Mensch die Lage schnell sieht; massgebend bleiben Modell und Pläne.
 - Stufe lesen, Seiteneffekt keiner, Meilenstein I1, Profil `core`
 - Felder (von Claude am 15.12.2026 im Auftrag des Auftraggebers festgelegt): `level` (Geschoss),
   `area` {from, to} (zwei Ecken als `PointRef`, nur x/y zählen), `labels` (Standard `true`),
-  `reference` (Standard `true`).
+  `reference` (Standard `true`), `style` (`schema` Standard: einlinig mit Kurz-IDs für Agenten;
+  `plan`: Planstil wie `pdf.export` im Massstab 1:50).
 - Inhalt: eigene Elemente zwischen FBOK des Geschosses und FBOK des nächsten Geschosses:
   Kanäle als Linie mit Ø als Strichbreite, Rohre ebenso (Klasse `pipe`, Gefälle hinter der
   Kennung), Linien mindestens 30 mm breit, Formstücke als Linienzug durch ihre Ports, Bauteile

@@ -215,6 +215,8 @@ impl<C: Clock + Clone> Session<C> {
                     r.get::<_, String>(0)
                 })
                 .ok(),
+            project_name: actor.store().meta("project_name").ok().flatten(),
+            project_number: actor.store().meta("project_number").ok().flatten(),
             ..Default::default()
         };
         Session {

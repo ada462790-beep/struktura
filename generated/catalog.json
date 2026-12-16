@@ -12052,6 +12052,26 @@
               "boolean",
               "null"
             ]
+          },
+          "plan_type": {
+            "description": "Planart im Plankopf: EIN Einlagen, MON Montage, AUS Ausführung, VOR Vorabzug.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PlanType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "description": "Index (Revision) im Plankopf, z. B. «A».",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 5
           }
         },
         "$defs": {
@@ -12091,6 +12111,16 @@
             "required": [
               "from",
               "to"
+            ]
+          },
+          "PlanType": {
+            "description": "Planart (Plankopf), wie in Montageplänen üblich.",
+            "type": "string",
+            "enum": [
+              "EIN",
+              "MON",
+              "AUS",
+              "VOR"
             ]
           }
         },
@@ -12243,6 +12273,14 @@
             "description": "Referenzschicht (Wände, Unterzüge) zeigen",
             "type": "boolean",
             "default": true
+          },
+          "style": {
+            "description": "schema: einlinig mit Kurz-IDs (für Agenten); plan: Planstil 1:50 (zweilinig, Beschriftung, Farben nach Teilsystem)",
+            "enum": [
+              "schema",
+              "plan"
+            ],
+            "default": "schema"
           }
         },
         "required": [
