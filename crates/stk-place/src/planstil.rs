@@ -308,24 +308,25 @@ pub(crate) fn run(
     let axis: Vec<[f64; 2]> = axis3.iter().map(|p| [p[0], p[1]]).collect();
     let mut out = Vec::new();
     if let Some(c) = vertical_at(&axis) {
-        // Senkrechter Kanal (Steigleitung): Kreis in Teilsystemfarbe mit Diagonale, ohne
-        // eigene Beschriftung – den Übergang beschreibt der Bogen-Hinweis
-        let r = d / 2.0;
-        let circle: Vec<[f64; 2]> = (0..=36)
-            .map(|i| {
-                let a = f64::from(i) * std::f64::consts::PI / 18.0;
-                [c[0] + r * libm::cos(a), c[1] + r * libm::sin(a)]
-            })
-            .collect();
+        // Senkrechter Kanal (Steigleitung): Doppelkreis wie in den Lüftungsplänen, Fläche in
+        // Teilsystemfarbe; ohne eigene Beschriftung – die steht im Steigzonen-Kasten
+        let ring = |r: f64| -> Vec<[f64; 2]> {
+            (0..=36)
+                .map(|i| {
+                    let a = f64::from(i) * std::f64::consts::PI / 18.0;
+                    [c[0] + r * libm::cos(a), c[1] + r * libm::sin(a)]
+                })
+                .collect()
+        };
+        let outer = ring(d / 2.0);
         out.push(Prim::Polygon {
             class: fill_of(class),
-            pts: circle[..36].to_vec(),
+            pts: outer[..36].to_vec(),
         });
-        out.push(line("contour", circle, CONTOUR * scale, Dash::Solid));
-        let k = r * std::f64::consts::FRAC_1_SQRT_2;
+        out.push(line("contour", outer, CONTOUR * scale, Dash::Solid));
         out.push(line(
             "contour",
-            vec![[c[0] - k, c[1] - k], [c[0] + k, c[1] + k]],
+            ring((d / 2.0 - 0.8 * scale).max(d / 4.0)),
             AXIS * scale,
             Dash::Solid,
         ));
@@ -1146,15 +1147,50 @@ pub(crate) type Bx = ([f64; 2], [f64; 2]);
 /// Quader (lo, hi) in mm.
 pub(crate) type Bx3 = ([f64; 3], [f64; 3]);
 
-/// Höhenangabe eines Durchlasses wie in Montageplänen: Oberkante ab Unterkante Decke,
-/// z. B. «OK= -30mm UKD».
+/// Höhenangabe eines Durchlasses wie in den Montageplänen des Auftraggebers: Oberkante ab
+/// Unterkante Decke, «OK= -30mm UKD», bündig «OK=UKD», darüber «OK= 15mm UKD».
 pub(crate) fn ukd_text(off: f64) -> String {
     let v = off.round() as i64;
     match v {
-        0 => "OK= ±0mm UKD".to_string(),
-        v if v < 0 => format!("OK= -{}mm UKD", -v),
-        v => format!("OK= +{v}mm UKD"),
+        0 => "OK=UKD".to_string(),
+        v => format!("OK= {v}mm UKD"),
     }
+}
+
+/// Teilsystem-Art eines Elements in Grossbuchstaben («ZUL», «FOL» …), aus der Planklasse.
+pub(crate) fn subsystem_kind(st: &State, e: &Entity) -> Option<&'static str> {
+    match class_of(st, e) {
+        "sys-zul" => Some("ZUL"),
+        "sys-abl" => Some("ABL"),
+        "sys-aul" => Some("AUL"),
+        "sys-fol" => Some("FOL"),
+        "sys-uml" => Some("UML"),
+        "sys-vl" => Some("VL"),
+        "sys-rl" => Some("RL"),
+        "sys-kon" => Some("KON"),
+        _ => None,
+    }
+}
+
+/// Kasten an Steigleitungen wie in den Lüftungsplänen des Auftraggebers:
+/// «FOL / AUL (n.u./n.o.)» – Teilsystem-Arten, dann ob die Leitung nach unten (n.u.) und/oder
+/// nach oben (n.o.) weiterläuft.
+pub(crate) fn riser_text(kinds: &[&str], down: bool, up: bool) -> String {
+    let dir = match (down, up) {
+        (true, true) => "n.u./n.o.",
+        (true, false) => "n.u.",
+        _ => "n.o.",
+    };
+    // Reihenfolge wie auf den Plänen: «ZUL / ABL», «FOL / AUL»
+    let rank = |k: &str| {
+        ["ZUL", "ABL", "FOL", "AUL", "UML", "VL", "RL", "KON"]
+            .iter()
+            .position(|x| *x == k)
+            .unwrap_or(99)
+    };
+    let mut kinds = kinds.to_vec();
+    kinds.sort_by_key(|k| rank(k));
+    format!("{} ({dir})", kinds.join(" / "))
 }
 
 /// Ungefährer Platzbedarf eines mittig gesetzten Texts (Zeichenbreite 0,55 × Höhe).
@@ -1540,9 +1576,16 @@ mod tests {
 
     #[test]
     fn ukd_text_signs() {
+        // Schreibweisen aus den Montageplänen des Auftraggebers
         assert_eq!(ukd_text(-30.2), "OK= -30mm UKD");
-        assert_eq!(ukd_text(0.3), "OK= ±0mm UKD");
-        assert_eq!(ukd_text(40.0), "OK= +40mm UKD");
+        assert_eq!(ukd_text(0.3), "OK=UKD");
+        assert_eq!(ukd_text(15.0), "OK= 15mm UKD");
+        assert_eq!(
+            riser_text(&["FOL", "AUL"], true, true),
+            "FOL / AUL (n.u./n.o.)"
+        );
+        assert_eq!(riser_text(&["ZUL"], false, true), "ZUL (n.o.)");
+        assert_eq!(riser_text(&["ABL"], true, false), "ABL (n.u.)");
     }
 
     #[test]

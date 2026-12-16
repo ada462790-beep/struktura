@@ -726,10 +726,11 @@ fn ahu_place_doc_examples_are_contracts() {
     }
 }
 
-/// Paket 79: Bogen mit senkrechtem Schenkel (Steigleitung) bekommt «Bogen nach oben» im Kasten;
-/// Bögen direkt über einem Gerät oder Durchlass nicht.
+/// Paket 79/81: Steigleitung, die das Geschoss nach oben verlässt: Doppelkreis und Kasten
+/// «ZUL (n.o.)» wie in den Lüftungsplänen des Auftraggebers; der Bogen bekommt dann keinen
+/// eigenen Hinweis.
 #[test]
-fn vertical_bend_gets_note() {
+fn riser_gets_note() {
     let Some((d, mut s)) = setup() else { return };
     s.call(
         "duct.create_polyline",
@@ -747,17 +748,14 @@ fn vertical_bend_gets_note() {
         )
         .unwrap_or_else(|e| panic!("{e}"));
     let text = svg["result"]["svg"].as_str().unwrap_or("");
-    let els: Vec<&str> = text
-        .split('<')
-        .filter(|l| l.contains(".hinweis\""))
-        .collect();
+    let els: Vec<&str> = text.split('<').filter(|l| l.contains(".steig\"")).collect();
     assert!(
         els.iter()
             .any(|l| l.starts_with("rect") && l.contains("box")),
         "{els:?}"
     );
-    assert!(text.contains(">Bogen nach oben<"), "{els:?}");
-    assert!(!text.contains(">Bogen nach unten<"));
+    assert!(text.contains(">ZUL (n.o.)<"), "{els:?}");
+    assert!(!text.contains("Bogen nach"), "kein doppelter Hinweis");
     // Paket 80: geschnittene Wände schraffiert
     assert!(
         text.contains(r#"<polyline class="hatch" data-ref="WD-0002""#),
@@ -778,5 +776,31 @@ fn vertical_bend_gets_note() {
     )
     .unwrap_or_else(|e| panic!("{e}"));
     let bytes = std::fs::read(d.path().join("steig.pdf")).expect("pdf");
-    assert!(String::from_utf8_lossy(&bytes).contains("Bogen nach oben"));
+    // Klammern stehen im PDF-String maskiert
+    assert!(String::from_utf8_lossy(&bytes).contains(r"ZUL \(n.o.\)"));
+}
+
+/// Paket 79/81: Senkrechter Schenkel, der im Geschoss bleibt (z. B. hinunter auf ein Gerät
+/// ohne Port darunter): «Bogen nach unten» im Kasten, kein Steigzonen-Kasten.
+#[test]
+fn vertical_bend_inside_level_gets_note() {
+    let Some((_d, mut s)) = setup() else { return };
+    s.call(
+        "duct.create_polyline",
+        json!({"type": "lib:test.rund.rohr", "size": "160", "system": "subsystem:ZUL-1",
+               "route": {"points": [{"xyz": ["20500 mm", "600 mm", "12800 mm"]},
+                                    {"xyz": ["22500 mm", "600 mm", "12800 mm"]},
+                                    {"xyz": ["22500 mm", "600 mm", "11800 mm"]}]},
+               "fittings": {"mode": "auto", "connectors": "auto"}, "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let svg = s
+        .call(
+            "view.render_svg",
+            json!({"level": "level:3.OG", "style": "plan"}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let text = svg["result"]["svg"].as_str().unwrap_or("");
+    assert!(text.contains(">Bogen nach unten<"), "Bogen-Hinweis");
+    assert!(!text.contains(".steig\""), "bleibt im Geschoss");
 }
