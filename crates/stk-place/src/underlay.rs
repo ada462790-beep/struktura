@@ -273,7 +273,7 @@ impl ExternalPlanner for DxfImportPlanner {
                     zlo * factor,
                     zhi * factor
                 ),
-                None => "Gelesen werden LINE, LWPOLYLINE, POLYLINE, CIRCLE, ARC, 3DFACE, TEXT, MTEXT und Blöcke.".to_string(),
+                None => "Gelesen werden LINE, LWPOLYLINE, POLYLINE, CIRCLE, ARC, ELLIPSE, 3DFACE, TEXT, MTEXT und Blöcke.".to_string(),
             }));
         }
         let data = serde_json::to_vec(&json!({"layers": out_layers}))
