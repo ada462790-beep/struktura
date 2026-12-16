@@ -725,3 +725,53 @@ fn ahu_place_doc_examples_are_contracts() {
         assert_eq!(env["result"][k], want["result"][k], "{k}");
     }
 }
+
+/// Paket 79: Bogen mit senkrechtem Schenkel (Steigleitung) bekommt «Bogen nach oben» im Kasten;
+/// Bögen direkt über einem Gerät oder Durchlass nicht.
+#[test]
+fn vertical_bend_gets_note() {
+    let Some((d, mut s)) = setup() else { return };
+    s.call(
+        "duct.create_polyline",
+        json!({"type": "lib:test.rund.rohr", "size": "160", "system": "subsystem:ZUL-1",
+               "route": {"points": [{"xyz": ["20500 mm", "600 mm", "12800 mm"]},
+                                    {"xyz": ["22500 mm", "600 mm", "12800 mm"]},
+                                    {"xyz": ["22500 mm", "600 mm", "14500 mm"]}]},
+               "fittings": {"mode": "auto", "connectors": "auto"}, "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let svg = s
+        .call(
+            "view.render_svg",
+            json!({"level": "level:3.OG", "style": "plan"}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let text = svg["result"]["svg"].as_str().unwrap_or("");
+    let els: Vec<&str> = text
+        .split('<')
+        .filter(|l| l.contains(".hinweis\""))
+        .collect();
+    assert!(
+        els.iter()
+            .any(|l| l.starts_with("rect") && l.contains("box")),
+        "{els:?}"
+    );
+    assert!(text.contains(">Bogen nach oben<"), "{els:?}");
+    assert!(!text.contains(">Bogen nach unten<"));
+    // im PDF ebenso
+    let pl = plan(
+        &mut s,
+        json!({"area": {"from": xyz(19_000.0, -1_000.0), "to": xyz(25_000.0, 4_000.0)}}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"))["result"]["id"]
+        .as_str()
+        .expect("id")
+        .to_string();
+    s.call(
+        "pdf.export",
+        json!({"view": pl, "path": "steig.pdf", "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let bytes = std::fs::read(d.path().join("steig.pdf")).expect("pdf");
+    assert!(String::from_utf8_lossy(&bytes).contains("Bogen nach oben"));
+}

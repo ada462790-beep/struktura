@@ -98,3 +98,13 @@ oben) gegen Wände, Kanäle, Formstücke, Masse und Beschriftungen.
 - Kästen (Gerät, Höhe) weichen auch den Flächen anderer Kästen aus; Kastenbreite 0,6 × Schrifthöhe
   je Zeichen.
 - Prüfen: `terminal_height_below_ceiling`, Unit-Test `ukd_text_signs`.
+
+## Nachtrag Paket 79: Bogen nach oben/unten, Steigleitungen
+
+- Bögen, deren einer Port im Grundriss auf dem Scheitel und höher/tiefer liegt, bekommen einen
+  Kasten «Bogen nach oben» bzw. «Bogen nach unten» mit Hinweisstrich (wie in Montageplänen).
+  Steht der senkrechte Schenkel über einem Gerät oder Durchlass, entfällt der Hinweis.
+- Senkrechte Kanäle/Rohre (Steigleitungen) erscheinen in jedem Geschoss, das sie durchqueren,
+  als Kreis in Teilsystemfarbe mit Diagonale, ohne Beschriftung und ohne Mass.
+- Offen: Etagenbögen (15°/30°/45°) bekommen noch keinen Hinweis.
+- Prüfen: `vertical_bend_gets_note`.

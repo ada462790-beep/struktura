@@ -274,6 +274,8 @@ pub(crate) fn draw(
     let mut runs: Vec<(String, Vec<[f64; 2]>)> = Vec::new();
     // Planstil: Bauteile für Positionsnummern (Kennung, Mitte, halbe Symbolgrösse)
     let mut parts: Vec<(String, [f64; 2], f64, stk_model::EntityId)> = Vec::new();
+    // Bögen mit senkrechtem Schenkel: Hinweis «Bogen nach oben/unten»
+    let mut bend_notes: Vec<(String, [f64; 2], f64, &str)> = Vec::new();
     // Oberkante der Durchlässe (mm), für die Höhenangabe «OK= … UKD»
     let mut terminal_top: std::collections::BTreeMap<String, f64> = Default::default();
     // Planstil: gerade Stücke eines Strangs nur einmal beschriften und vermassen
@@ -435,7 +437,13 @@ pub(crate) fn draw(
             _ => continue,
         };
         let zmid = line.iter().map(|p| p[2]).sum::<f64>() / line.len() as f64;
-        if !in_level(zmid) {
+        // Steigleitungen zeigt jedes Geschoss, das sie durchqueren
+        let flat: Vec<[f64; 2]> = line.iter().map(|p| [p[0], p[1]]).collect();
+        let riser = matches!(kind, "duct" | "pipe")
+            && crate::planstil::vertical_at(&flat).is_some()
+            && line.iter().any(|p| p[2] < top)
+            && line.iter().any(|p| p[2] > fbok);
+        if !riser && !in_level(zmid) {
             continue;
         }
         let mut lo = [
@@ -452,13 +460,20 @@ pub(crate) fn draw(
         if let Some(sc) = inp.plan {
             prims = match kind {
                 "duct" | "pipe" => {
-                    let lab = labels && !quiet.contains(&e.id);
+                    let lab = labels
+                        && !quiet.contains(&e.id)
+                        && crate::planstil::vertical_at(&flat).is_none();
                     if lab {
                         runs.push((lbl.clone(), line.iter().map(|p| [p[0], p[1]]).collect()));
                     }
                     crate::planstil::run(st, e, &line, d, fbok, sc, lab)
                 }
-                "fitting" => crate::planstil::fitting(st, e, &ports, sc),
+                "fitting" => {
+                    if labels && let Some((at, text)) = crate::planstil::vertical_bend(e, &ports) {
+                        bend_notes.push((lbl.clone(), at, d / 2.0, text));
+                    }
+                    crate::planstil::fitting(st, e, &ports, sc)
+                }
                 _ => {
                     // Geräte mit Grundriss (Breite × Tiefe) sitzen auf ihrem Ursprung
                     let fp = crate::planstil::footprint(st, e);
@@ -763,6 +778,34 @@ pub(crate) fn draw(
                     hi,
                 });
             }
+        }
+    }
+    // Planstil: Hinweiskasten an Bögen mit senkrechtem Schenkel (vor den Massen, damit diese
+    // ausweichen)
+    if let (Some(sc), true) = (inp.plan, labels) {
+        for (key, at, half, text) in &bend_notes {
+            // Senkrechter Schenkel zu einem Gerät oder Durchlass: das Bauteil zeigt es schon
+            let on_part = shapes.iter().any(|s| {
+                s.kind == "part"
+                    && at[0] >= s.lo[0]
+                    && at[0] <= s.hi[0]
+                    && at[1] >= s.lo[1]
+                    && at[1] <= s.hi[1]
+            });
+            if on_part {
+                continue;
+            }
+            let obstacles = label_obstacles(&shapes, key, sc);
+            let rows = [text.to_string()];
+            let prims = crate::planstil::device_label(*at, *half, &rows, sc, &obstacles);
+            let (lo, hi) = bounds_of(&crate::planstil::prim_boxes(&prims, 2.5 * sc, false));
+            shapes.push(Shape {
+                key: format!("{key}.hinweis"),
+                kind: "pos",
+                prims,
+                lo,
+                hi,
+            });
         }
     }
     // Planstil: Mass von der nächsten Wand zur Kanalachse (nach den Beschriftungskästen,
