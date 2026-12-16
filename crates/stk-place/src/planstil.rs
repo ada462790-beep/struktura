@@ -273,6 +273,30 @@ pub(crate) fn run(
     let class = class_of(st, e);
     let axis: Vec<[f64; 2]> = axis3.iter().map(|p| [p[0], p[1]]).collect();
     let mut out = Vec::new();
+    if let Some(c) = vertical_at(&axis) {
+        // Senkrechter Kanal (Steigleitung): Kreis in Teilsystemfarbe mit Diagonale, ohne
+        // eigene Beschriftung – den Übergang beschreibt der Bogen-Hinweis
+        let r = d / 2.0;
+        let circle: Vec<[f64; 2]> = (0..=36)
+            .map(|i| {
+                let a = f64::from(i) * std::f64::consts::PI / 18.0;
+                [c[0] + r * libm::cos(a), c[1] + r * libm::sin(a)]
+            })
+            .collect();
+        out.push(Prim::Polygon {
+            class: fill_of(class),
+            pts: circle[..36].to_vec(),
+        });
+        out.push(line("contour", circle, CONTOUR * scale, Dash::Solid));
+        let k = r * std::f64::consts::FRAC_1_SQRT_2;
+        out.push(line(
+            "contour",
+            vec![[c[0] - k, c[1] - k], [c[0] + k, c[1] + k]],
+            AXIS * scale,
+            Dash::Solid,
+        ));
+        return out;
+    }
     band(&mut out, class, &axis, d, insulation_mm(e), scale, true);
     if is_flex(e) {
         ticks(&mut out, &axis, d, scale);
@@ -299,6 +323,14 @@ pub(crate) fn run(
         label_along(&mut out, &axis, d, scale, t);
     }
     out
+}
+
+/// Grundrisspunkt eines senkrechten Kanals (alle Achspunkte im Grundriss auf 1 mm gleich).
+pub(crate) fn vertical_at(axis: &[[f64; 2]]) -> Option<[f64; 2]> {
+    let first = *axis.first()?;
+    axis.iter()
+        .all(|p| (p[0] - first[0]).hypot(p[1] - first[1]) < 1.0)
+        .then_some(first)
 }
 
 /// Bogen: Mittellinie als Kreisbogen tangential an beide Ports.
@@ -1032,6 +1064,46 @@ pub(crate) fn dimension(a: [f64; 2], b: [f64; 2], scale: f64) -> Vec<Prim> {
         rot: tdir[1].atan2(tdir[0]).to_degrees(),
     });
     out
+}
+
+/// Bogen mit senkrechtem Schenkel: Lage des senkrechten Ports im Grundriss und Hinweistext
+/// wie in Montageplänen («Bogen nach oben» / «Bogen nach unten»). Senkrecht heisst: ein Port
+/// liegt im Grundriss auf dem Scheitel und höher oder tiefer als der andere.
+pub(crate) fn vertical_bend(
+    e: &Entity,
+    ports: &[([f64; 3], f64)],
+) -> Option<([f64; 2], &'static str)> {
+    let kind = e.components.get("fitting")?.data["kind"].as_str()?;
+    if kind != "bend" {
+        return None;
+    }
+    let [(a, _), (b, _)] = ports else {
+        return None;
+    };
+    if (a[2] - b[2]).abs() < 1.0 {
+        return None;
+    }
+    let near = |p: &[f64; 3], q: &[f64; 3]| (p[0] - q[0]).hypot(p[1] - q[1]) < 1.0;
+    // senkrechter Port: steht im Grundriss auf dem Scheitel
+    let vertex = e
+        .components
+        .get("placement")
+        .and_then(|c| c.data["vertex"].as_array())
+        .and_then(|v| Some([v.first()?.as_f64()?, v.get(1)?.as_f64()?, 0.0]));
+    let v = vertex?;
+    let (up, other) = if near(a, &v) {
+        (a, b)
+    } else if near(b, &v) {
+        (b, a)
+    } else {
+        return None;
+    };
+    let text = if up[2] > other[2] {
+        "Bogen nach oben"
+    } else {
+        "Bogen nach unten"
+    };
+    Some(([up[0], up[1]], text))
 }
 
 /// Rechteck im Grundriss (lo, hi) in mm.
