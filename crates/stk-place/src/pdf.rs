@@ -374,30 +374,28 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
         "0.35 0.35 0.35",
         &title.footer,
     );
-    // Positionstabelle über dem Plankopf (Pos, Art, Fabrikat, Typ, Grösse, Menge)
+    // Positionen über dem Plankopf wie in den Montageplänen des Auftraggebers: je Position
+    // ein Kreis mit der Nummer und daneben ein Kasten «Art: / Fabrikat: / Typ: / Menge:»;
+    // die Kästen stehen in Spalten zu zwei (unten beginnend), von rechts nach links
     if !dr.positions.is_empty() {
-        let cols: [(&str, f64); 6] = [
-            ("Pos", 10.0),
-            ("Art", 28.0),
-            ("Fabrikat", 28.0),
-            ("Typ", 84.0),
-            ("Grösse", 18.0),
-            ("Menge", 12.0),
-        ];
-        let rh = 5.0;
-        let n = dr.positions.len() as f64 + 1.0;
-        let ty0 = by + bh;
-        let _ = writeln!(
-            c,
-            "0.3 w [] 0 d 1 1 1 rg 0 0 0 RG {} {} {} {} re B",
-            f(bx * PT),
-            f(ty0 * PT),
-            f(bw * PT),
-            f(n * rh * PT)
-        );
-        let fit = |t: &str, w: f64| -> String {
-            // Helvetica 2,5 mm: ≈ 1,3 mm je Zeichen
-            let max = ((w - 2.0) / 1.3).floor().max(1.0) as usize;
+        let (rh, lab_w, circ, gap) = (5.0, 17.0, 6.0, 4.0);
+        let typ = |p: &crate::svg::PosRow| {
+            if p.size.is_empty() || p.type_name.contains(&p.size) {
+                p.type_name.clone()
+            } else {
+                format!("{} {}", p.type_name, p.size)
+            }
+        };
+        // Helvetica 2,5 mm: ≈ 1,3 mm je Zeichen
+        let val_w = dr
+            .positions
+            .iter()
+            .flat_map(|p| [p.art.clone(), p.manufacturer.clone(), typ(p)])
+            .map(|t| t.chars().count() as f64 * 1.3 + 3.0)
+            .fold(28.0, f64::max)
+            .min(70.0);
+        let fit = |t: &str| -> String {
+            let max = ((val_w - 2.0) / 1.3).floor().max(1.0) as usize;
             if t.chars().count() <= max {
                 t.to_string()
             } else {
@@ -406,31 +404,70 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
                 s
             }
         };
-        let mut rows: Vec<(Vec<String>, &str)> = vec![(
-            cols.iter().map(|(h, _)| (*h).to_string()).collect(),
-            "0.25 0.25 0.25",
-        )];
-        // Unterste Zeile = erste Position (Stückliste wächst nach oben wie im Plankopf üblich)
-        for p in &dr.positions {
-            rows.push((
-                vec![
-                    p.pos.to_string(),
-                    p.art.clone(),
-                    p.manufacturer.clone(),
-                    p.type_name.clone(),
-                    p.size.clone(),
-                    p.refs.len().to_string(),
-                ],
-                "0 0 0",
-            ));
-        }
-        for (k, (cells, rgb)) in rows.iter().enumerate() {
-            let y = ty0 + (n - 1.0 - k as f64) * rh;
-            let mut x = bx;
-            for ((_, w), t) in cols.iter().zip(cells) {
-                rect(&mut c, x, y, *w, rh);
-                text(&mut c, x + 1.0, y + 1.5, 2.5, rgb, &fit(t, *w));
-                x += w;
+        let block_w = circ + 2.0 + lab_w + val_w;
+        let block_h = 4.0 * rh;
+        let ty0 = by + bh + 3.0;
+        for (i, p) in dr.positions.iter().enumerate() {
+            let (col, r) = ((i / 2) as f64, (i % 2) as f64);
+            let x = bx + bw - (col + 1.0) * (block_w + gap) + gap;
+            let y = ty0 + r * (block_h + gap);
+            // Kreis mit Nummer, mittig neben dem Kasten
+            let (cx, cy, rr) = (x + circ / 2.0, y + block_h / 2.0, circ / 2.0);
+            let k = 0.5523 * rr;
+            let _ = writeln!(
+                c,
+                "0.25 w [] 0 d 1 1 1 rg 0 0 0 RG {} {} m {} {} {} {} {} {} c {} {} {} {} {} {} c {} {} {} {} {} {} c {} {} {} {} {} {} c B",
+                f((cx + rr) * PT),
+                f(cy * PT),
+                f((cx + rr) * PT),
+                f((cy + k) * PT),
+                f((cx + k) * PT),
+                f((cy + rr) * PT),
+                f(cx * PT),
+                f((cy + rr) * PT),
+                f((cx - k) * PT),
+                f((cy + rr) * PT),
+                f((cx - rr) * PT),
+                f((cy + k) * PT),
+                f((cx - rr) * PT),
+                f(cy * PT),
+                f((cx - rr) * PT),
+                f((cy - k) * PT),
+                f((cx - k) * PT),
+                f((cy - rr) * PT),
+                f(cx * PT),
+                f((cy - rr) * PT),
+                f((cx + k) * PT),
+                f((cy - rr) * PT),
+                f((cx + rr) * PT),
+                f((cy - k) * PT),
+                f((cx + rr) * PT),
+                f(cy * PT)
+            );
+            let num = p.pos.to_string();
+            let nw = num.chars().count() as f64 * 1.4;
+            text(&mut c, cx - nw / 2.0, cy - 1.0, 2.8, "0 0 0", &num);
+            let bx0 = x + circ + 2.0;
+            let rows = [
+                ("Art:", p.art.clone()),
+                ("Fabrikat:", p.manufacturer.clone()),
+                ("Typ:", typ(p)),
+                ("Menge:", format!("{} Stk.", p.refs.len())),
+            ];
+            let _ = writeln!(
+                c,
+                "0.3 w [] 0 d 1 1 1 rg 0 0 0 RG {} {} {} {} re B",
+                f(bx0 * PT),
+                f(y * PT),
+                f((lab_w + val_w) * PT),
+                f(block_h * PT)
+            );
+            for (k, (l, v)) in rows.iter().enumerate() {
+                let yy = y + (3.0 - k as f64) * rh;
+                rect(&mut c, bx0, yy, lab_w, rh);
+                rect(&mut c, bx0 + lab_w, yy, val_w, rh);
+                text(&mut c, bx0 + 1.0, yy + 1.5, 2.5, "0 0 0", l);
+                text(&mut c, bx0 + lab_w + 1.0, yy + 1.5, 2.5, "0 0 0", &fit(v));
             }
         }
     }

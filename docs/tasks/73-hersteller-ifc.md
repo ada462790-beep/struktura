@@ -139,3 +139,11 @@ Aus den Plänen des Auftraggebers (A-003224_EIN, A-003324_MON Steigzone):
 - Nicht übernommen: «Reduktion 150/110 mm», «ABL 136m3/h», «Iso: 10mm» stehen in den
   Architektenplänen (grau, Bodenabläufe/Bauteile), nicht in den Lüftungsplänen.
 - Prüfen: `insulated_run_gets_note`, Unit-Test `axis_point_on_longest_segment`.
+
+## Nachtrag Paket 83: Positionskästen
+
+- Statt einer Positionstabelle (Pos/Art/Fabrikat/Typ/Grösse/Menge) steht über dem Plankopf je
+  Position ein Kreis mit Nummer und ein Kasten «Art: / Fabrikat: / Typ: / Menge: 2 Stk.», wie im
+  Montageplan A-003324 MON DG.1. Spalten zu zwei Kästen, unten beginnend, von rechts nach links.
+  Die Grösse steht hinter dem Typ, wenn sie nicht schon im Typnamen steckt.
+- Prüfen: `parts_get_position_numbers_and_table`.
