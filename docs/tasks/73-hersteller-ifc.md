@@ -156,3 +156,13 @@ Linie. `planstil::flex_label` zeichnet das für Flexrohre (`is_flex`) statt der 
 «Ø … UK …»; der Strich liegt 1,5·d vor dem Achsende (höchstens Mitte des letzten Abschnitts), die
 Schrift läuft nach rechts oder nach oben. Prüfung: Unit-Test `flex_label_on_leader_across_pipe`.
 Annahme: Das Achsende ist das Durchlass-Ende (so legt der Planer das Flexrohr an).
+
+### Nachtrag Paket 85: Zeichnung frei von Plankopf und Positionskästen
+
+Bisher lag die Zeichnung mittig auf dem Blatt und konnte unter Plankopf und Positionskästen
+laufen. Jetzt reserviert `pdf::reserved` die Ecke unten rechts (Plankopf 180 mm, Positionskästen
+darüber), `pdf::place_drawing` setzt die Zeichnung mittig in die freie Fläche darüber oder links
+davon (wo mehr Luft bleibt). Ohne `paper` wählt `pdf.export` das kleinste Format, auf dem das
+frei geht; ein zu kleines `paper` gibt wie bisher `E_VALIDATION` auf `/paper`, der Hinweis nennt
+das passende Format. Prüfung: Unit-Tests `drawing_stays_clear_of_title_block`,
+`tall_drawing_goes_left_of_position_boxes`.
