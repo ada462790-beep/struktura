@@ -182,3 +182,26 @@ fn pipes_export_as_pipe_segments_with_pipe_ports() {
     let zul = std::fs::read_to_string(d.path().join("zul.ifc")).expect("ifc");
     assert!(zul.contains(".DUCT.,.VENTILATION.") && !zul.contains("IFCPIPE"));
 }
+
+/// Gleiches Modell zweimal geplant: jede Planung hat ihre eigene Ablage, damit parallele
+/// Sitzungen sich die Datei nicht gegenseitig löschen (CI-Befund PR #60).
+#[test]
+fn same_model_gets_separate_tmp_files() {
+    let Some((d, mut s)) = setup() else { return };
+    let a = export(&mut s, json!({"path": "a.ifc"})).unwrap_or_else(|e| panic!("{e}"));
+    let b = export(&mut s, json!({"path": "a.ifc"})).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(a["result"]["model_hash"], b["result"]["model_hash"]);
+    let (ta, tb) = (
+        a["result"]["tmp"].as_str().expect("tmp a"),
+        b["result"]["tmp"].as_str().expect("tmp b"),
+    );
+    assert_ne!(ta, tb);
+    assert!(std::path::Path::new(ta).exists() && std::path::Path::new(tb).exists());
+    let w =
+        export(&mut s, json!({"path": "a.ifc", "apply": true})).unwrap_or_else(|e| panic!("{e}"));
+    assert!(d.path().join("a.ifc").exists(), "{w}");
+    assert!(
+        !std::path::Path::new(w["result"]["tmp"].as_str().expect("tmp")).exists(),
+        "Ablage nach dem Schreiben gelöscht"
+    );
+}

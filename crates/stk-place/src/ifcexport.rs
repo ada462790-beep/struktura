@@ -115,6 +115,9 @@ impl ExternalPlanner for IfcExportPlanner {
         report["profile"] = json!(PROFILE);
         report["schema"] = json!("IFC4");
         report["model_hash"] = json!(hash);
+        // eigener Ablageort je Aufruf: gleiche Modelle in parallelen Sitzungen dürfen sich die
+        // Datei nicht teilen (commit löscht sie danach)
+        report["tmp"] = json!(tmp.to_string_lossy());
         Ok(Planned {
             ops: vec![],
             result: report,
@@ -133,8 +136,7 @@ impl ExternalPlanner for IfcExportPlanner {
         result: &Value,
         services: &Services,
     ) -> Result<Value, CommandError> {
-        let hash = result["model_hash"].as_str().unwrap_or_default();
-        let tmp = tmp_path(hash);
+        let tmp = std::path::PathBuf::from(result["tmp"].as_str().unwrap_or_default());
         let target = result["path"].as_str().unwrap_or_default().to_string();
         let worker = services.extension("ifc").ok_or_else(|| {
             CommandError::new(
@@ -162,7 +164,7 @@ fn tmp_path(hash: &str) -> std::path::PathBuf {
     std::env::temp_dir().join(format!(
         "stk-ifc-export-{}-{}-{}.json",
         std::process::id(),
-        SEQ.load(Ordering::Relaxed),
+        SEQ.fetch_add(1, Ordering::Relaxed),
         &hash[..hash.len().min(16)]
     ))
 }

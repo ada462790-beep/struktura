@@ -15,8 +15,9 @@ const USAGE: &str = "Aufruf:
   struktura library import [--library <datei.stklib>] <katalog.json>…   Kataloge (Format v0) in die Bürobibliothek
   struktura library lint <katalog.json>…            Katalogformat v0 prüfen (Schema-Lint)
   struktura fixture <befehle.cmds.jsonl> <datei.stk>  Befehlsfolge mit festem Takt abspielen, Golden-Hash ausgeben
-  struktura mcp --project <datei.stk> [--token-file <datei>] [--http 127.0.0.1:<port>] [--approver-policy <datei>]
-                                                    MCP-Server (stdio; mit --http Streamable HTTP, Token Pflicht)";
+  struktura mcp [--project <datei.stk>] [--token-file <datei>] [--http 127.0.0.1:<port>] [--approver-policy <datei>]
+                                                    MCP-Server (stdio, ohne --project mit project_open/project_create;
+                                                    mit --http Streamable HTTP, Token und --project Pflicht)";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -271,10 +272,10 @@ fn mcp(rest: &[&str]) -> ExitCode {
             }
         }
     }
-    let Some(project) = project else {
-        eprintln!("--project <datei.stk> fehlt");
+    if project.is_none() && http.is_some() {
+        eprintln!("--project <datei.stk> fehlt (über HTTP gehört das Projekt zum Token)");
         return ExitCode::from(2);
-    };
+    }
     let access = match token_file {
         None => Access::anonymous(),
         Some(f) => match std::fs::read_to_string(f)
@@ -292,22 +293,33 @@ fn mcp(rest: &[&str]) -> ExitCode {
         Ok(p) => p,
         Err(code) => return code,
     };
-    let actor = match stk_core::Actor::open(Path::new(project)) {
-        Ok(a) => a,
-        Err(e) => {
-            eprintln!("{}: {e}", e.code());
-            return ExitCode::from(1);
-        }
+    // Projektordner: der Ordner des Projekts, sonst das Arbeitsverzeichnis (headless).
+    let dir = match project {
+        Some(p) => Path::new(p)
+            .parent()
+            .filter(|d| !d.as_os_str().is_empty())
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| ".".into()),
+        None => ".".into(),
     };
-    let mut session = stk_core::Session::new(
-        actor,
+    let mut host = stk_core::Host::new(
         SystemClock,
         seed(),
         access.principal.clone(),
         approver,
-    );
-    stk_adapters::attach_workers(&mut session);
-    let server = match StrukturaMcp::new(session, &access) {
+        vec![dir],
+    )
+    .with_setup(std::sync::Arc::new(
+        stk_adapters::attach_workers::<SystemClock>,
+    ));
+    host.may_open = http.is_none();
+    if let Some(p) = project
+        && let Err(e) = host.open(Path::new(p))
+    {
+        eprintln!("{}: {}", e.code.code(), e.message);
+        return ExitCode::from(1);
+    }
+    let server = match StrukturaMcp::with_host(host, &access) {
         Ok(s) => s,
         Err(e) => {
             eprintln!("E_VALIDATION: {e}");

@@ -789,3 +789,63 @@ pub(crate) fn read_only_error(state: &State, id: &EntityId) -> CommandError {
     )
     .suggest("model.get", json!({"refs": [label]}))
 }
+
+/// Vorlage für `project.create`.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum ProjectTemplate {
+    /// Leeres Projekt ohne Geschosse.
+    Leer,
+}
+
+/// Neues Projekt (.stk) anlegen; läuft über den Host (`crate::host`), nicht über die Sitzung.
+#[command(name = "project.create", level = "vorschlagen", side_effect = "Datei", milestone = "I1", profiles = ["architektur", "admin"], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProjectCreate {
+    /// Zieldatei `.stk`, relativ zum freigegebenen Projektordner.
+    #[schemars(length(min = 1, max = 500))]
+    pub path: String,
+    #[schemars(length(min = 1, max = 200))]
+    pub name: String,
+    #[schemars(length(max = 50))]
+    pub number: Option<String>,
+    pub template: Option<ProjectTemplate>,
+}
+
+impl Execute for ProjectCreate {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+
+/// Projektdatei öffnen und sperren; läuft über den Host.
+#[command(name = "project.open", level = "lesen", side_effect = "keiner", milestone = "I1", profiles = ["admin"], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProjectOpen {
+    #[schemars(length(min = 1, max = 500))]
+    pub path: String,
+}
+
+impl Execute for ProjectOpen {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+
+/// Neue Arbeitssitzung `ses_…` (K09, Z40); läuft über den Host.
+#[command(name = "session.open", level = "lesen", side_effect = "keiner", milestone = "I1", profiles = [], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SessionOpen {
+    /// Bezeichnung für Audit und `session.info`, z. B. der Gesprächsabschnitt.
+    #[schemars(length(max = 100))]
+    pub label: Option<String>,
+}
+
+impl Execute for SessionOpen {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
