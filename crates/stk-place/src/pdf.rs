@@ -145,13 +145,98 @@ fn f(x: f64) -> String {
 }
 
 /// Inhaltsstrom der Seite.
+const MARGIN: f64 = 10.0;
+/// Felder im Plankopf (Format, Projekt-Nr., Massstab, Plan, Planart, Index).
+const TITLE_CELLS: usize = 6;
+const TITLE_W: f64 = 180.0;
+const POS_ROW_H: f64 = 5.0;
+const POS_LAB_W: f64 = 17.0;
+const POS_CIRC: f64 = 6.0;
+const POS_GAP: f64 = 4.0;
+
+/// Plankopfhöhe in mm: links 3 Zeilen, rechts Felder 2 × n, darunter die Fusszeile.
+fn title_height(cells: usize) -> f64 {
+    cells.div_ceil(2).max(3) as f64 * 6.0 + 6.0
+}
+
+/// Breite der Wertespalte im Positionskasten (Helvetica 2,5 mm: ≈ 1,3 mm je Zeichen).
+fn pos_value_width(dr: &Drawing) -> f64 {
+    dr.positions
+        .iter()
+        .flat_map(|p| [p.art.clone(), p.manufacturer.clone(), pos_type(p)])
+        .map(|t| t.chars().count() as f64 * 1.3 + 3.0)
+        .fold(28.0, f64::max)
+        .min(70.0)
+}
+
+fn pos_type(p: &crate::svg::PosRow) -> String {
+    if p.size.is_empty() || p.type_name.contains(&p.size) {
+        p.type_name.clone()
+    } else {
+        format!("{} {}", p.type_name, p.size)
+    }
+}
+
+/// Belegte Flächen unten rechts (Plankopf, Positionskästen darüber) als (x0, y0, x1, y1) in mm,
+/// y von unten.
+fn reserved(dr: &Drawing, paper: (f64, f64), cells: usize) -> Vec<[f64; 4]> {
+    let (pw, _) = paper;
+    let bh = title_height(cells);
+    let right = pw - MARGIN;
+    let mut out = vec![[right - TITLE_W, MARGIN, right, MARGIN + bh]];
+    let n = dr.positions.len();
+    if n > 0 {
+        let block_w = POS_CIRC + 2.0 + POS_LAB_W + pos_value_width(dr);
+        let block_h = 4.0 * POS_ROW_H;
+        let cols = n.div_ceil(2) as f64;
+        let rows = n.min(2) as f64;
+        let y0 = MARGIN + bh + 3.0;
+        out.push([
+            right - cols * (block_w + POS_GAP) + POS_GAP,
+            y0,
+            right,
+            y0 + rows * block_h + (rows - 1.0) * POS_GAP,
+        ]);
+    }
+    out
+}
+
+/// Lage der Zeichnung (linke untere Ecke, mm Papier): mittig in der freien Fläche über
+/// oder links der belegten Ecke, dort wo am meisten Luft bleibt; `None`, wenn sie nirgends
+/// ganz frei liegt.
+fn place_drawing(w: f64, h: f64, paper: (f64, f64), res: &[[f64; 4]]) -> Option<(f64, f64)> {
+    let (pw, ph) = paper;
+    let gap = 3.0;
+    let top = res.iter().map(|r| r[3]).fold(MARGIN, f64::max);
+    let left = res.iter().map(|r| r[0]).fold(pw - MARGIN, f64::min);
+    // freie Rechtecke (x0, y0, x1, y1)
+    let free = [
+        [MARGIN, top + gap, pw - MARGIN, ph - MARGIN],
+        [MARGIN, MARGIN, left - gap, ph - MARGIN],
+    ];
+    free.iter()
+        .filter(|f| f[2] - f[0] >= w - 1e-9 && f[3] - f[1] >= h - 1e-9)
+        .map(|f| {
+            let slack = (f[2] - f[0] - w).min(f[3] - f[1] - h);
+            (
+                slack,
+                f[0] + (f[2] - f[0] - w) / 2.0,
+                f[1] + (f[3] - f[1] - h) / 2.0,
+            )
+        })
+        .max_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, x, y)| (x, y))
+}
+
 fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> String {
     let (pw, ph) = paper;
-    let margin = 10.0;
-    // Zeichenfläche: Papier ohne Rand; Plan mittig
+    let margin = MARGIN;
+    // Zeichenfläche: frei von Plankopf und Positionskästen, sonst (zu kleines Papier) mittig
     let (w, h) = ((dr.hi[0] - dr.lo[0]) / scale, (dr.hi[1] - dr.lo[1]) / scale);
-    let ox = margin + ((pw - 2.0 * margin) - w) / 2.0;
-    let oy = margin + ((ph - 2.0 * margin) - h) / 2.0;
+    let (ox, oy) = place_drawing(w, h, paper, &reserved(dr, paper, title.cells.len())).unwrap_or((
+        margin + ((pw - 2.0 * margin) - w) / 2.0,
+        margin + ((ph - 2.0 * margin) - h) / 2.0,
+    ));
     let tx = |x: f64| (ox + (x - dr.lo[0]) / scale) * PT;
     let ty = |y: f64| (oy + (y - dr.lo[1]) / scale) * PT;
     let mut c = String::new();
@@ -314,12 +399,11 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
     }
     let _ = writeln!(c, "Q");
     // Plankopf unten rechts: 180 mm breit; links 3 Zeilen 4,5 mm, rechts Felder 2 × n
-    let (bw, lw_) = (180.0, 100.0);
-    let rows = title.cells.len().div_ceil(2).max(3) as f64;
+    let (bw, lw_) = (TITLE_W, 100.0);
     let row = 6.0;
-    let top_h = rows * row;
     let foot_h = 6.0;
-    let bh = top_h + foot_h;
+    let bh = title_height(title.cells.len());
+    let top_h = bh - foot_h;
     let (bx, by) = (pw - margin - bw, margin);
     let rect = |c: &mut String, x: f64, y: f64, w: f64, h: f64| {
         let _ = writeln!(
@@ -378,22 +462,9 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
     // ein Kreis mit der Nummer und daneben ein Kasten «Art: / Fabrikat: / Typ: / Menge:»;
     // die Kästen stehen in Spalten zu zwei (unten beginnend), von rechts nach links
     if !dr.positions.is_empty() {
-        let (rh, lab_w, circ, gap) = (5.0, 17.0, 6.0, 4.0);
-        let typ = |p: &crate::svg::PosRow| {
-            if p.size.is_empty() || p.type_name.contains(&p.size) {
-                p.type_name.clone()
-            } else {
-                format!("{} {}", p.type_name, p.size)
-            }
-        };
-        // Helvetica 2,5 mm: ≈ 1,3 mm je Zeichen
-        let val_w = dr
-            .positions
-            .iter()
-            .flat_map(|p| [p.art.clone(), p.manufacturer.clone(), typ(p)])
-            .map(|t| t.chars().count() as f64 * 1.3 + 3.0)
-            .fold(28.0, f64::max)
-            .min(70.0);
+        let (rh, lab_w, circ, gap) = (POS_ROW_H, POS_LAB_W, POS_CIRC, POS_GAP);
+        let typ = pos_type;
+        let val_w = pos_value_width(dr);
         let fit = |t: &str| -> String {
             let max = ((val_w - 2.0) / 1.3).floor().max(1.0) as usize;
             if t.chars().count() <= max {
@@ -612,19 +683,38 @@ impl ExternalPlanner for PdfExportPlanner {
         )?;
         let den = scale.denominator();
         let (w, h) = (dr.hi[0] - dr.lo[0], dr.hi[1] - dr.lo[1]);
+        // Zeichnung muss neben Plankopf und Positionskästen frei liegen
+        let fits = |p: Paper| {
+            place_drawing(
+                w / den,
+                h / den,
+                p.size(),
+                &reserved(&dr, p.size(), TITLE_CELLS),
+            )
+            .is_some()
+        };
+        // kleinstes Format, auf dem die Zeichnung frei liegt
+        let smallest = paper_for(w, h, den)
+            .and_then(Paper::from_name)
+            .and_then(|first| {
+                [Paper::A4, Paper::A3, Paper::A2, Paper::A1, Paper::A0]
+                    .into_iter()
+                    .skip_while(|p| *p != first)
+                    .find(|p| fits(*p))
+            });
         let paper = match inp.paper {
             Some(p) => {
                 let (pw, ph) = p.size();
-                if w / den + 20.0 > pw || h / den + 20.0 + 0.0 > ph {
+                if w / den + 20.0 > pw || h / den + 20.0 > ph || !fits(p) {
                     return Err(CommandError::validation(
                         "/paper",
-                        &format!("Plan ({} × {} mm im Massstab) passt nicht auf {p:?} quer", (w / den).round(), (h / den).round()),
+                        &format!("Plan ({} × {} mm im Massstab) passt neben Plankopf und Positionen nicht auf {p:?} quer", (w / den).round(), (h / den).round()),
                     )
-                    .hint(paper_for(w, h, den).map_or("Kleineren Massstab in der Ansicht wählen".to_string(), |n| format!("Mindestens {n} wählen"))));
+                    .hint(smallest.map_or("Kleineren Massstab in der Ansicht wählen".to_string(), |n| format!("Mindestens {} wählen", n.name()))));
                 }
                 p
             }
-            None => paper_for(w, h, den).and_then(Paper::from_name).ok_or_else(|| {
+            None => smallest.ok_or_else(|| {
                 CommandError::validation("/view", "Plan passt im Massstab auch auf A0 nicht")
                     .hint("In der Ansicht einen kleineren Massstab oder Ausschnitt wählen (view.create_plan).")
             })?,
@@ -705,5 +795,35 @@ impl ExternalPlanner for PdfExportPlanner {
             .field("/path")
         })?;
         Ok(json!({"path": target, "bytes": result["bytes"], "pdf_hash": result["pdf_hash"]}))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn overlaps(x: f64, y: f64, w: f64, h: f64, r: &[f64; 4]) -> bool {
+        x < r[2] && x + w > r[0] && y < r[3] && y + h > r[1]
+    }
+
+    #[test]
+    fn drawing_stays_clear_of_title_block() {
+        // A4 quer, 120 × 100 mm: passt über den Plankopf (24 mm hoch)
+        let res = [[107.0, 10.0, 287.0, 34.0]];
+        let (x, y) = place_drawing(120.0, 100.0, (297.0, 210.0), &res).expect("passt");
+        assert!(!overlaps(x, y, 120.0, 100.0, &res[0]), "{x} {y}");
+        // 270 × 180 mm passt auf A4 nirgends frei
+        assert!(place_drawing(270.0, 180.0, (297.0, 210.0), &res).is_none());
+    }
+
+    #[test]
+    fn tall_drawing_goes_left_of_position_boxes() {
+        // A3 quer, Positionskästen bis 120 mm hoch rechts: hoher Plan links davon
+        let res = [[230.0, 10.0, 410.0, 34.0], [250.0, 37.0, 410.0, 120.0]];
+        let (x, y) = place_drawing(150.0, 260.0, (420.0, 297.0), &res).expect("passt");
+        for r in &res {
+            assert!(!overlaps(x, y, 150.0, 260.0, r), "{x} {y} {r:?}");
+        }
+        assert!(x + 150.0 <= 227.0 + 1e-9);
     }
 }
