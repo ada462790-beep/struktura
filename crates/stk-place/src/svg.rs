@@ -755,12 +755,7 @@ pub(crate) fn draw(
                 crate::planstil::prim_boxes(&s.prims, 2.5 * sc, !whole)
             })
             .collect();
-        for (key, axis) in &runs {
-            let prims = crate::planstil::wall_dimension(axis, &walls, sc, &blocked);
-            blocked.extend(crate::planstil::prim_boxes(&prims, 2.0 * sc, false));
-            if prims.is_empty() {
-                continue;
-            }
+        for (key, prims) in crate::planstil::wall_chains(&runs, &walls, sc, &mut blocked) {
             let pts: Vec<[f64; 2]> = prims
                 .iter()
                 .filter_map(|p| match p {
