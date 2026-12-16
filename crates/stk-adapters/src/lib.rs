@@ -7,6 +7,9 @@ pub mod mcp;
 
 pub mod fixture;
 
+/// Angaben für `library from-ifc` (Paket 73).
+pub use stk_ifc::catalog::Options as IfcCatalogOptions;
+
 /// Systemuhr: nur in Adaptern; der Kern bekommt die Uhr injiziert (Determinismus).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SystemClock;
@@ -88,6 +91,41 @@ pub fn library_import(
         }
     }
     Ok(out)
+}
+
+/// `struktura library from-ifc`: Herstellerbauteil-IFCs (z. B. MEPcontent) in einen Katalog im
+/// Format v0 umwandeln (Paket 73). Schreibt nur die Katalogdatei; übernommen wird sie wie jeder
+/// Katalog mit `library import` bzw. `library.import`. Gibt den Bericht zurück.
+pub fn library_from_ifc(
+    out: &std::path::Path,
+    opt: &stk_ifc::catalog::Options,
+    files: &[&std::path::Path],
+) -> Result<String, String> {
+    if files.is_empty() {
+        return Err("keine IFC-Datei angegeben".into());
+    }
+    let c = stk_ifc::catalog_from_ifc(files, opt)?;
+    let known = std::collections::BTreeSet::new();
+    let lint = stk_library::format::lint(&c.catalog, Some(out), &known);
+    if !lint.is_empty() {
+        let mut bad = String::from("Umgewandelter Katalog verletzt Format v0:\n");
+        for x in lint {
+            bad.push_str(&format!("  {}: {}\n", x.pointer, x.message));
+        }
+        return Err(bad);
+    }
+    let text = serde_json::to_string_pretty(&c.catalog).map_err(|e| e.to_string())?;
+    std::fs::write(out, text + "\n").map_err(|e| format!("{}: {e}", out.display()))?;
+    let mut msg = format!(
+        "{}: {} Typen geschrieben, {} Dateien nicht übernommen\n",
+        out.display(),
+        c.types,
+        c.skipped
+    );
+    for r in &c.report {
+        msg.push_str(&format!("  {r}\n"));
+    }
+    Ok(msg)
 }
 
 /// `struktura library lint`: Schema-Lint ohne Import (Format v0).

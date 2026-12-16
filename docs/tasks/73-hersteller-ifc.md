@@ -1,0 +1,53 @@
+# Paket 73: Hersteller-IFC als Katalogteile (`library from-ifc`) und `ahu.place`
+
+Ziel (Auftraggeber 16.12.2026): Hersteller-IFCs (MEPcontent, zuerst Zehnder) einbauen, damit echte
+Geräte mit ihren Anschlüssen platziert und im Plan gezeigt werden können.
+
+## Umfang
+
+- Worker-Methode `products` (workers/stk-ifcd): je Element mit Ports Klasse, Eigenschaftssätze,
+  Hüllquader (Geometrie im Elementsystem) und Ports (Lage, z-Achse, FlowDirection, PredefinedType)
+  in mm. Der Worker parst nur.
+- Abbildung im Kern `stk_ifc::catalog::to_catalog` → Katalogformat v0, `trust: untrusted`.
+  Regeln und Annahmen stehen im Moduldoc; jede Annahme erscheint im Bericht.
+- Befehlszeile `struktura library from-ifc --out <katalog.json> --key <präfix> … <ifc…>`;
+  übernommen wird der Katalog wie jeder andere mit `library import` / `library.import`. Kein neuer
+  Registerbefehl für die Umwandlung (Werkzeug wie `library lint`).
+- `ahu.place` (Register: I2, `lueftung_planen`; Felder von Claude festgelegt, Auftrag «alles
+  selber»): Gerät frei an einen Punkt, Zuordnung Anschluss → Teilsystem in Komponente
+  `ahu.systems`. Kurz-ID `GR`.
+- Plan: Geräte mit Spalten `b` und `t` als Grundriss in Lage und Drehung, Luftanschlüsse als Kreise
+  (vertikal) oder Stutzenlinie (seitlich); Anschlüsse < 50 mm (Kondensat) bleiben weg.
+
+## Testdaten
+
+`fixtures/ifc/hersteller/geraet-synthetisch.ifc` ist frei erfunden und mit `make_geraet.py`
+erzeugt; `fixtures/catalogs/test-geraete.json` ist dessen Umwandlung. MEPcontent-Dateien tragen
+«© Trimble Europe BV» ohne offene Lizenz und kommen **nicht** ins Repo.
+
+## Übergabenotiz
+
+Fertig:
+- 95 Zehnder-IFCs umgewandelt (ausserhalb des Repos): 49 Typen, 46 Dateien ohne Ports (Durchlässe
+  CLD/VIA, Ventile Luna, ComfoAir SL220, CLRF-Bögen) nicht übernommen. Laufzeit 77 s.
+- Import in eine Bürobibliothek: 49/49 Typen ohne Abweisung.
+- Beispielplan mit ComfoAir Q350 E R (Grundriss 725 × 581 mm, vier Stutzen Ø160, Position «Gerät
+  Zehnder ComfoAir Q350 E R»).
+
+Annahmen (im Bericht je Datei sichtbar):
+- Anschlussnormale = z-Achse des Ports, bei `SINK` umgekehrt (MEPcontent/Revit legen z in
+  Strömungsrichtung). An allen geprüften Geräten stimmt das mit der Geometrie überein.
+- Ports ohne Portart: `SOURCEANDSINK` neben gerichteten Ports = Strom; unterstes Zehntel bei
+  vorhandenem «Drain Diameter» = Kondensat; zwei «Luft»-Ports enger als 0,9 × Ø = Rohranschlüsse
+  (Flatpower: Wasser am Register).
+- Je Datei nur das Element mit den meisten Ports (ComfoVar «+Silencer»: Schalldämpfer fehlt).
+
+Nicht fertig / Befunde:
+- ComfoAir Flex: 5 «Luft»-Ports, einer davon vermutlich Kondensat oben – prüfen.
+- ComfoVar CAV DN125: IFC nennt «Duct Diameter» 160 (Bericht warnt «Name nennt DN 125»).
+- Rollen der Stutzen (AUL/FOL/ZUL/ABL) stehen nicht im IFC; die Zuordnung macht `ahu.place
+  systems` von Hand.
+- Durchlässe von MEPcontent haben keine Ports → nicht als Katalogteile nutzbar.
+
+Prüfen: `cargo test -p stk-ifc --lib catalog`, `cargo test -p stk-adapters --test from_ifc`,
+`cargo test -p stk-place --test plan_pdf` (mit `STK_IFCD_PYTHON`).

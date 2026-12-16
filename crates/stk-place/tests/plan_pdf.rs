@@ -549,3 +549,120 @@ fn dxf_import_errors() {
     let e = c(json!({"path": "ohne.dxf", "level": "PL-0099", "unit": "m"}));
     assert_eq!(err_code(&e), "E_NOT_FOUND", "{e}");
 }
+
+/// Paket 73: Gerät aus einem Hersteller-IFC (`library from-ifc`) im Plan als Grundriss Breite ×
+/// Tiefe in Lage und Drehung, mit den vier Luftanschlüssen oben als Kreise; Kondensat bleibt weg.
+#[test]
+fn device_from_ifc_drawn_with_footprint_and_ports() {
+    let Some((_d, mut s)) = setup() else { return };
+    s.call(
+        "library.load",
+        json!({"types": ["lib:test.hersteller.tg_350_r"], "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let placed = s
+        .call(
+            "ahu.place",
+            json!({"type": "lib:test.hersteller.tg_350_r", "size": "160",
+                   "placement": {"point": {"xyz": ["22000 mm", "1500 mm", "12900 mm"]}, "rotation": 90},
+                   "systems": {"port[b]": "subsystem:ZUL-1"},
+                   "apply": true}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(placed["result"]["id"], "GR-0001", "{placed}");
+    let ports = &placed["result"]["ports"];
+    assert_eq!(ports.as_array().map(Vec::len), Some(6), "{placed}");
+    assert!(
+        placed["notes"].to_string().contains("1 von 6 Anschlüssen"),
+        "{placed}"
+    );
+    let svg = s
+        .call(
+            "view.render_svg",
+            json!({"level": "level:3.OG", "style": "plan"}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let text = svg["result"]["svg"].as_str().unwrap_or("");
+    // 700 × 600, um 90° gedreht: x 21700…22300, y 1150…1850 (SVG-y negativ)
+    let els: Vec<&str> = text
+        .split('<')
+        .filter(|l| l.contains(r#"data-ref="GR-0001""#))
+        .collect();
+    let poly = els
+        .iter()
+        .find(|l| l.starts_with("polygon"))
+        .unwrap_or_else(|| panic!("kein Geräteumriss: {els:?}"));
+    for p in ["22300,-1150", "22300,-1850", "21700,-1850", "21700,-1150"] {
+        assert!(poly.contains(p), "Ecke {p} in {poly}");
+    }
+    // vier Kreise Ø160 (je 37 Punkte), keine Kondensatanschlüsse
+    let circles = els
+        .iter()
+        .filter(|l| l.starts_with("polyline") && l.matches(',').count() == 37)
+        .count();
+    assert_eq!(circles, 4, "vier Luftanschlüsse: {els:?}");
+    let pos = &svg["result"]["positions"][0];
+    assert_eq!(pos["art"], "Gerät", "{pos}");
+    assert_eq!(pos["manufacturer"], "Musterlüftung", "{pos}");
+    assert_eq!(pos["type"], "TG-350 R", "{pos}");
+}
+
+/// Paket 73: Fehlerpfade von `ahu.place`.
+#[test]
+fn ahu_place_errors() {
+    let Some((_d, mut s)) = setup() else { return };
+    let base = json!({"type": "lib:test.hersteller.tg_350_r", "size": "160",
+                      "placement": {"point": {"xyz": ["22000 mm", "1500 mm", "12900 mm"]}}});
+    let call = |s: &mut S, patch: Value| {
+        let mut inp = base.clone();
+        for (k, v) in patch.as_object().expect("objekt") {
+            inp[k] = v.clone();
+        }
+        s.call("ahu.place", inp).expect_err("Fehler erwartet")
+    };
+    let e = call(&mut s, json!({"systems": {"port[x]": "subsystem:ZUL-1"}}));
+    assert_eq!(e["error"]["field"], "/systems/port[x]", "{e}");
+    assert!(
+        e["error"]["hint"]
+            .as_str()
+            .unwrap_or("")
+            .contains("port[a]"),
+        "{e}"
+    );
+    let e = call(&mut s, json!({"systems": {"port[a]": "level:3.OG"}}));
+    assert_eq!(e["error"]["field"], "/systems/port[a]", "{e}");
+    let e = call(
+        &mut s,
+        json!({"systems": {"port[a]": "subsystem:GIBTS-NICHT"}}),
+    );
+    assert_eq!(e["error"]["code"], "E_NOT_FOUND", "{e}");
+    let e = call(
+        &mut s,
+        json!({"placement": {"insert_into": {"element": "EL-0001", "at": "EL-0001.achse.at[mm=1000]"}}}),
+    );
+    assert_eq!(e["error"]["field"], "/placement", "{e}");
+    // Klappe ist kein Gerät
+    let e = call(
+        &mut s,
+        json!({"type": "lib:test.bauteil.klappe", "size": "250"}),
+    );
+    assert_eq!(e["error"]["field"], "/category", "{e}");
+}
+
+#[test]
+fn ahu_place_doc_examples_are_contracts() {
+    let Some((_d, mut s)) = setup() else { return };
+    let entry = stk_catalog::Catalog::get("ahu.place").expect("eintrag");
+    let exs = stk_catalog::contract::doc_examples(entry).unwrap_or_else(|x| panic!("{x}"));
+    for ex in &exs {
+        stk_catalog::schema::validate(&(entry.input_schema)(), &ex.input)
+            .unwrap_or_else(|v| panic!("{v:?}"));
+    }
+    let mut inp = exs[0].input.clone();
+    inp["apply"] = json!(true);
+    let env = s.call("ahu.place", inp).unwrap_or_else(|e| panic!("{e}"));
+    let want = exs[0].output.as_ref().expect("Ausgabe");
+    for k in ["id", "placement", "elements", "connectors", "ports_open"] {
+        assert_eq!(env["result"][k], want["result"][k], "{k}");
+    }
+}

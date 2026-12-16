@@ -436,11 +436,11 @@ pub(crate) fn draw(
         if !in_level(zmid) {
             continue;
         }
-        let lo = [
+        let mut lo = [
             line.iter().map(|p| p[0]).fold(f64::INFINITY, f64::min) - d / 2.0,
             line.iter().map(|p| p[1]).fold(f64::INFINITY, f64::min) - d / 2.0,
         ];
-        let hi = [
+        let mut hi = [
             line.iter().map(|p| p[0]).fold(f64::NEG_INFINITY, f64::max) + d / 2.0,
             line.iter().map(|p| p[1]).fold(f64::NEG_INFINITY, f64::max) + d / 2.0,
         ];
@@ -458,8 +458,15 @@ pub(crate) fn draw(
                 }
                 "fitting" => crate::planstil::fitting(st, e, &ports, sc),
                 _ => {
-                    let (prims, half) = crate::planstil::part(st, e, [cx, cy], d, sc, labels);
-                    parts.push((lbl.clone(), [cx, cy], half, e.id));
+                    // Geräte mit Grundriss (Breite × Tiefe) sitzen auf ihrem Ursprung
+                    let fp = crate::planstil::footprint(st, e);
+                    let c = fp.map_or([cx, cy], |f| f.0);
+                    let (prims, half) = crate::planstil::part(st, e, c, d, sc, labels);
+                    if fp.is_some() {
+                        lo = [lo[0].min(c[0] - half), lo[1].min(c[1] - half)];
+                        hi = [hi[0].max(c[0] + half), hi[1].max(c[1] + half)];
+                    }
+                    parts.push((lbl.clone(), c, half, e.id));
                     prims
                 }
             };

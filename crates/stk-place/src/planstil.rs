@@ -405,6 +405,105 @@ fn part_category<'a>(st: &'a State, e: &'a Entity) -> &'a str {
         .unwrap_or(e.category.as_str())
 }
 
+/// Grundriss eines Geräts aus dem geladenen Katalogtyp: Ursprung (Mitte, Plan-mm), x-Richtung
+/// und Breite `b` × Tiefe `t` (Spalten der Grössenzeile, z. B. aus `library from-ifc`).
+/// `None` für Durchlässe (dort ist `b` die Frontplatte) und Typen ohne beide Spalten.
+pub(crate) fn footprint(st: &State, e: &Entity) -> Option<([f64; 2], [f64; 2], f64, f64)> {
+    if part_category(st, e) == "terminal" {
+        return None;
+    }
+    let t = loaded_type(st, e)?;
+    let size = e.components.get("catalog_item")?.data["size"].as_str()?;
+    let row = t["doc"]["sizes"]
+        .as_array()?
+        .iter()
+        .find(|r| r["key"].as_str() == Some(size))?;
+    let b = crate::polyline::col_m(row, "b")? * 1000.0;
+    let depth = crate::polyline::col_m(row, "t")? * 1000.0;
+    let pl = &e.components.get("placement")?.data;
+    let o = pl["origin"].as_array()?;
+    let x = pl["axes"]["x"].as_array()?;
+    let (ox, oy) = (o.first()?.as_f64()?, o.get(1)?.as_f64()?);
+    let (xx, xy) = (x.first()?.as_f64()?, x.get(1)?.as_f64()?);
+    let n = (xx * xx + xy * xy).sqrt();
+    if n < 1e-9 || b <= 0.0 || depth <= 0.0 {
+        return None;
+    }
+    Some(([ox, oy], [xx / n, xy / n], b, depth))
+}
+
+/// Gerät im Grundriss: Umriss Breite × Tiefe in Lage und Drehung, Luftanschlüsse als Kreis (nach
+/// oben/unten) oder als Stutzenlinie quer zur Anschlussrichtung (seitlich) – wie Gerätesymbole in
+/// Montageplänen. Kleine Anschlüsse (< 50 mm, z. B. Kondensat) bleiben weg.
+fn device(
+    e: &Entity,
+    class: &'static str,
+    (c, xd, b, t): ([f64; 2], [f64; 2], f64, f64),
+    scale: f64,
+) -> Vec<Prim> {
+    let yd = [-xd[1], xd[0]];
+    let at = |u: f64, v: f64| [c[0] + u * xd[0] + v * yd[0], c[1] + u * xd[1] + v * yd[1]];
+    let corners = vec![
+        at(-b / 2.0, -t / 2.0),
+        at(b / 2.0, -t / 2.0),
+        at(b / 2.0, t / 2.0),
+        at(-b / 2.0, t / 2.0),
+    ];
+    let mut outline = corners.clone();
+    outline.push(corners[0]);
+    let mut out = vec![
+        Prim::Polygon {
+            class: fill_of(class),
+            pts: corners,
+        },
+        line("contour", outline, CONTOUR * scale, Dash::Solid),
+    ];
+    let ports = e
+        .components
+        .get("placement")
+        .and_then(|p| p.data["ports"].as_array().cloned())
+        .unwrap_or_default();
+    for p in &ports {
+        let d = p["d"].as_f64().unwrap_or(0.0);
+        let (Some(pos), Some(nz)) = (p["position"].as_array(), p["normal"].as_array()) else {
+            continue;
+        };
+        let (Some(px), Some(py)) = (
+            pos.first().and_then(Value::as_f64),
+            pos.get(1).and_then(Value::as_f64),
+        ) else {
+            continue;
+        };
+        if d < 50.0 {
+            continue;
+        }
+        let n: Vec<f64> = nz.iter().filter_map(Value::as_f64).collect();
+        if n.len() != 3 {
+            continue;
+        }
+        if n[2].abs() > 0.7 {
+            let r = d / 2.0;
+            let circle: Vec<[f64; 2]> = (0..=36)
+                .map(|i| {
+                    let a = f64::from(i) * std::f64::consts::PI / 18.0;
+                    [px + r * libm::cos(a), py + r * libm::sin(a)]
+                })
+                .collect();
+            out.push(line("contour", circle, AXIS * scale, Dash::Solid));
+        } else {
+            let h = (n[0] * n[0] + n[1] * n[1]).sqrt().max(1e-9);
+            let q = [-n[1] / h * d / 2.0, n[0] / h * d / 2.0];
+            out.push(line(
+                "contour",
+                vec![[px - q[0], py - q[1]], [px + q[0], py + q[1]]],
+                CONTOUR * scale,
+                Dash::Solid,
+            ));
+        }
+    }
+    out
+}
+
 /// Bauteilsymbol um die Mitte `c` mit dem Anschluss-Ø `d`; gibt die Zeichnung und die halbe
 /// Symbolgrösse zurück.
 ///
@@ -422,6 +521,27 @@ pub(crate) fn part(
 ) -> (Vec<Prim>, f64) {
     let class = class_of(st, e);
     let category = part_category(st, e);
+    if let Some(fp) = footprint(st, e) {
+        let half = fp.2.max(fp.3) / 2.0;
+        let mut out = device(e, class, fp, scale);
+        if labels
+            && let Some(f) = e
+                .components
+                .get("design")
+                .and_then(|c| c.data["flow"].as_str())
+        {
+            let text = f.replace("m3/", "m³/");
+            let tw = text.chars().count() as f64 * 0.5 * LABEL / 2.0;
+            out.push(Prim::Text {
+                class: Some("label"),
+                at: [fp.0[0] + half + (2.0 + tw) * scale, fp.0[1]],
+                text,
+                size: Some(LABEL * scale),
+                rot: 0.0,
+            });
+        }
+        return (out, half);
+    }
     let w = CONTOUR * scale;
     let front = loaded_type(st, e).and_then(|t| {
         let size = e.components.get("catalog_item")?.data["size"].as_str()?;
