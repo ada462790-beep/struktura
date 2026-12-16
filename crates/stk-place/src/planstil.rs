@@ -436,6 +436,97 @@ pub(crate) fn part(
     out
 }
 
+/// Masslinie von `a` nach `b` mit Schrägstrichen an den Enden (Architektenstriche) und dem Mass
+/// in mm ohne Einheit, wie in Montageplänen (blau).
+pub(crate) fn dimension(a: [f64; 2], b: [f64; 2], scale: f64) -> Vec<Prim> {
+    let l = len(sub(b, a));
+    if l < 1.0 {
+        return Vec::new();
+    }
+    let dir = unit(sub(b, a));
+    let tick = mul(unit(add(dir, perp(dir))), 1.2 * scale);
+    let w = AXIS * scale;
+    let mut out = vec![
+        line("dim", vec![a, b], w, Dash::Solid),
+        line(
+            "dim",
+            vec![sub(a, tick), add(a, tick)],
+            0.25 * scale,
+            Dash::Solid,
+        ),
+        line(
+            "dim",
+            vec![sub(b, tick), add(b, tick)],
+            0.25 * scale,
+            Dash::Solid,
+        ),
+    ];
+    let mut tdir = dir;
+    if tdir[0] < -1e-9 || (tdir[0].abs() <= 1e-9 && tdir[1] < 0.0) {
+        tdir = mul(tdir, -1.0);
+    }
+    out.push(Prim::Text {
+        class: Some("dim"),
+        at: add(mul(add(a, b), 0.5), mul(perp(tdir), 1.6 * scale)),
+        text: format!("{}", l.round()),
+        size: Some(LABEL * scale),
+        rot: tdir[1].atan2(tdir[0]).to_degrees(),
+    });
+    out
+}
+
+/// Mass von der nächsten parallelen Wandfläche zur Achse eines geraden, achsparallelen
+/// Abschnitts (Mitte des längsten Abschnitts). `walls` sind Grundrissrechtecke (lo, hi) in mm.
+pub(crate) fn wall_dimension(
+    axis: &[[f64; 2]],
+    walls: &[([f64; 2], [f64; 2])],
+    scale: f64,
+) -> Vec<Prim> {
+    let Some((a, b)) = axis
+        .windows(2)
+        .map(|w| (w[0], w[1]))
+        .max_by(|x, y| len(sub(x.1, x.0)).total_cmp(&len(sub(y.1, y.0))))
+    else {
+        return Vec::new();
+    };
+    let d = sub(b, a);
+    // nur achsparallele Abschnitte ab 1 m
+    let k = if d[1].abs() < 1.0 {
+        1
+    } else if d[0].abs() < 1.0 {
+        0
+    } else {
+        return Vec::new();
+    };
+    if len(d) < 1000.0 {
+        return Vec::new();
+    }
+    // Messpunkt auf einem Drittel, damit die Beschriftung in der Mitte frei bleibt
+    let m = add(a, mul(d, 1.0 / 3.0));
+    let o = 1 - k; // Richtung entlang des Abschnitts
+    let mut best: Option<f64> = None;
+    for (lo, hi) in walls {
+        if m[o] < lo[o] || m[o] > hi[o] {
+            continue;
+        }
+        if m[k] > lo[k] && m[k] < hi[k] {
+            continue; // Achse liegt in der Wand
+        }
+        for face in [lo[k], hi[k]] {
+            let dist = face - m[k];
+            if dist.abs() <= 6000.0 && best.is_none_or(|b: f64| dist.abs() < b.abs()) {
+                best = Some(dist);
+            }
+        }
+    }
+    let Some(dist) = best else {
+        return Vec::new();
+    };
+    let mut p = m;
+    p[k] += dist;
+    dimension(p, m, scale)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -463,6 +554,25 @@ mod tests {
         for p in &pts {
             assert!((len(sub(*p, [250.0, 0.0])) - 250.0).abs() < 1e-3);
         }
+    }
+
+    #[test]
+    fn wall_dimension_takes_nearest_parallel_face() {
+        // senkrechter Kanal bei x = 6300, Wände links (5925..6075) und rechts (8000..8200)
+        let walls = [
+            ([5925.0, -500.0], [6075.0, 12000.0]),
+            ([8000.0, 0.0], [8200.0, 5000.0]),
+        ];
+        let p = wall_dimension(&[[6300.0, 0.0], [6300.0, 9000.0]], &walls, 50.0);
+        let text = p.iter().find_map(|x| match x {
+            Prim::Text { text, .. } => Some(text.clone()),
+            _ => None,
+        });
+        assert_eq!(text.as_deref(), Some("225"));
+        // schräger Abschnitt: kein Mass
+        assert!(wall_dimension(&[[0.0, 0.0], [3000.0, 3000.0]], &walls, 50.0).is_empty());
+        // keine Wand im Bereich: kein Mass
+        assert!(wall_dimension(&[[20000.0, 0.0], [20000.0, 3000.0]], &walls, 50.0).is_empty());
     }
 
     #[test]

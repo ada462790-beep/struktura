@@ -248,6 +248,8 @@ pub(crate) fn draw(
     let labels = inp.labels;
     let mut shapes: Vec<Shape> = Vec::new();
     let mut own_walls = std::collections::BTreeSet::new();
+    // Planstil: Achsen der Kanäle/Rohre für die Massketten
+    let mut runs: Vec<(String, Vec<[f64; 2]>)> = Vec::new();
     for e in st.entities.values() {
         if e.ref_model.is_some() {
             continue;
@@ -392,7 +394,10 @@ pub(crate) fn draw(
         let mut prims = Vec::new();
         if let Some(sc) = inp.plan {
             prims = match kind {
-                "duct" | "pipe" => crate::planstil::run(st, e, &line, d, fbok, sc, labels),
+                "duct" | "pipe" => {
+                    runs.push((lbl.clone(), line.iter().map(|p| [p[0], p[1]]).collect()));
+                    crate::planstil::run(st, e, &line, d, fbok, sc, labels)
+                }
                 "fitting" => crate::planstil::fitting(st, e, &ports, sc),
                 _ => {
                     let s = d.max(100.0) + 100.0;
@@ -503,6 +508,43 @@ pub(crate) fn draw(
             });
         }
     }
+    // Planstil: Mass von der nächsten Wand zur Kanalachse
+    if let (Some(sc), true) = (inp.plan, labels) {
+        let walls: Vec<([f64; 2], [f64; 2])> = scene
+            .obstacles()
+            .iter()
+            .filter(|ob| matches!(ob.category.as_str(), "wall" | "column"))
+            .filter(|ob| ob.bbox.0[2] * 1000.0 < top && ob.bbox.1[2] * 1000.0 > fbok)
+            .map(|ob| {
+                (
+                    [ob.bbox.0[0] * 1000.0, ob.bbox.0[1] * 1000.0],
+                    [ob.bbox.1[0] * 1000.0, ob.bbox.1[1] * 1000.0],
+                )
+            })
+            .collect();
+        for (key, axis) in &runs {
+            let prims = crate::planstil::wall_dimension(axis, &walls, sc);
+            if prims.is_empty() {
+                continue;
+            }
+            let pts: Vec<[f64; 2]> = prims
+                .iter()
+                .filter_map(|p| match p {
+                    Prim::Line { pts, .. } => Some(pts.clone()),
+                    _ => None,
+                })
+                .flatten()
+                .collect();
+            let (lo, hi) = bounds(&pts);
+            shapes.push(Shape {
+                key: format!("{key}.mass"),
+                kind: "dim",
+                prims,
+                lo,
+                hi,
+            });
+        }
+    }
     // Ausschnitt
     if let Some((alo, ahi)) = area {
         shapes.retain(|s| {
@@ -516,6 +558,7 @@ pub(crate) fn draw(
             "beam" => 2,
             "duct" | "pipe" => 3,
             "fitting" => 4,
+            "dim" => 6,
             _ => 5,
         };
         (order(a.kind), &a.key).cmp(&(order(b.kind), &b.key))
@@ -572,7 +615,7 @@ pub(crate) fn to_svg(dr: &Drawing) -> String {
     );
     let _ = write!(
         svg,
-        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}text.label{{fill:#000;text-anchor:middle}}.sys-zul,.sys-abl,.sys-aul,.sys-fol,.sys-uml,.sys-vl,.sys-rl,.sys-kon,.sys-none{{fill:none;stroke-linecap:butt;stroke-linejoin:miter}}.sys-zul{{stroke:#d91a1a}}.sys-abl{{stroke:#c89600}}.sys-aul{{stroke:#1a8c1a}}.sys-fol{{stroke:#80501a}}.sys-uml{{stroke:#e67300}}.sys-vl{{stroke:#cc0000}}.sys-rl{{stroke:#004dcc}}.sys-kon{{stroke:#80339a}}.sys-none{{stroke:#1f6fb2}}.contour{{fill:none;stroke:#000;stroke-linecap:butt}}.fill-zul{{fill:#f4a6a6}}.fill-abl{{fill:#f7dc6f}}.fill-aul{{fill:#a9dfa9}}.fill-fol{{fill:#d2b48c}}.fill-uml{{fill:#f8c471}}.fill-vl{{fill:#f4a6a6}}.fill-rl{{fill:#a6c8f4}}.fill-kon{{fill:#d7bde2}}.fill-none{{fill:#cce0f2}}.wall-plan{{fill:#e6e6e6;stroke:#737373;stroke-width:12}}.space-plan{{fill:#fff;stroke:#b3b3b3;stroke-width:6}}.beam-plan{{fill:none;stroke:#999;stroke-width:9;stroke-dasharray:150 75}}text.space{{fill:#2f5f2f}}</style>",
+        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}text.label{{fill:#000;text-anchor:middle}}.sys-zul,.sys-abl,.sys-aul,.sys-fol,.sys-uml,.sys-vl,.sys-rl,.sys-kon,.sys-none{{fill:none;stroke-linecap:butt;stroke-linejoin:miter}}.sys-zul{{stroke:#d91a1a}}.sys-abl{{stroke:#c89600}}.sys-aul{{stroke:#1a8c1a}}.sys-fol{{stroke:#80501a}}.sys-uml{{stroke:#e67300}}.sys-vl{{stroke:#cc0000}}.sys-rl{{stroke:#004dcc}}.sys-kon{{stroke:#80339a}}.sys-none{{stroke:#1f6fb2}}.contour{{fill:none;stroke:#000;stroke-linecap:butt}}.dim{{fill:none;stroke:#0033cc}}text.dim{{fill:#0033cc;stroke:none}}.fill-zul{{fill:#f4a6a6}}.fill-abl{{fill:#f7dc6f}}.fill-aul{{fill:#a9dfa9}}.fill-fol{{fill:#d2b48c}}.fill-uml{{fill:#f8c471}}.fill-vl{{fill:#f4a6a6}}.fill-rl{{fill:#a6c8f4}}.fill-kon{{fill:#d7bde2}}.fill-none{{fill:#cce0f2}}.wall-plan{{fill:#e6e6e6;stroke:#737373;stroke-width:12}}.space-plan{{fill:#fff;stroke:#b3b3b3;stroke-width:6}}.beam-plan{{fill:none;stroke:#999;stroke-width:9;stroke-dasharray:150 75}}text.space{{fill:#2f5f2f}}</style>",
         r(font)
     );
     for s in &dr.shapes {

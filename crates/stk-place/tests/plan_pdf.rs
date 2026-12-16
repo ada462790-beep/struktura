@@ -128,6 +128,12 @@ fn plan_counts_and_svg_show_space_and_walls() {
         !text.contains(">WD-0001<"),
         "keine Kurz-IDs der Referenz im Plan"
     );
+    // Masskette: Wandfläche WD-0001 (Achse 6000, Dicke 150 → Fläche 6075) bis Kanalachse 6300
+    assert!(
+        text.contains(r#"<polyline class="dim" data-ref="EL-0001.mass""#),
+        "Masslinie"
+    );
+    assert!(text.contains(">225</text>"), "Mass 225");
 }
 
 #[test]
