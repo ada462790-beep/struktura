@@ -26,7 +26,10 @@ zum ersten Beispiel-PDF (Kanal als dicker blauer Balken, «das Schlechteste»).
   Zuluft rot / Abluft gelb beim Auftraggeber zu bestätigen. Gewerkzeile fest «BKP 244
   Lüftungsanlage» bis Büro-Einstellungen kommen. Flexrohr erkannt am Katalogtyp/Generator
   («flex»); im Testkatalog gibt es noch kein Flexrohr.
-- **Offen** (Reihenfolge aus der Stilanalyse): Massketten ab Wand zur Achse, Positionen mit
+- **Nachtrag Paket 66:** Mass von der nächsten parallelen Wandfläche (eigene und Referenzwände,
+  bis 6 m) zur Achse des längsten geraden Abschnitts, auf einem Drittel der Länge; blau.
+- **Offen** (Reihenfolge aus der Stilanalyse): ganze Massketten (mehrere Masse in Reihe,
+  Achsraster), Positionen mit
   Tabelle (Art/Fabrikat/Typ/Menge), Durchlass-/Gerätesymbole aus Hersteller-IFC, Hinweis-Box,
   Etappenlinien, Umfahrzonen, Architektur-Hintergrund aus DWG/PDF, Firmenblock im Plankopf.
 - **Prüfen:** `STK_IFCD_PYTHON=… cargo test -p stk-place --test plan_pdf --lib`; PDF ansehen.

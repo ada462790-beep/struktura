@@ -163,6 +163,7 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
             "pipe" => ("", "0.71 0.208 0.165", 0.0, false),
             "part" => ("0.949 0.722 0.294", "0.478 0.322 0", 0.25, false),
             "contour" => ("", "0 0 0", 0.0, false),
+            "dim" => ("", "0 0.2 0.8", 0.0, false),
             "fill-zul" => ("0.957 0.651 0.651", "0.957 0.651 0.651", 0.05, false),
             "fill-abl" => ("0.969 0.863 0.435", "0.969 0.863 0.435", 0.05, false),
             "fill-aul" => ("0.663 0.875 0.663", "0.663 0.875 0.663", 0.05, false),
@@ -276,6 +277,7 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
                     let gray = match class {
                         Some("ref") => "0.4 0.4 0.4",
                         Some("space") => "0.184 0.373 0.184",
+                        Some("dim") => "0 0.2 0.8",
                         _ => "0 0 0",
                     };
                     // Helvetica: mittlere Zeichenbreite ≈ 0,5 × Schrifthöhe; Text mittig setzen.

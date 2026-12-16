@@ -8,7 +8,8 @@ Planstil: Architektur hellgrau, Kanäle und Rohre zweilinig mit schwarzer Kontur
 nach Teilsystem (Zuluft rot, Abluft gelb, Aussenluft grün, Fortluft braun, Umluft orange; Vorlauf
 rot, Rücklauf blau, Kondensat violett) und strichpunktierter Achse; Dämmung gestrichelt; Bögen
 mit echtem Radius; Flexrohre mit Querstrichen; Beschriftung «Teilsystem Ø UK» parallel zum Kanal
-(UK ab FBOK in m). Strichstärken in mm auf Papier: Kontur 0,35, Dämmung 0,18, Achse 0,13;
+(UK ab FBOK in m); Masslinie blau von der nächsten parallelen Wandfläche zur Achse jedes
+geraden, achsparallelen Kanals ab 1 m (Mass in mm ohne Einheit, Schrägstriche an den Enden). Strichstärken in mm auf Papier: Kontur 0,35, Dämmung 0,18, Achse 0,13;
 Schrift 2,0 mm. Struktura schreibt das PDF
 selbst (Vektoren, Standardschrift Helvetica), ohne fremde Bibliothek. Gleicher Modellstand ergibt
 dieselben Bytes.
