@@ -152,7 +152,15 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &[(String, String
             _ => ("", "0 0 0", 0.25, false),
         }
     };
-    let _ = writeln!(c, "1 J 1 j");
+    // Zeichnung auf den Ausschnitt beschneiden (Elemente ragen sonst über den Rahmen)
+    let _ = writeln!(
+        c,
+        "q 1 J 1 j {} {} {} {} re W n",
+        f(tx(dr.lo[0])),
+        f(ty(dr.lo[1])),
+        f(w * PT),
+        f(h * PT)
+    );
     for s in &dr.shapes {
         for p in &s.prims {
             match p {
@@ -226,6 +234,7 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &[(String, String
             }
         }
     }
+    let _ = writeln!(c, "Q");
     // Schriftfeld unten rechts: 120 × (6 × Zeilen) mm
     let (bw, row) = (120.0, 6.0);
     let bh = row * title.len() as f64;

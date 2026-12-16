@@ -137,6 +137,10 @@ fn pdf_export_writes_deterministic_scaled_pdf() {
         "Schriftfeld"
     );
     assert!(
+        text.contains(" re W n") && text.contains("\nQ\n"),
+        "auf Ausschnitt beschnitten"
+    );
+    assert!(
         text.contains("3.001 Technik 12.00 m\\262"),
         "Raumtext mit ²"
     );
