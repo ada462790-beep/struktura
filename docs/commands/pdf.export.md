@@ -1,7 +1,15 @@
 # pdf.export
 
 Gibt eine Ansicht `PL-…` als PDF aus: massstäblich, mittig auf dem Blatt, mit Rahmen und
-Schriftfeld (Projekt, Plan, Art und Geschoss, Massstab, Modellstand). Struktura schreibt das PDF
+Plankopf nach Vorbild der Montagepläne (Objekt, «BKP 244 Lüftungsanlage», Plan; Format,
+Projekt-Nr., Massstab, Plan, Planart rot, Index; Modellstand).
+
+Planstil: Architektur hellgrau, Kanäle und Rohre zweilinig mit schwarzer Kontur, farbiger Fläche
+nach Teilsystem (Zuluft rot, Abluft gelb, Aussenluft grün, Fortluft braun, Umluft orange; Vorlauf
+rot, Rücklauf blau, Kondensat violett) und strichpunktierter Achse; Dämmung gestrichelt; Bögen
+mit echtem Radius; Flexrohre mit Querstrichen; Beschriftung «Teilsystem Ø UK» parallel zum Kanal
+(UK ab FBOK in m). Strichstärken in mm auf Papier: Kontur 0,35, Dämmung 0,18, Achse 0,13;
+Schrift 2,0 mm. Struktura schreibt das PDF
 selbst (Vektoren, Standardschrift Helvetica), ohne fremde Bibliothek. Gleicher Modellstand ergibt
 dieselben Bytes.
 

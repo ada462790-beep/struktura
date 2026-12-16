@@ -31,6 +31,7 @@ pub struct ViewRenderSvg {
     pub area: Option<Area>,
     pub labels: Option<bool>,
     pub reference: Option<bool>,
+    pub style: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -55,7 +56,9 @@ impl JsonSchema for ViewRenderSvg {
                              "from": {"$ref": "struktura://schema/place/v1#/$defs/PointRef"},
                              "to":   {"$ref": "struktura://schema/place/v1#/$defs/PointRef"}}},
                 "labels": {"type": "boolean", "default": true, "description": "Kurz-IDs anschreiben"},
-                "reference": {"type": "boolean", "default": true, "description": "Referenzschicht (Wände, Unterzüge) zeigen"}
+                "reference": {"type": "boolean", "default": true, "description": "Referenzschicht (Wände, Unterzüge) zeigen"},
+                "style": {"enum": ["schema", "plan"], "default": "schema",
+                          "description": "schema: einlinig mit Kurz-IDs (für Agenten); plan: Planstil 1:50 (zweilinig, Beschriftung, Farben nach Teilsystem)"}
             }
         })
     }
@@ -109,6 +112,16 @@ fn esc(s: &str) -> String {
         .replace('"', "&quot;")
 }
 
+/// Linienart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Dash {
+    Solid,
+    /// verdeckt / Dämmung
+    Dashed,
+    /// Achse
+    Axis,
+}
+
 /// Zeichenelement in mm (y nach oben); SVG und PDF zeichnen dieselbe Liste.
 #[derive(Debug, Clone)]
 pub(crate) enum Prim {
@@ -121,6 +134,7 @@ pub(crate) enum Prim {
         class: &'static str,
         pts: Vec<[f64; 2]>,
         width: f64,
+        dash: Dash,
     },
     Polygon {
         class: &'static str,
@@ -130,6 +144,10 @@ pub(crate) enum Prim {
         class: Option<&'static str>,
         at: [f64; 2],
         text: String,
+        /// Schrifthöhe in Modell-mm (Planstil); `None` = Standardgrösse der Ausgabe.
+        size: Option<f64>,
+        /// Drehung in Grad gegen den Uhrzeigersinn.
+        rot: f64,
     },
 }
 
@@ -164,6 +182,9 @@ pub(crate) struct DrawIn<'a> {
     pub(crate) area: Option<&'a Area>,
     pub(crate) labels: bool,
     pub(crate) reference: bool,
+    /// Planstil mit Massstab (Nenner, z. B. 50): Kanäle zweilinig, Beschriftung, Farben nach
+    /// Teilsystem; `None` = Schema für Agenten (einlinig, Kurz-IDs).
+    pub(crate) plan: Option<f64>,
 }
 
 fn bounds(pts: &[[f64; 2]]) -> ([f64; 2], [f64; 2]) {
@@ -248,7 +269,11 @@ pub(crate) fn draw(
             }
             let (lo, hi) = bounds(&pts);
             let mut prims = vec![Prim::Polygon {
-                class: "space",
+                class: if inp.plan.is_some() {
+                    "space-plan"
+                } else {
+                    "space"
+                },
                 pts,
             }];
             if labels {
@@ -261,6 +286,8 @@ pub(crate) fn draw(
                     class: Some("space"),
                     at: [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0],
                     text: format!("{num}{} {area:.2} m²", e.name.clone().unwrap_or_default()),
+                    size: inp.plan.map(|sc| 2.5 * sc),
+                    rot: 0.0,
                 });
             }
             shapes.push(Shape {
@@ -296,12 +323,22 @@ pub(crate) fn draw(
                 [a[0] - n[0], a[1] - n[1]],
             ];
             let (lo, hi) = bounds(&pts);
-            let mut prims = vec![Prim::Polygon { class: "wall", pts }];
-            if labels {
+            let wall_class = if inp.plan.is_some() {
+                "wall-plan"
+            } else {
+                "wall"
+            };
+            let mut prims = vec![Prim::Polygon {
+                class: wall_class,
+                pts,
+            }];
+            if labels && inp.plan.is_none() {
                 prims.push(Prim::Text {
                     class: Some("ref"),
                     at: [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0],
                     text: lbl.clone(),
+                    size: None,
+                    rot: 0.0,
                 });
             }
             shapes.push(Shape {
@@ -353,6 +390,33 @@ pub(crate) fn draw(
         let cx = (lo[0] + hi[0]) / 2.0;
         let cy = (lo[1] + hi[1]) / 2.0;
         let mut prims = Vec::new();
+        if let Some(sc) = inp.plan {
+            prims = match kind {
+                "duct" | "pipe" => crate::planstil::run(st, e, &line, d, fbok, sc, labels),
+                "fitting" => crate::planstil::fitting(st, e, &ports, sc),
+                _ => {
+                    let s = d.max(100.0) + 100.0;
+                    crate::planstil::part(
+                        st,
+                        e,
+                        [cx - s / 2.0, cy - s / 2.0],
+                        [cx + s / 2.0, cy + s / 2.0],
+                        sc,
+                        labels,
+                        &lbl,
+                    )
+                }
+            };
+            let ins = crate::planstil::insulation_mm(e);
+            shapes.push(Shape {
+                key: lbl,
+                kind,
+                prims,
+                lo: [lo[0] - ins, lo[1] - ins],
+                hi: [hi[0] + ins, hi[1] + ins],
+            });
+            continue;
+        }
         match kind {
             "part" => {
                 let s = d.max(100.0);
@@ -367,6 +431,7 @@ pub(crate) fn draw(
                 pts: line.iter().map(|p| [p[0], p[1]]).collect(),
                 // Kleine Rohre einlinig mit Mindeststrichstärke, sonst massstäblich (Ø).
                 width: d.max(MIN_STROKE),
+                dash: Dash::Solid,
             }),
         }
         if labels && kind != "fitting" {
@@ -383,6 +448,8 @@ pub(crate) fn draw(
                 class: None,
                 at: [cx, cy],
                 text,
+                size: None,
+                rot: 0.0,
             });
         }
         shapes.push(Shape {
@@ -408,17 +475,28 @@ pub(crate) fn draw(
             };
             let lo = [bl[0] * 1000.0, bl[1] * 1000.0];
             let hi = [bh[0] * 1000.0, bh[1] * 1000.0];
+            let class = match (class, inp.plan.is_some()) {
+                ("wall", true) => "wall-plan",
+                ("beam", true) => "beam-plan",
+                (c, _) => c,
+            };
             let mut prims = vec![Prim::Rect { class, lo, hi }];
-            if labels {
+            if labels && inp.plan.is_none() {
                 prims.push(Prim::Text {
                     class: Some("ref"),
                     at: [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0],
                     text: ob.label.clone(),
+                    size: None,
+                    rot: 0.0,
                 });
             }
             shapes.push(Shape {
                 key: ob.label.clone(),
-                kind: if class == "beam" { "beam" } else { "wall" },
+                kind: if class.starts_with("beam") {
+                    "beam"
+                } else {
+                    "wall"
+                },
                 prims,
                 lo,
                 hi,
@@ -494,7 +572,7 @@ pub(crate) fn to_svg(dr: &Drawing) -> String {
     );
     let _ = write!(
         svg,
-        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}</style>",
+        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}text.label{{fill:#000;text-anchor:middle}}.sys-zul,.sys-abl,.sys-aul,.sys-fol,.sys-uml,.sys-vl,.sys-rl,.sys-kon,.sys-none{{fill:none;stroke-linecap:butt;stroke-linejoin:miter}}.sys-zul{{stroke:#d91a1a}}.sys-abl{{stroke:#c89600}}.sys-aul{{stroke:#1a8c1a}}.sys-fol{{stroke:#80501a}}.sys-uml{{stroke:#e67300}}.sys-vl{{stroke:#cc0000}}.sys-rl{{stroke:#004dcc}}.sys-kon{{stroke:#80339a}}.sys-none{{stroke:#1f6fb2}}.contour{{fill:none;stroke:#000;stroke-linecap:butt}}.fill-zul{{fill:#f4a6a6}}.fill-abl{{fill:#f7dc6f}}.fill-aul{{fill:#a9dfa9}}.fill-fol{{fill:#d2b48c}}.fill-uml{{fill:#f8c471}}.fill-vl{{fill:#f4a6a6}}.fill-rl{{fill:#a6c8f4}}.fill-kon{{fill:#d7bde2}}.fill-none{{fill:#cce0f2}}.wall-plan{{fill:#e6e6e6;stroke:#737373;stroke-width:12}}.space-plan{{fill:#fff;stroke:#b3b3b3;stroke-width:6}}.beam-plan{{fill:none;stroke:#999;stroke-width:9;stroke-dasharray:150 75}}text.space{{fill:#2f5f2f}}</style>",
         r(font)
     );
     for s in &dr.shapes {
@@ -511,11 +589,33 @@ pub(crate) fn to_svg(dr: &Drawing) -> String {
                         r(hi[1] - lo[1])
                     );
                 }
-                Prim::Line { class, pts, width } => {
+                Prim::Line {
+                    class,
+                    pts,
+                    width,
+                    dash,
+                } => {
+                    let da = match dash {
+                        Dash::Solid => String::new(),
+                        Dash::Dashed => {
+                            format!(
+                                r#" stroke-dasharray="{} {}""#,
+                                r(width * 16.7),
+                                r(width * 8.3)
+                            )
+                        }
+                        Dash::Axis => format!(
+                            r#" stroke-dasharray="{} {} {} {}""#,
+                            r(width * 61.0),
+                            r(width * 11.5),
+                            r(width * 4.0),
+                            r(width * 11.5)
+                        ),
+                    };
                     let _ = write!(
                         svg,
-                        r#"<polyline class="{class}" data-ref="{key}" stroke-width="{}" points="{}"/>"#,
-                        r(*width),
+                        r#"<polyline class="{class}" data-ref="{key}" stroke-width="{}"{da} points="{}"/>"#,
+                        r(*width).max(1),
                         pts_attr(pts)
                     );
                 }
@@ -526,13 +626,32 @@ pub(crate) fn to_svg(dr: &Drawing) -> String {
                         pts_attr(pts)
                     );
                 }
-                Prim::Text { class, at, text } => {
+                Prim::Text {
+                    class,
+                    at,
+                    text,
+                    size,
+                    rot,
+                } => {
                     let c = class
                         .map(|c| format!(r#" class="{c}""#))
                         .unwrap_or_default();
+                    let sz = size
+                        .map(|z| format!(r#" font-size="{}""#, r(z)))
+                        .unwrap_or_default();
+                    let tr = if rot.abs() > 1e-9 {
+                        format!(
+                            r#" transform="rotate({:.1} {} {})""#,
+                            -rot,
+                            r(at[0]),
+                            r(-at[1])
+                        )
+                    } else {
+                        String::new()
+                    };
                     let _ = write!(
                         svg,
-                        r#"<text{c} x="{}" y="{}">{}</text>"#,
+                        r#"<text{c}{sz}{tr} x="{}" y="{}">{}</text>"#,
                         r(at[0]),
                         r(-at[1]),
                         esc(text)
@@ -563,6 +682,10 @@ impl ExternalReader for RenderSvgReader {
                 area: inp.area.as_ref(),
                 labels: inp.labels.unwrap_or(true),
                 reference: inp.reference.unwrap_or(true),
+                plan: match inp.style.as_deref() {
+                    Some("plan") => Some(50.0),
+                    _ => None,
+                },
             },
         )?;
         let svg = to_svg(&dr);

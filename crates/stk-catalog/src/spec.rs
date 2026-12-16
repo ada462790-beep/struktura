@@ -68,6 +68,9 @@ pub struct Services {
     pub library: Option<std::path::PathBuf>,
     /// Projekt-ID der geöffneten Datei (`PR-…`), für Herkunftsangaben im Export (A07).
     pub project_id: Option<String>,
+    /// Projektname und -nummer aus `project.create` (Plankopf).
+    pub project_name: Option<String>,
+    pub project_number: Option<String>,
     /// Hilfsprozesse nach Namen (`ifc`, später `occt`).
     pub extensions: std::collections::BTreeMap<String, std::sync::Arc<dyn Extension>>,
 }

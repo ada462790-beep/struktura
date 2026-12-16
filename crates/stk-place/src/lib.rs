@@ -21,6 +21,7 @@ pub mod pdf;
 pub mod pipe;
 pub mod place;
 pub mod plan;
+pub(crate) mod planstil;
 pub mod polyline;
 pub mod ports;
 pub mod propcheck;

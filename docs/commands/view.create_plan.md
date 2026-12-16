@@ -12,6 +12,9 @@ optionalem Ausschnitt. Die Ansicht speichert nur Einstellungen; `view.render_svg
   - `scale?`: `1:20`, `1:50` (Vorgabe), `1:100`, `1:200`.
   - `area?`: Ausschnitt `{from, to}` (zwei PointRef).
   - `reference?`: Referenzschicht zeigen (Vorgabe `true`).
+  - `plan_type?`: Planart im Plankopf: `EIN` Einlagen, `MON` Montage, `AUS` Ausführung, `VOR`
+    Vorabzug (Vorgabe).
+  - `revision?`: Index im Plankopf, z. B. `A`.
 - Inhalt (wie `view.render_svg`): Räume mit Nummer, Name und Fläche, Wände (eigene als Umriss,
   Referenzwände), Unterzüge, Kanäle, Rohre, Formstücke, Bauteile.
 - Antwort: `id`, `name`, `kind`, `level`, `scale`, `extent` (Breite/Höhe in mm), `paper`
