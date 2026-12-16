@@ -901,51 +901,65 @@ pub(crate) fn device_label(
     let chars = rows_in.iter().map(|r| r.chars().count()).max().unwrap_or(1) as f64;
     let w = chars * 0.55 * size + 3.0 * scale;
     let h = rows_in.len() as f64 * row;
-    let gap = 8.0 * scale;
     // Lage: rechts, unten (bündig links, mittig, bündig rechts), links, oben – die erste, die
-    // nichts anderes überdeckt
-    let cands = [
-        (
-            [c[0] + half + gap, c[1] - h / 2.0],
-            [c[0] + half, c[1]],
-            [c[0] + half + gap, c[1]],
-        ),
-        (
-            [c[0] - half, c[1] - half - gap - h],
-            [c[0], c[1] - half],
-            [c[0], c[1] - half - gap],
-        ),
-        (
-            [c[0] - w / 2.0, c[1] - half - gap - h],
-            [c[0], c[1] - half],
-            [c[0], c[1] - half - gap],
-        ),
-        (
-            [c[0] + half - w, c[1] - half - gap - h],
-            [c[0], c[1] - half],
-            [c[0], c[1] - half - gap],
-        ),
-        (
-            [c[0] - half - gap - w, c[1] - h / 2.0],
-            [c[0] - half, c[1]],
-            [c[0] - half - gap, c[1]],
-        ),
-        (
-            [c[0] - w / 2.0, c[1] + half + gap],
-            [c[0], c[1] + half],
-            [c[0], c[1] + half + gap],
-        ),
-    ];
-    let free = |lo: [f64; 2]| {
+    // nichts anderes überdeckt; zuerst mit weitem, dann mit engem Abstand zum Gerät. Ist
+    // alles belegt, die Lage mit der kleinsten überdeckten Fläche.
+    let cands_for = |gap: f64| {
+        [
+            (
+                [c[0] + half + gap, c[1] - h / 2.0],
+                [c[0] + half, c[1]],
+                [c[0] + half + gap, c[1]],
+            ),
+            (
+                [c[0] - half, c[1] - half - gap - h],
+                [c[0], c[1] - half],
+                [c[0], c[1] - half - gap],
+            ),
+            (
+                [c[0] - w / 2.0, c[1] - half - gap - h],
+                [c[0], c[1] - half],
+                [c[0], c[1] - half - gap],
+            ),
+            (
+                [c[0] + half - w, c[1] - half - gap - h],
+                [c[0], c[1] - half],
+                [c[0], c[1] - half - gap],
+            ),
+            (
+                [c[0] - half - gap - w, c[1] - h / 2.0],
+                [c[0] - half, c[1]],
+                [c[0] - half - gap, c[1]],
+            ),
+            (
+                [c[0] - w / 2.0, c[1] + half + gap],
+                [c[0], c[1] + half],
+                [c[0], c[1] + half + gap],
+            ),
+        ]
+    };
+    let mut cands = cands_for(8.0 * scale).to_vec();
+    cands.extend(cands_for(2.5 * scale));
+    let covered = |lo: [f64; 2]| -> f64 {
         let hi = [lo[0] + w, lo[1] + h];
-        !obstacles
+        obstacles
             .iter()
-            .any(|(a, b)| a[0] < hi[0] && b[0] > lo[0] && a[1] < hi[1] && b[1] > lo[1])
+            .map(|(a, b)| {
+                (hi[0].min(b[0]) - lo[0].max(a[0])).max(0.0)
+                    * (hi[1].min(b[1]) - lo[1].max(a[1])).max(0.0)
+            })
+            .sum()
     };
     let (lo, from, to) = cands
         .iter()
         .copied()
-        .find(|(lo, _, _)| free(*lo))
+        .find(|(lo, _, _)| covered(*lo) <= 0.0)
+        .or_else(|| {
+            cands
+                .iter()
+                .copied()
+                .min_by(|x, y| covered(x.0).total_cmp(&covered(y.0)))
+        })
         .unwrap_or(cands[0]);
     let hi = [lo[0] + w, lo[1] + h];
     let mut out = vec![
@@ -1020,12 +1034,109 @@ pub(crate) fn dimension(a: [f64; 2], b: [f64; 2], scale: f64) -> Vec<Prim> {
     out
 }
 
+/// Rechteck im Grundriss (lo, hi) in mm.
+pub(crate) type Bx = ([f64; 2], [f64; 2]);
+
+/// Ungefährer Platzbedarf eines mittig gesetzten Texts (Zeichenbreite 0,55 × Höhe).
+pub(crate) fn text_box(at: [f64; 2], text: &str, size: f64, rot: f64) -> Bx {
+    let mut w = text.chars().count() as f64 * 0.55 * size;
+    let mut h = size;
+    if rot.to_radians().sin().abs() > 0.7 {
+        std::mem::swap(&mut w, &mut h);
+    }
+    (
+        [at[0] - w / 2.0, at[1] - h / 2.0],
+        [at[0] + w / 2.0, at[1] + h / 2.0],
+    )
+}
+
+/// Belegte Rechtecke einer Zeichenliste: Linien je Teilstück, Flächen und Texte. Mit
+/// `texts_only` nur die Texte (für Masse, die Kanäle kreuzen dürfen, aber keine Beschriftung).
+pub(crate) fn prim_boxes(prims: &[Prim], text_size: f64, texts_only: bool) -> Vec<Bx> {
+    let mut out = Vec::new();
+    for p in prims {
+        match p {
+            Prim::Text {
+                at,
+                text,
+                size,
+                rot,
+                ..
+            } => out.push(text_box(*at, text, size.unwrap_or(text_size), *rot)),
+            _ if texts_only => {}
+            Prim::Rect { lo, hi, .. } => out.push((*lo, *hi)),
+            Prim::Polygon { pts, .. } => {
+                if let Some(b) = pts_box(pts) {
+                    out.push(b);
+                }
+            }
+            Prim::Line { pts, width, .. } => {
+                for w in pts.windows(2) {
+                    if let Some((lo, hi)) = pts_box(w) {
+                        let r = width / 2.0;
+                        out.push(([lo[0] - r, lo[1] - r], [hi[0] + r, hi[1] + r]));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+fn pts_box(pts: &[[f64; 2]]) -> Option<Bx> {
+    let first = pts.first()?;
+    let mut lo = *first;
+    let mut hi = *first;
+    for p in pts {
+        lo = [lo[0].min(p[0]), lo[1].min(p[1])];
+        hi = [hi[0].max(p[0]), hi[1].max(p[1])];
+    }
+    Some((lo, hi))
+}
+
+/// Überdeckt `b` eines der Rechtecke?
+pub(crate) fn hits(b: &Bx, obstacles: &[Bx]) -> bool {
+    obstacles
+        .iter()
+        .any(|(lo, hi)| lo[0] < b.1[0] && hi[0] > b.0[0] && lo[1] < b.1[1] && hi[1] > b.0[1])
+}
+
+/// Raumstempel an eine freie Stelle im Raum: zuerst oben mittig (wie bisher), dann in
+/// Zeilen nach unten, je mittig, links und rechts. Bleibt alles belegt, bleibt er oben.
+pub(crate) fn room_stamp_at(room: Bx, text: &str, size: f64, obstacles: &[Bx]) -> [f64; 2] {
+    let (lo, hi) = room;
+    let w = text.chars().count() as f64 * 0.55 * size;
+    let top = [(lo[0] + hi[0]) / 2.0, hi[1] - 2.4 * size];
+    let margin = size;
+    let step = 1.6 * size;
+    let mut y = top[1];
+    while y - size / 2.0 >= lo[1] + margin {
+        for x in [
+            (lo[0] + hi[0]) / 2.0,
+            lo[0] + margin + w / 2.0,
+            hi[0] - margin - w / 2.0,
+        ] {
+            if x - w / 2.0 < lo[0] + margin / 2.0 || x + w / 2.0 > hi[0] - margin / 2.0 {
+                continue;
+            }
+            if !hits(&text_box([x, y], text, size, 0.0), obstacles) {
+                return [x, y];
+            }
+        }
+        y -= step;
+    }
+    top
+}
+
 /// Mass von der nächsten parallelen Wandfläche zur Achse eines geraden, achsparallelen
-/// Abschnitts (Mitte des längsten Abschnitts). `walls` sind Grundrissrechtecke (lo, hi) in mm.
+/// Abschnitts (längster Abschnitt). `walls` sind Grundrissrechtecke (lo, hi) in mm. Der
+/// Messpunkt liegt auf einem Drittel; überdeckt Masslinie oder Zahl dort eine Beschriftung
+/// aus `blocked`, wird der nächste freie Punkt (zwei Drittel, Mitte, Sechstel) genommen.
 pub(crate) fn wall_dimension(
     axis: &[[f64; 2]],
     walls: &[([f64; 2], [f64; 2])],
     scale: f64,
+    blocked: &[Bx],
 ) -> Vec<Prim> {
     let Some((a, b)) = axis
         .windows(2)
@@ -1046,9 +1157,30 @@ pub(crate) fn wall_dimension(
     if len(d) < 1000.0 {
         return Vec::new();
     }
-    // Messpunkt auf einem Drittel, damit die Beschriftung in der Mitte frei bleibt
-    let m = add(a, mul(d, 1.0 / 3.0));
     let o = 1 - k; // Richtung entlang des Abschnitts
+    let mut first = Vec::new();
+    for f in [1.0 / 3.0, 2.0 / 3.0, 0.5, 1.0 / 6.0, 5.0 / 6.0] {
+        let prims = dimension_at(add(a, mul(d, f)), walls, k, o, scale);
+        if prims.is_empty() {
+            continue;
+        }
+        if !hits_any(&prims, blocked, scale) {
+            return prims;
+        }
+        if first.is_empty() {
+            first = prims;
+        }
+    }
+    first
+}
+
+fn hits_any(prims: &[Prim], blocked: &[Bx], scale: f64) -> bool {
+    prim_boxes(prims, LABEL * scale, false)
+        .iter()
+        .any(|b| hits(b, blocked))
+}
+
+fn dimension_at(m: [f64; 2], walls: &[Bx], k: usize, o: usize, scale: f64) -> Vec<Prim> {
     let mut best: Option<f64> = None;
     for (lo, hi) in walls {
         if m[o] < lo[o] || m[o] > hi[o] {
@@ -1134,16 +1266,63 @@ mod tests {
             ([5925.0, -500.0], [6075.0, 12000.0]),
             ([8000.0, 0.0], [8200.0, 5000.0]),
         ];
-        let p = wall_dimension(&[[6300.0, 0.0], [6300.0, 9000.0]], &walls, 50.0);
+        let p = wall_dimension(&[[6300.0, 0.0], [6300.0, 9000.0]], &walls, 50.0, &[]);
         let text = p.iter().find_map(|x| match x {
             Prim::Text { text, .. } => Some(text.clone()),
             _ => None,
         });
         assert_eq!(text.as_deref(), Some("225"));
         // schräger Abschnitt: kein Mass
-        assert!(wall_dimension(&[[0.0, 0.0], [3000.0, 3000.0]], &walls, 50.0).is_empty());
+        assert!(wall_dimension(&[[0.0, 0.0], [3000.0, 3000.0]], &walls, 50.0, &[]).is_empty());
         // keine Wand im Bereich: kein Mass
-        assert!(wall_dimension(&[[20000.0, 0.0], [20000.0, 3000.0]], &walls, 50.0).is_empty());
+        assert!(wall_dimension(&[[20000.0, 0.0], [20000.0, 3000.0]], &walls, 50.0, &[]).is_empty());
+    }
+
+    fn dim_y(prims: &[Prim]) -> f64 {
+        prims
+            .iter()
+            .find_map(|x| match x {
+                Prim::Line {
+                    class: "dim", pts, ..
+                } => Some(pts[0][1]),
+                _ => None,
+            })
+            .expect("Masslinie")
+    }
+
+    #[test]
+    fn wall_dimension_moves_off_labels() {
+        let walls = [([5925.0, -500.0], [6075.0, 12000.0])];
+        let axis = [[6300.0, 0.0], [6300.0, 9000.0]];
+        // frei: auf einem Drittel
+        let free = wall_dimension(&axis, &walls, 50.0, &[]);
+        assert!((dim_y(&free) - 3000.0).abs() < 1e-9);
+        // Beschriftung eines Nachbarkanals auf einem Drittel → zwei Drittel
+        let label = [([6000.0, 2800.0], [7000.0, 3200.0])];
+        let moved = wall_dimension(&axis, &walls, 50.0, &label);
+        assert!((dim_y(&moved) - 6000.0).abs() < 1e-9);
+        // alles belegt → bleibt auf einem Drittel
+        let all = [([5000.0, -1000.0], [8000.0, 10000.0])];
+        let kept = wall_dimension(&axis, &walls, 50.0, &all);
+        assert!((dim_y(&kept) - 3000.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn room_stamp_avoids_ducts() {
+        let room = ([0.0, 0.0], [6000.0, 4000.0]);
+        let text = "3.001 Technik 12.00 m²";
+        let size = 125.0;
+        // frei: oben mittig wie bisher
+        let top = room_stamp_at(room, text, size, &[]);
+        assert_eq!(top, [3000.0, 4000.0 - 2.4 * size]);
+        // Kanal quer durch den oberen Raumteil → Stempel darunter, frei
+        let duct = [([-100.0, 3000.0], [6100.0, 4100.0])];
+        let at = room_stamp_at(room, text, size, &duct);
+        assert!(at[1] < 3000.0 - size / 2.0, "{at:?}");
+        assert!(!hits(&text_box(at, text, size, 0.0), &duct));
+        // Raum ganz belegt → bleibt oben
+        let full = [([-100.0, -100.0], [6100.0, 4100.0])];
+        assert_eq!(room_stamp_at(room, text, size, &full), top);
     }
 
     #[test]
