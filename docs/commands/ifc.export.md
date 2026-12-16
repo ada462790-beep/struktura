@@ -28,7 +28,7 @@ bereitet Klassen, Typen, Ports, Systeme und Körper auf; der IFC-Worker schreibt
 - GlobalIds: Elemente aus der eigenen UUID, abgeleitete Objekte (Ports, Typen, Beziehungen) als
   UUIDv5 aus Eltern-UUID und benannter Rolle. Gleicher Stand → gleicher Dateiinhalt (fester Kopf).
 - Antwort: `path`, `profile`, `schema`, `elements`, `types`, `systems`, `ports`, `connections`,
-  `state`, `model_hash`, `report.entries[]`; nach dem Schreiben zusätzlich `applied` {path, bytes,
+  `state`, `model_hash`, `tmp` (Ablage bis zum Schreiben, je Aufruf eigen), `report.entries[]`; nach dem Schreiben zusätzlich `applied` {path, bytes,
   hash, entities, validation {errors, sample}} (Schemaprüfung IfcOpenShell, blockiert nicht).
 
 ## Fehler
