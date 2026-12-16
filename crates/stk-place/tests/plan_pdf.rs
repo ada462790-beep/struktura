@@ -309,6 +309,21 @@ fn parts_get_position_numbers_and_table() {
         );
     }
     assert!(text.contains(">600 m³/h</text>"), "Volumenstrom am Symbol");
+    // Paket 68: Der senkrechte Strang ist durch die Klappen in drei Stücke geteilt; beschriftet
+    // und vermasst wird nur das längste (dazu der waagrechte Kanal).
+    assert_eq!(
+        text.matches(">ZUL-1  Ø250  UK +2.60</text>").count(),
+        2,
+        "eine Beschriftung je Strang"
+    );
+    let masses: Vec<&str> = svg["result"]["refs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter(|r| r.ends_with(".mass"))
+        .collect();
+    assert_eq!(masses.len(), 1, "ein Mass je Strang: {masses:?}");
     let pl = plan(&mut s, json!({"name": "Positionen"}))
         .unwrap_or_else(|e| panic!("{e}"))["result"]["id"]
         .as_str()

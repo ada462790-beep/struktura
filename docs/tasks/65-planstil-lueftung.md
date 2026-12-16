@@ -31,8 +31,10 @@ zum ersten Beispiel-PDF (Kanal als dicker blauer Balken, «das Schlechteste»).
 - **Nachtrag Paket 67:** Positionskreis an jedem Bauteil, Positionstabelle (Pos, Art, Fabrikat,
   Typ, Grösse, Menge) über dem Plankopf; `positions` in den Antworten von `pdf.export` und
   `view.render_svg`. Gruppierung nach Art, Typname, Grösse, Hersteller (Claude-Entscheid).
-  Volumenstrom am Symbol statt Kurz-ID. Bekannt: Kurze Kanalstücke zwischen zwei Bauteilen
-  bekommen je eine eigene Beschriftung und Masslinie (wird mit den ganzen Massketten bereinigt).
+  Volumenstrom am Symbol statt Kurz-ID.
+- **Nachtrag Paket 68:** Ein Strang = gerade Stücke gleichen Teilsystems, gleichen Ø, gleicher
+  Achse und Höhe mit Lücken ≤ 2 m; nur das längste Stück wird beschriftet und vermasst
+  (`planstil::quiet_runs`). Volumenstrom rechts neben dem Bauteil statt über dem Kanal.
 - **Offen** (Reihenfolge aus der Stilanalyse): ganze Massketten (mehrere Masse in Reihe,
   Achsraster, ein Mass je Strang), Durchlass-/Gerätesymbole aus Hersteller-IFC, Hinweis-Box,
   Etappenlinien, Umfahrzonen, Architektur-Hintergrund aus DWG/PDF, Firmenblock im Plankopf.

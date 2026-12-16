@@ -423,15 +423,90 @@ pub(crate) fn part(
         .flatten()
         .and_then(|c| c.data["flow"].as_str())
     {
+        // rechts neben dem Symbol, ausserhalb des Kanals (Text wird mittig gesetzt)
+        let text = flow.replace("m3/", "m³/");
+        let half = text.chars().count() as f64 * 0.5 * LABEL / 2.0;
         out.push(Prim::Text {
             class: Some("label"),
-            at: [(lo[0] + hi[0]) / 2.0, hi[1] + 2.0 * scale],
-            text: flow.replace("m3/", "m³/"),
+            at: [hi[0] + (2.0 + half) * scale, (lo[1] + hi[1]) / 2.0],
+            text,
             size: Some(LABEL * scale),
             rot: 0.0,
         });
     }
     out
+}
+
+/// Gerade Kanal-/Rohrstücke, die keine eigene Beschriftung und kein eigenes Mass bekommen: Liegen
+/// mehrere gerade Stücke desselben Teilsystems mit gleichem Ø auf derselben Achse (z. B. zwischen
+/// zwei Klappen) und höchstens 2 m auseinander, beschriftet und vermasst der Plan nur das längste
+/// – wie ein Strang in Montageplänen.
+pub(crate) fn quiet_runs(
+    st: &State,
+    items: &[(stk_model::EntityId, [[f64; 3]; 2], f64)],
+) -> std::collections::BTreeSet<stk_model::EntityId> {
+    type Key = (&'static str, Option<String>, i64, [i64; 2], i64, i64);
+    let mut groups: BTreeMap<Key, Vec<(f64, f64, stk_model::EntityId)>> = BTreeMap::new();
+    for (id, [a, b], d) in items {
+        let Some(e) = st.entity(id) else { continue };
+        let a2 = [a[0], a[1]];
+        let b2 = [b[0], b[1]];
+        let l = len(sub(b2, a2));
+        if l < 1.0 {
+            continue;
+        }
+        let mut dir = unit(sub(b2, a2));
+        if dir[0] < -1e-9 || (dir[0].abs() <= 1e-9 && dir[1] < 0.0) {
+            dir = mul(dir, -1.0);
+        }
+        let n = perp(dir);
+        let off = a2[0] * n[0] + a2[1] * n[1];
+        let (t0, t1) = {
+            let (p, q) = (
+                a2[0] * dir[0] + a2[1] * dir[1],
+                b2[0] * dir[0] + b2[1] * dir[1],
+            );
+            (p.min(q), p.max(q))
+        };
+        let key = (
+            class_of(st, e),
+            subsystem_name(st, e),
+            d.round() as i64,
+            [
+                (dir[0] * 1000.0).round() as i64,
+                (dir[1] * 1000.0).round() as i64,
+            ],
+            off.round() as i64,
+            ((a[2] + b[2]) / 2.0).round() as i64,
+        );
+        groups.entry(key).or_default().push((t0, t1, *id));
+    }
+    let mut quiet = std::collections::BTreeSet::new();
+    for mut v in groups.into_values() {
+        v.sort_by(|x, y| x.0.total_cmp(&y.0).then(x.2.cmp(&y.2)));
+        let mut cluster: Vec<(f64, f64, stk_model::EntityId)> = Vec::new();
+        let mut end = f64::NEG_INFINITY;
+        let flush = |c: &mut Vec<(f64, f64, stk_model::EntityId)>,
+                     q: &mut std::collections::BTreeSet<stk_model::EntityId>| {
+            if let Some(best) = c
+                .iter()
+                .max_by(|x, y| (x.1 - x.0).total_cmp(&(y.1 - y.0)).then(y.2.cmp(&x.2)))
+                .map(|x| x.2)
+            {
+                q.extend(c.iter().map(|x| x.2).filter(|i| *i != best));
+            }
+            c.clear();
+        };
+        for it in v {
+            if !cluster.is_empty() && it.0 - end > 2000.0 {
+                flush(&mut cluster, &mut quiet);
+            }
+            end = end.max(it.1);
+            cluster.push(it);
+        }
+        flush(&mut cluster, &mut quiet);
+    }
+    quiet
 }
 
 /// Deutsche Bezeichnung der Katalogkategorie für die Spalte «Art».

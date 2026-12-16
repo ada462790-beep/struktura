@@ -10,7 +10,9 @@ rot, Rücklauf blau, Kondensat violett) und strichpunktierter Achse; Dämmung ge
 mit echtem Radius; Flexrohre mit Querstrichen; Beschriftung «Teilsystem Ø UK» parallel zum Kanal
 (UK ab FBOK in m); Masslinie blau von der nächsten parallelen Wandfläche zur Achse jedes
 geraden, achsparallelen Kanals ab 1 m (Mass in mm ohne Einheit, Schrägstriche an den Enden);
-Bauteile mit Positionskreis (Ø 6 mm, Hinweisstrich) und Volumenstrom am Symbol, darüber dem
+Liegen mehrere gerade Stücke desselben Teilsystems mit gleichem Ø auf einer Achse (z. B. zwischen
+zwei Klappen, Lücken bis 2 m), wird nur das längste beschriftet und vermasst. Bauteile mit
+Positionskreis (Ø 6 mm, Hinweisstrich) und Volumenstrom rechts neben dem Symbol, darüber dem
 Plankopf die Positionstabelle «Pos, Art, Fabrikat, Typ, Grösse, Menge». Gleicher Katalogtyp und
 gleiche Grösse ergeben eine Position; nummeriert nach Art, Typ und Grösse. Name und Fabrikat
 kommen aus dem ins Projekt geladenen Katalogtyp (`library.load`), sonst stehen Typschlüssel und
