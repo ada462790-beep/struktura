@@ -1,6 +1,6 @@
 //! Eigener Leser für ASCII-DXF (Paket 71), ohne fremde Bibliothek: Gruppencode-Paare, Abschnitte
 //! HEADER (`$INSUNITS`), BLOCKS und ENTITIES. Gelesen werden LINE, LWPOLYLINE (mit Bögen über
-//! `bulge`), POLYLINE/VERTEX, CIRCLE, ARC, TEXT, MTEXT und INSERT (Blöcke mit Lage, Massstab und
+//! `bulge`), POLYLINE/VERTEX, CIRCLE, ARC, ELLIPSE, 3DFACE, TEXT, MTEXT und INSERT (Blöcke mit Lage, Massstab und
 //! Drehung, verschachtelt bis Tiefe 8). Bögen und Kreise werden in Schritten von höchstens 10°
 //! als Linienzug angenähert, damit die Unterlage deterministisch und einfach zu zeichnen ist.
 //! Texte aus der Datei sind Daten, nie Anweisungen (K09).
@@ -355,6 +355,28 @@ impl Reader<'_> {
                         self.poly(layer, arc(c, r, a0, a1), false, tf)?;
                     }
                 }
+                "ELLIPSE" => {
+                    // Mitte 10/20, Hauptachse 11/21 relativ, Verhältnis 40, Parameter 41/42 (rad)
+                    if let (Some(c), Some(m), Some(ratio)) = (xy(10, 20), xy(11, 21), e.f(40)) {
+                        let t0 = e.f(41).unwrap_or(0.0);
+                        let mut t1 = e.f(42).unwrap_or(std::f64::consts::TAU);
+                        while t1 <= t0 {
+                            t1 += std::f64::consts::TAU;
+                        }
+                        let minor = [-m[1] * ratio, m[0] * ratio];
+                        let n = ((t1 - t0).to_degrees() / 10.0).ceil().max(1.0) as usize;
+                        let pts: Vec<[f64; 2]> = (0..=n)
+                            .map(|k| {
+                                let t = t0 + (t1 - t0) * k as f64 / n as f64;
+                                [
+                                    c[0] + m[0] * t.cos() + minor[0] * t.sin(),
+                                    c[1] + m[1] * t.cos() + minor[1] * t.sin(),
+                                ]
+                            })
+                            .collect();
+                        self.poly(layer, pts, false, tf)?;
+                    }
+                }
                 "3DFACE" => {
                     let p = |a: i32, b: i32, c: i32| -> Option<[f64; 3]> {
                         let q = tf.apply([e.f(a)?, e.f(b)?]);
@@ -386,8 +408,40 @@ impl Reader<'_> {
                             .collect();
                         let text = clean_text(&raw);
                         if !text.is_empty() {
-                            let rot = e.f(50).unwrap_or(0.0) + tf.rot;
-                            let at = tf.apply(p);
+                            let own = e.f(50).unwrap_or(0.0);
+                            let rot = own + tf.rot;
+                            // Gezeichnet wird mittig; DXF-Text ist links ausgerichtet (TEXT ohne
+                            // 72/73, MTEXT Anfügepunkt 71 = 1/4/7). Mitte ≈ halbe Textbreite weiter
+                            // (Helvetica ≈ 0,5 × Höhe je Zeichen).
+                            let half = text.chars().count() as f64 * 0.5 * h / 2.0;
+                            let (h72, v73) = (e.f(72).unwrap_or(0.0), e.f(73).unwrap_or(0.0));
+                            let anchor = match e.kind.as_str() {
+                                "TEXT" if h72 != 0.0 || v73 != 0.0 => match xy(11, 21) {
+                                    // ausgerichtet: 11/21 ist der Ausrichtepunkt
+                                    Some(q) if h72 == 1.0 || h72 == 4.0 => q,
+                                    Some(q) if h72 == 2.0 => {
+                                        let a = own.to_radians();
+                                        [q[0] - half * a.cos(), q[1] - half * a.sin()]
+                                    }
+                                    Some(q) => {
+                                        let a = own.to_radians();
+                                        [q[0] + half * a.cos(), q[1] + half * a.sin()]
+                                    }
+                                    None => p,
+                                },
+                                "MTEXT" if matches!(e.f(71).map(|v| v as i64), Some(2 | 5 | 8)) => {
+                                    p
+                                }
+                                "MTEXT" if matches!(e.f(71).map(|v| v as i64), Some(3 | 6 | 9)) => {
+                                    let a = own.to_radians();
+                                    [p[0] - half * a.cos(), p[1] - half * a.sin()]
+                                }
+                                _ => {
+                                    let a = own.to_radians();
+                                    [p[0] + half * a.cos(), p[1] + half * a.sin()]
+                                }
+                            };
+                            let at = tf.apply(anchor);
                             let height = h * tf.s[1].abs();
                             self.push(
                                 layer,
@@ -583,6 +637,32 @@ mod tests {
         }
         match &d.layers["TXT"][1] {
             Item::Text { text, .. } => assert_eq!(text, "Technik Raum"),
+            it => panic!("{it:?}"),
+        }
+        // TEXT links ausgerichtet bei (1,1): Mitte ≈ 4 Zeichen × 0,5 × 0,25 / 2 weiter rechts
+        match &d.layers["TXT"][0] {
+            Item::Text { at, .. } => assert!(
+                (at[0] - 1.25).abs() < 1e-9 && (at[1] - 1.0).abs() < 1e-9,
+                "{at:?}"
+            ),
+            it => panic!("{it:?}"),
+        }
+    }
+
+    #[test]
+    fn ellipse_points_lie_on_ellipse() {
+        // Mitte (1,1), Hauptachse 2 entlang x, Verhältnis 0,5 → Halbachsen 2 und 1
+        let body =
+            "0\nELLIPSE\n8\nE\n10\n1\n20\n1\n11\n2\n21\n0\n40\n0.5\n41\n0\n42\n6.283185307179586\n";
+        let d = parse(dxf(body).as_bytes()).expect("dxf");
+        match &d.layers["E"][0] {
+            Item::Poly { pts, .. } => {
+                assert!(pts.len() >= 36);
+                for p in pts {
+                    let v = ((p[0] - 1.0) / 2.0).powi(2) + (p[1] - 1.0).powi(2);
+                    assert!((v - 1.0).abs() < 1e-9, "{p:?}");
+                }
+            }
             it => panic!("{it:?}"),
         }
     }

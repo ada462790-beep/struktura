@@ -46,6 +46,11 @@ zum ersten Beispiel-PDF (Kanal als dicker blauer Balken, «das Schlechteste»).
   Unterlage `UL-…` mit Linien-Blob, hellgrau im Plan. 3D-DXF: Schnitt (`cut`) oder Draufsicht.
   Geprüft lokal mit der Nova-3D-DXF des Auftraggebers (109 303 3DFACE, 108 k Kanten, Import 3,3 s,
   PDF 0,8 s); die Datei kommt nicht ins Repo. Session lädt Unterlagen-Blobs für Planer vor.
+- **Nachtrag Paket 72:** DXF-Leser mit ELLIPSE und Textausrichtung (TEXT 72/73 mit 11/21,
+  MTEXT 71; links ausgerichtete Texte um die halbe Breite versetzt, weil Pläne Text mittig setzen).
+  Geprüft lokal mit dem Architekten-DWG des Auftraggebers (mit LibreDWG `dwg2dxf` als lokalem
+  Werkzeug nach DXF gewandelt, nicht im Repo, nicht gelinkt): 8061 Elemente, 0,3 s; Wände, Türen,
+  Sanitär, Treppe, Raumstempel und Masse kommen sauber. DWG direkt (`dwg.import`, I3) bleibt offen.
 - **Offen** (Reihenfolge aus der Stilanalyse): ganze Massketten (mehrere Masse in Reihe,
   Achsraster, ein Mass je Strang), Durchlass-/Gerätesymbole aus Hersteller-IFC, Hinweis-Box,
   Etappenlinien, Umfahrzonen, Architektur-Hintergrund aus DWG/PDF, Firmenblock im Plankopf.
