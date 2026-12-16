@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 73,
+  "implemented": 74,
   "commands": [
     {
       "command": "ahu.check",
@@ -10516,7 +10516,67 @@
     },
     {
       "command": "space.create",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "level": "level:3.OG",
+            "name": "Technik",
+            "number": "3.001",
+            "height": "2600 mm",
+            "boundary": [
+              {
+                "xyz": [
+                  "0 mm",
+                  "0 mm",
+                  "0 mm"
+                ]
+              },
+              {
+                "xyz": [
+                  "4000 mm",
+                  "0 mm",
+                  "0 mm"
+                ]
+              },
+              {
+                "xyz": [
+                  "4000 mm",
+                  "3000 mm",
+                  "0 mm"
+                ]
+              },
+              {
+                "xyz": [
+                  "0 mm",
+                  "3000 mm",
+                  "0 mm"
+                ]
+              }
+            ]
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "id": "RM-0001",
+              "name": "Technik",
+              "number": "3.001",
+              "level": "3.OG",
+              "area": {
+                "value": 12.0,
+                "unit": "m2"
+              },
+              "perimeter": "14000 mm",
+              "height": "2600 mm",
+              "volume": {
+                "value": 31.2,
+                "unit": "m3"
+              },
+              "corners": 4,
+              "source": "boundary"
+            }
+          }
+        }
+      ],
       "purpose": "Raum aus Begrenzung oder Punkt anlegen",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -10525,10 +10585,68 @@
       "profiles": [
         "architektur"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "SpaceCreate",
+        "description": "Raum aus Begrenzung oder Punkt anlegen.",
+        "type": "object",
+        "properties": {
+          "level": {
+            "description": "Geschoss, z. B. `level:EG`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "boundary": {
+            "description": "Umriss als Folge von PointRef (C §6.0), mindestens 3, ohne Wiederholung des ersten Punkts.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": true,
+            "minItems": 3,
+            "maxItems": 500
+          },
+          "point": {
+            "description": "Punkt im Raum (PointRef); der Raum ist der geschlossene Bereich zwischen den Wänden."
+          },
+          "name": {
+            "description": "Raumname, z. B. «Küche».",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "number": {
+            "description": "Raumnummer, z. B. «3.012».",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "height": {
+            "description": "Lichte Höhe ab FBOK; ohne Angabe bis FBOK des nächsten Geschosses."
+          }
+        },
+        "required": [
+          "level",
+          "name"
+        ],
+        "$id": "struktura://command/space.create/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/space.create/v1/output"
+      },
       "mcp_name": "space_create"
     },
     {

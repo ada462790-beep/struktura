@@ -28,6 +28,7 @@ pub mod section;
 pub mod select;
 pub mod setslope;
 pub mod snap;
+pub mod space;
 pub mod svg;
 pub mod system;
 pub mod topology;
@@ -131,6 +132,10 @@ pub fn planners() -> Vec<(
         ),
         ("pipe.update", std::sync::Arc::new(pipe::PipeUpdatePlanner)),
         ("wall.create", std::sync::Arc::new(wall::WallCreatePlanner)),
+        (
+            "space.create",
+            std::sync::Arc::new(space::SpaceCreatePlanner),
+        ),
         (
             "pipe.set_slope",
             std::sync::Arc::new(setslope::PipeSetSlopePlanner),
