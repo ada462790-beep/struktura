@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 69,
+  "implemented": 71,
   "commands": [
     {
       "command": "ahu.check",
@@ -377,7 +377,20 @@
     },
     {
       "command": "audit.verify",
-      "examples": [],
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "ok": true,
+            "result": {
+              "intact": true,
+              "entries": 2,
+              "checked": 2,
+              "broken_at": null
+            }
+          }
+        }
+      ],
       "purpose": "Integrität der Audit-Kette prüfen",
       "level": "lesen",
       "side_effect": "keiner",
@@ -386,10 +399,26 @@
       "profiles": [
         "admin"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AuditVerify",
+        "description": "Hash-Kette des Audits prüfen (K09).",
+        "type": "object",
+        "$id": "struktura://command/audit.verify/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/audit.verify/v1/output"
+      },
       "mcp_name": "audit_verify"
     },
     {
@@ -7643,17 +7672,52 @@
     },
     {
       "command": "permission.describe",
-      "examples": [],
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "ok": true,
+            "result": {
+              "kind": "agent",
+              "level": "vorschlagen",
+              "allowed_levels": [
+                "lesen",
+                "vorschlagen"
+              ],
+              "mode": "vorschlagen",
+              "writes": "proposal",
+              "apply_needs_confirmation": true,
+              "approver_policy": null
+            }
+          }
+        }
+      ],
       "purpose": "Eigene Stufe, Modus, Policy und Bestätigungsregeln",
       "level": "lesen",
       "side_effect": "keiner",
       "job": false,
       "milestone": "I1",
       "profiles": [],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "PermissionDescribe",
+        "description": "Eigene Stufe, Modus, Policy und Bestätigungsregeln der Sitzung.",
+        "type": "object",
+        "$id": "struktura://command/permission.describe/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/read/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/permission.describe/v1/output"
+      },
       "mcp_name": "permission_describe"
     },
     {
