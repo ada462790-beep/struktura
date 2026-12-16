@@ -837,6 +837,11 @@ impl<C: Clock + Clone> Session<C> {
             "ref_model.align" => serde_json::from_value::<crate::align::RefModelAlign>(own)
                 .map_err(de)?
                 .plan(&mut ctx)?,
+            "ref_model.map_levels" => {
+                serde_json::from_value::<crate::maplevels::RefModelMapLevels>(own)
+                    .map_err(de)?
+                    .plan(&mut ctx)?
+            }
             other => match (external, prepared) {
                 (Some(p), Some(data)) => p.plan(own, data, &mut ctx)?,
                 _ => return Err(CommandError::internal(&format!("kein Planer für {other}"))),

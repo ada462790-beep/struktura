@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 71,
+  "implemented": 72,
   "commands": [
     {
       "command": "ahu.check",
@@ -9407,7 +9407,35 @@
     },
     {
       "command": "ref_model.map_levels",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "ref_model": "ref_model:arch",
+            "pairs": [
+              {
+                "ifc_level": "2.OG",
+                "level": "level:3.OG"
+              }
+            ]
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "ref_model": "arch",
+              "mode": "keep",
+              "changed": 1,
+              "unmapped": 3,
+              "levels": [
+                {
+                  "ifc_name": "2.OG",
+                  "mapped_to": "GE-0002",
+                  "level_name": "3.OG"
+                }
+              ]
+            }
+          }
+        }
+      ],
       "purpose": "Referenz-Geschosse eigenen Geschossen zuordnen",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -9416,10 +9444,104 @@
       "profiles": [
         "interop"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "RefModelMapLevels",
+        "description": "Referenz-Geschosse eigenen Geschossen zuordnen.",
+        "type": "object",
+        "properties": {
+          "ref_model": {
+            "description": "Referenzmodell, z. B. `ref_model:arch_v7`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "description": "Automatik vor den Paaren; ohne Angabe `keep` (mit Paaren) bzw. `auto` (ohne Paare).",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MapMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pairs": {
+            "description": "Einzelne Zuordnungen; sie gelten nach der Automatik.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/$defs/LevelPair"
+            },
+            "maxItems": 200
+          }
+        },
+        "$defs": {
+          "MapMode": {
+            "description": "Automatische Zuordnung vor den Paaren.",
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "by_name",
+                  "by_elevation"
+                ]
+              },
+              {
+                "description": "Erst nach Name, sonst nach Höhe.",
+                "type": "string",
+                "const": "auto"
+              },
+              {
+                "description": "Bisherige Zuordnung behalten, nur die Paare ändern.",
+                "type": "string",
+                "const": "keep"
+              }
+            ]
+          },
+          "LevelPair": {
+            "description": "Eine Zuordnung.",
+            "type": "object",
+            "properties": {
+              "ifc_level": {
+                "description": "IFC-Geschoss: Name in der Datei oder GlobalId.",
+                "type": "string",
+                "minLength": 1
+              },
+              "level": {
+                "description": "Eigenes Geschoss (z. B. `level:3.OG` oder `GS-0003`); `null` hebt die Zuordnung auf.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "ifc_level"
+            ]
+          }
+        },
+        "required": [
+          "ref_model"
+        ],
+        "$id": "struktura://command/ref_model.map_levels/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/ref_model.map_levels/v1/output"
+      },
       "mcp_name": "ref_model_map_levels"
     },
     {
