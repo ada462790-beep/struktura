@@ -108,3 +108,9 @@ oben) gegen Wände, Kanäle, Formstücke, Masse und Beschriftungen.
   als Kreis in Teilsystemfarbe mit Diagonale, ohne Beschriftung und ohne Mass.
 - Offen: Etagenbögen (15°/30°/45°) bekommen noch keinen Hinweis.
 - Prüfen: `vertical_bend_gets_note`.
+
+## Nachtrag Paket 80: Wandschraffur
+
+- Geschnittene Wände (eigene und Referenz) im Grundriss: Schraffur 45°, Abstand 1,5 mm auf dem
+  Papier, Strich 0,1 mm grau, auf den Wandumriss beschnitten (`planstil::hatch`).
+- Prüfen: Unit-Test `hatch_clips_to_wall`, Zusicherung in `vertical_bend_gets_note`.

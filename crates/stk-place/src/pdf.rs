@@ -182,6 +182,7 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
             "stage" => ("", "0.85 0 0", 0.0, false),
             "underlay" => ("", "0.7 0.7 0.7", 0.0, false),
             "wall-plan" => ("0.9 0.9 0.9", "0.45 0.45 0.45", 0.25, false),
+            "hatch" => ("", "0.55 0.55 0.55", 0.0, false),
             "space-plan" => ("1 1 1", "0.7 0.7 0.7", 0.13, false),
             "beam-plan" => ("", "0.6 0.6 0.6", 0.18, true),
             "sys-zul" => ("", "0.851 0.102 0.102", 0.0, false),

@@ -758,6 +758,11 @@ fn vertical_bend_gets_note() {
     );
     assert!(text.contains(">Bogen nach oben<"), "{els:?}");
     assert!(!text.contains(">Bogen nach unten<"));
+    // Paket 80: geschnittene Wände schraffiert
+    assert!(
+        text.contains(r#"<polyline class="hatch" data-ref="WD-0002""#),
+        "Wandschraffur"
+    );
     // im PDF ebenso
     let pl = plan(
         &mut s,
