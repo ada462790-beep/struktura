@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 72,
+  "implemented": 73,
   "commands": [
     {
       "command": "ahu.check",
@@ -12179,7 +12179,43 @@
     },
     {
       "command": "wall.create",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "level": "level:3.OG",
+            "start": {
+              "intersect": [
+                "grid:C",
+                "grid:1"
+              ]
+            },
+            "end": {
+              "intersect": [
+                "grid:C",
+                "grid:3"
+              ]
+            },
+            "thickness": "150 mm",
+            "height": "2600 mm",
+            "alignment": "side_a"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "id": "WD-0002",
+              "level": "3.OG",
+              "thickness": "150 mm",
+              "height": "2600 mm",
+              "bottom": "+0",
+              "top": "+2'600",
+              "sides": {
+                "a": "WD-0002.seite.a",
+                "b": "WD-0002.seite.b"
+              }
+            }
+          }
+        }
+      ],
       "purpose": "Wand zwischen zwei Referenzen/Punkten mit Typ und Höhenbezug",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -12188,10 +12224,104 @@
       "profiles": [
         "architektur"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "WallCreate",
+        "description": "Wand zwischen zwei Referenzen/Punkten mit Typ und Höhenbezug.",
+        "type": "object",
+        "properties": {
+          "level": {
+            "description": "Geschoss, auf dessen FBOK die Wand steht, z. B. `level:EG`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "start": {
+            "description": "Anfangspunkt (PointRef, C §6.0); z wird ignoriert."
+          },
+          "end": {
+            "description": "Endpunkt (PointRef, C §6.0); z wird ignoriert."
+          },
+          "thickness": {
+            "description": "Wanddicke, z. B. \"200 mm\"."
+          },
+          "height": {
+            "description": "Höhe ab Unterkante; ohne Angabe bis FBOK des nächsten Geschosses."
+          },
+          "base_offset": {
+            "description": "Unterkante relativ zur FBOK, positiv nach oben (z. B. \"-120 mm\" bis Rohboden)."
+          },
+          "alignment": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WallAlignment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "description": "Wandtyp als Bezeichnung, z. B. «Beton 200» (Katalog für Wandtypen folgt).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "name": {
+            "description": "Name, z. B. «Treppenhauswand».",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "$defs": {
+          "WallAlignment": {
+            "description": "Lage der Punkte zur Wand.",
+            "oneOf": [
+              {
+                "description": "Punkte auf der Wandachse.",
+                "type": "string",
+                "const": "axis"
+              },
+              {
+                "description": "Punkte auf Seite a (wie im Fang `WD-….seite.a`).",
+                "type": "string",
+                "const": "side_a"
+              },
+              {
+                "description": "Punkte auf Seite b.",
+                "type": "string",
+                "const": "side_b"
+              }
+            ]
+          }
+        },
+        "required": [
+          "level",
+          "start",
+          "end",
+          "thickness"
+        ],
+        "$id": "struktura://command/wall.create/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/wall.create/v1/output"
+      },
       "mcp_name": "wall_create"
     },
     {
