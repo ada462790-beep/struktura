@@ -247,6 +247,21 @@ pub(crate) fn draw(
         .get(pos + 1)
         .and_then(|l| l.2)
         .map_or(f64::INFINITY, |z| z * 1000.0);
+    // Decke des Geschosses für Steigleitungen: nächstes Geschoss, beim obersten die Oberkante
+    // der eigenen Wände
+    let ceiling = if top.is_finite() {
+        top
+    } else {
+        st.entities
+            .values()
+            .filter_map(|e| e.components.get("wall"))
+            .filter(|w| w.data["level"].as_str() == Some(level_sid.as_str()))
+            .filter_map(|w| Some(mm_of(&w.data["axis"]["start"][2])? + mm_of(&w.data["height"])?))
+            .fold(
+                f64::INFINITY,
+                |acc: f64, z| if acc.is_finite() { acc.max(z) } else { z },
+            )
+    };
     let lname = levels[pos]
         .0
         .name
@@ -274,6 +289,8 @@ pub(crate) fn draw(
     let mut runs: Vec<(String, Vec<[f64; 2]>)> = Vec::new();
     // Planstil: Bauteile für Positionsnummern (Kennung, Mitte, halbe Symbolgrösse)
     let mut parts: Vec<(String, [f64; 2], f64, stk_model::EntityId)> = Vec::new();
+    // Steigleitungen: (Schlüssel, Lage, Ø, Teilsystem-Art, läuft nach unten, läuft nach oben)
+    let mut risers: Vec<Riser> = Vec::new();
     // Bögen mit senkrechtem Schenkel: Hinweis «Bogen nach oben/unten»
     let mut bend_notes: Vec<(String, [f64; 2], f64, &str)> = Vec::new();
     // Oberkante der Durchlässe (mm), für die Höhenangabe «OK= … UKD»
@@ -448,6 +465,21 @@ pub(crate) fn draw(
             && line.iter().any(|p| p[2] > fbok);
         if !riser && !in_level(zmid) {
             continue;
+        }
+        // Steigleitung, die das Geschoss verlässt: Kasten «… (n.u./n.o.)»
+        let (down, up) = (
+            line.iter().any(|p| p[2] < fbok - 1.0),
+            line.iter().any(|p| p[2] > ceiling + 1.0),
+        );
+        if riser && labels && (down || up) {
+            risers.push((
+                lbl.clone(),
+                flat[0],
+                d,
+                crate::planstil::subsystem_kind(st, e).unwrap_or("?"),
+                down,
+                up,
+            ));
         }
         let mut lo = [
             line.iter().map(|p| p[0]).fold(f64::INFINITY, f64::min) - d / 2.0,
@@ -787,6 +819,48 @@ pub(crate) fn draw(
             }
         }
     }
+    // Planstil: Steigzonen-Kasten «FOL / AUL (n.u./n.o.)»; nahe beieinander liegende
+    // Steigleitungen mit gleicher Richtung teilen sich einen Kasten
+    if let (Some(sc), true) = (inp.plan, labels) {
+        let mut done = vec![false; risers.len()];
+        for i in 0..risers.len() {
+            if done[i] {
+                continue;
+            }
+            let (key, c0, d0, _, down, up) = &risers[i];
+            let mut group = vec![i];
+            for (j, r) in risers.iter().enumerate().skip(i + 1) {
+                let near = (r.1[0] - c0[0]).hypot(r.1[1] - c0[1]) <= 1000.0;
+                if !done[j] && near && r.4 == *down && r.5 == *up {
+                    group.push(j);
+                }
+            }
+            let mut kinds: Vec<&str> = Vec::new();
+            let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+            for &j in &group {
+                done[j] = true;
+                let r = &risers[j];
+                if !kinds.contains(&r.3) {
+                    kinds.push(r.3);
+                }
+                lo = [lo[0].min(r.1[0] - r.2 / 2.0), lo[1].min(r.1[1] - r.2 / 2.0)];
+                hi = [hi[0].max(r.1[0] + r.2 / 2.0), hi[1].max(r.1[1] + r.2 / 2.0)];
+            }
+            let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+            let half = ((hi[0] - lo[0]).max(hi[1] - lo[1]) / 2.0).max(d0 / 2.0);
+            let rows = [crate::planstil::riser_text(&kinds, *down, *up)];
+            let obstacles = label_obstacles(&shapes, key, sc);
+            let prims = crate::planstil::device_label(c, half, &rows, sc, &obstacles);
+            let (blo, bhi) = bounds_of(&crate::planstil::prim_boxes(&prims, 2.5 * sc, false));
+            shapes.push(Shape {
+                key: format!("{key}.steig"),
+                kind: "pos",
+                prims,
+                lo: blo,
+                hi: bhi,
+            });
+        }
+    }
     // Planstil: Hinweiskasten an Bögen mit senkrechtem Schenkel (vor den Massen, damit diese
     // ausweichen)
     if let (Some(sc), true) = (inp.plan, labels) {
@@ -799,7 +873,11 @@ pub(crate) fn draw(
                     && at[1] >= s.lo[1]
                     && at[1] <= s.hi[1]
             });
-            if on_part {
+            // Läuft der senkrechte Schenkel als Steigleitung weiter, sagt es deren Kasten
+            let on_riser = risers
+                .iter()
+                .any(|r| (r.1[0] - at[0]).hypot(r.1[1] - at[1]) < 1.0);
+            if on_part || on_riser {
                 continue;
             }
             let obstacles = label_obstacles(&shapes, key, sc);
@@ -1124,3 +1202,7 @@ fn bounds_of(boxes: &[crate::planstil::Bx]) -> ([f64; 2], [f64; 2]) {
     let pts: Vec<[f64; 2]> = boxes.iter().flat_map(|b| [b.0, b.1]).collect();
     bounds(&pts)
 }
+
+/// Steigleitung im Grundriss: (Schlüssel, Lage, Ø, Teilsystem-Art, läuft nach unten, läuft nach
+/// oben).
+type Riser = (String, [f64; 2], f64, &'static str, bool, bool);

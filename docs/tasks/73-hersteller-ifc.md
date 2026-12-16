@@ -114,3 +114,16 @@ oben) gegen Wände, Kanäle, Formstücke, Masse und Beschriftungen.
 - Geschnittene Wände (eigene und Referenz) im Grundriss: Schraffur 45°, Abstand 1,5 mm auf dem
   Papier, Strich 0,1 mm grau, auf den Wandumriss beschnitten (`planstil::hatch`).
 - Prüfen: Unit-Test `hatch_clips_to_wall`, Zusicherung in `vertical_bend_gets_note`.
+
+## Nachtrag Paket 81: Schreibweisen aus den Plänen des Auftraggebers
+
+Ausgelesen aus den Lüftungsplänen im Projektordner (288_*_LUE, A-003324_MON/AUS_TLU_*; nur die
+Schreibweisen, keine Inhalte ins Repo):
+- Steigleitungen: Doppelkreis, Kasten «FOL / AUL (n.u./n.o.)» – Teilsystem-Arten in der Reihenfolge
+  ZUL, ABL, FOL, AUL, dann (n.u.), (n.o.) oder (n.u./n.o.). Nahe Steigleitungen (≤ 1 m) mit gleicher
+  Richtung teilen sich einen Kasten. «Verlässt das Geschoss» = unter FBOK oder über der Decke
+  (nächstes Geschoss, beim obersten die Oberkante der eigenen Wände).
+- Durchlasshöhe: «OK= -30mm UKD», bündig «OK=UKD» (beides in den Plänen); darüber «OK= 15mm UKD»
+  (Pläne schreiben «OK= 15UKD», mm ergänzt wie bei den negativen Werten).
+- «Bogen nach oben/unten» nur noch, wenn der senkrechte Schenkel im Geschoss bleibt.
+- Prüfen: `riser_gets_note`, `vertical_bend_inside_level_gets_note`, Unit-Test `ukd_text_signs`.
