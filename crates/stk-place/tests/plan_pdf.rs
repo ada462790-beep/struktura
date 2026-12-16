@@ -338,16 +338,19 @@ fn parts_get_position_numbers_and_table() {
     assert_eq!(env["result"]["positions"][0]["count"], 2, "{env}");
     let k =
         String::from_utf8_lossy(&std::fs::read(d.path().join("pos.pdf")).expect("pdf")).to_string();
+    // Paket 83: je Position ein Kasten wie im Montageplan (Art:, Fabrikat:, Typ:, Menge:)
     for t in [
-        "(Pos)",
-        "(Fabrikat)",
-        "(Menge)",
+        "(Art:)",
+        "(Fabrikat:)",
+        "(Typ:)",
+        "(Menge:)",
+        "(2 Stk.)",
         "(Klappe)",
-        "(Testklappe rund)",
         "(Test)",
     ] {
-        assert!(k.contains(t), "Positionstabelle: {t}");
+        assert!(k.contains(t), "Positionskasten: {t}");
     }
+    assert!(k.contains("(Testklappe rund"), "Typ");
 }
 
 /// Paket 69: Luftdurchlass als schwarz gefülltes Quadrat in Frontplattengrösse mit «Ø 160» und
