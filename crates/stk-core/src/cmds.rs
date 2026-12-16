@@ -670,6 +670,30 @@ pub struct ConfirmationGrant {
     pub comment: Option<String>,
 }
 
+/// Eigene Stufe, Modus, Policy und Bestätigungsregeln der Sitzung.
+#[command(name = "permission.describe", level = "lesen", side_effect = "keiner", milestone = "I1", profiles = [], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PermissionDescribe {}
+
+impl Execute for PermissionDescribe {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+
+/// Hash-Kette des Audits prüfen (K09).
+#[command(name = "audit.verify", level = "lesen", side_effect = "keiner", milestone = "I1", profiles = ["admin"], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AuditVerify {}
+
+impl Execute for AuditVerify {
+    fn execute(self, _: &Context) -> Result<Value, CommandError> {
+        via_session()
+    }
+}
+
 /// Bestätigungsanfrage ablehnen; nur Mensch (bzw. signierte Policy headless).
 #[command(name = "confirmation.deny", level = "uebernehmen", side_effect = "Projektdaten", milestone = "I1", profiles = [], output = Value)]
 #[derive(Debug, Deserialize, JsonSchema)]

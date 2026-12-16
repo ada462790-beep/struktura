@@ -86,6 +86,8 @@ const SESSION_READS: &[&str] = &[
     "proposal.check",
     "confirmation.list",
     "confirmation.status",
+    "audit.verify",
+    "permission.describe",
 ];
 
 /// Referenzentitäten sind schreibgeschützt (A20): nur `ifc.import` und `ref_model.*` ändern sie.
@@ -557,6 +559,8 @@ impl<C: Clock + Clone> Session<C> {
             }
             "proposal.check" => self.proposal_check(input)?,
             "confirmation.list" => self.confirmation_list(input)?,
+            "audit.verify" => self.audit_verify()?,
+            "permission.describe" => self.permission_describe(),
             "confirmation.status" => {
                 let sid = input["confirmation"].as_str().unwrap_or_default();
                 let c = self.confirmation_row(sid)?;
@@ -1563,6 +1567,71 @@ impl<C: Clock + Clone> Session<C> {
             "comment": c.data.get("comment").cloned().unwrap_or(Value::Null),
             "export": c.data.get("export").cloned().unwrap_or(Value::Null),
         })
+    }
+
+    /// Stufe, Modus, Policy und die Bestätigungsregeln, wie die Sitzung sie anwendet (Z14, K07).
+    fn permission_describe(&self) -> Value {
+        let agent = self.principal.author.kind == AuthorKind::Agent;
+        let rank = rank(&self.principal.level);
+        let vorschlagen = self.principal.mode == Mode::Vorschlagen;
+        let policy = self.approver.as_ref().map(|a| {
+            json!({
+                "policy_id": a.policy_id,
+                "valid_until": a.valid_until,
+                "confirms": a.confirm.reasons,
+                "only_entity_kinds": a.confirm.only_entity_kinds,
+                "max_deletions": a.confirm.max_deletions,
+            })
+        });
+        let covered = |r: &str| {
+            self.approver
+                .as_ref()
+                .is_some_and(|a| a.confirm.reasons.iter().any(|x| x == r))
+        };
+        let rule = |reason: &str, text: &str, applies: bool| json!({"reason": reason, "rule": text, "applies": applies, "policy_confirms": applies && covered(reason)});
+        json!({
+            "principal": self.principal.author.id,
+            "kind": if agent { "agent" } else { "human" },
+            "level": self.principal.level,
+            "allowed_levels": LEVELS[..=rank],
+            "mode": if vorschlagen { "vorschlagen" } else { "ausfuehren" },
+            "writes": "proposal",
+            "apply_needs_confirmation": agent && vorschlagen,
+            "profile": self.profiles,
+            "approver_policy": policy,
+            "confirmation_rules": [
+                rule("accept_in_mode_vorschlagen", "Ein Agent im Modus vorschlagen übernimmt einen Vorschlag nur mit Bestätigung durch einen Menschen.", agent && vorschlagen),
+                rule("deletions_over_20", "Übernahmen eines Agenten mit mehr als 20 Löschungen brauchen eine Bestätigung.", agent),
+                rule("file_export", "Befehle mit Seiteneffekt Datei (z. B. ifc.export) brauchen für Agenten eine Bestätigungsanfrage BS-….", agent),
+            ],
+            "decides_confirmations": !agent,
+            "tainted": false,
+        })
+    }
+
+    /// Hash-Kette des Audits prüfen. Ein Bruch ist ein Befund, kein Fehler des Befehls.
+    fn audit_verify(&self) -> Result<Value, CommandError> {
+        let store = self.actor.store();
+        let total: i64 = store
+            .sql()
+            .query_row("SELECT count(*) FROM audit", [], |r| r.get(0))
+            .map_err(|e| {
+                CommandError::new(ErrorCode::E_INTERNAL, format!("Audit nicht lesbar: {e}"))
+            })?;
+        match store.verify_audit() {
+            Ok(n) => Ok(json!({"intact": true, "entries": n, "checked": n, "broken_at": null})),
+            Err(stk_store::StoreError::AuditBroken(seq)) => Ok(json!({
+                "intact": false,
+                "entries": total,
+                "checked": seq - 1,
+                "broken_at": seq,
+                "hint": format!("Eintrag {seq} passt nicht zur Kette: Das Audit wurde ausserhalb von Struktura verändert. Projektdatei aus einer Sicherung prüfen."),
+            })),
+            Err(e) => Err(CommandError::new(
+                ErrorCode::E_INTERNAL,
+                format!("Audit nicht prüfbar: {e}"),
+            )),
+        }
     }
 
     fn confirmation_list(&mut self, input: &Value) -> Result<Value, CommandError> {
