@@ -95,3 +95,42 @@ fn doc_examples_run() {
         assert_eq!(env["ok"], json!(true));
     }
 }
+
+#[test]
+fn pipes_drawn_single_line_with_slope_label() {
+    let Some((_d, mut s)) = session() else { return };
+    s.call(
+        "system.create",
+        json!({"name": "Heizung", "medium": "water", "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    s.call(
+        "system.create_subsystem",
+        json!({"system": "AN-0002", "kind": "VL", "name": "VL-1", "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    s.call(
+        "pipe.create_polyline",
+        json!({"type": "lib:test.press.rohr", "size": "20", "system": "SY-0002",
+               "route": {"points": [{"xyz": ["1000 mm", "1000 mm", "0 mm"]},
+                                    {"xyz": ["5000 mm", "1000 mm", "0 mm"]},
+                                    {"xyz": ["5000 mm", "3000 mm", "0 mm"]}],
+                         "height": {"edge": "axis", "datum": "DE-0001.uk", "offset": "-200 mm"}},
+               "slope": {"value": "1 %"}, "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let r = render(
+        &mut s,
+        json!({"level": "level:\"3.OG\"", "reference": false}),
+    );
+    assert_eq!(r["counts"]["pipes"], json!(2), "{r}");
+    assert_eq!(r["counts"]["fittings"], json!(1), "{r}");
+    assert_eq!(r["counts"]["ducts"], json!(0), "{r}");
+    let svg = r["svg"].as_str().expect("svg");
+    // Ø 22 mm → Mindeststrichstärke 30 mm.
+    assert!(
+        svg.contains(r#"<polyline class="pipe" data-ref="EL-0001" stroke-width="30""#),
+        "{svg}"
+    );
+    assert!(svg.contains(">EL-0001 1 %<"), "{svg}");
+}
