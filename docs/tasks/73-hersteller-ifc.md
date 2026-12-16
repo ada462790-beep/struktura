@@ -61,3 +61,11 @@ Vorbild: Montagepläne 288_EG_LUE (ComfoAir 180). Umgesetzt:
 - Beschriftungskasten rechts neben dem Gerät mit Hinweisstrich: «Lüftungsgerät», «Fabrikat …»,
   «Typ …», «Volumenstrom …» (aus `design.flow`). Er ersetzt beim Gerät den Positionskreis; die
   Positionstabelle führt das Gerät weiter.
+
+## Nachtrag Paket 75: Kanäle am Gerät, Kasten am freien Platz
+
+Geprüft: Kanal unter der Decke + `connector.connect` von einem Gerätestutzen (oben, +z) ergibt eine
+L-Verbindung mit senkrechtem Stück, Bogen und Nippel – kein neuer Befehl nötig. Beispiel mit vier
+Strängen ZUL/ABL/AUL/FOL an einer ComfoAir Q350 (ausserhalb Repo). Der Gerätekasten überdeckte dabei
+Kanäle; er sucht jetzt den ersten freien Platz (rechts, unten bündig links/mittig/rechts, links,
+oben) gegen Wände, Kanäle, Formstücke, Masse und Beschriftungen.

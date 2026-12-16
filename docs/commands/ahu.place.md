@@ -21,6 +21,10 @@ des Grundrisses an der Unterkante.
   Tiefe (Spalten `b` und `t`), die Stutzen als Doppelkreis mit Mittelkreuz in der Farbe des
   zugeordneten Teilsystems (ZUL rot, ABL gelb, AUL grün, FOL blau), daneben ein Kasten
   «Lüftungsgerät / Fabrikat / Typ / Volumenstrom»; in der Positionstabelle als Art «Gerät».
+- Kanäle anschliessen: Kanal unter der Decke legen (`duct.create`/`duct.create_polyline`), dann
+  `connector.connect {"a": "GR-0001.port[a]", "b": "<EL>.port[a]"}` – der Kern setzt das
+  senkrechte Stück, den Bogen und den Nippel aus dem Katalog (L-Verbindung).
+- Der Beschriftungskasten sucht sich im Plan einen freien Platz (rechts, unten, links, oben).
 - Antwort wie `part.place`: `id`, `placement` (`point`), `ports` (Lage, Normale, Ø), `ports_open`.
 
 ## Fehler
