@@ -109,16 +109,443 @@ fn esc(s: &str) -> String {
         .replace('"', "&quot;")
 }
 
-struct Shape {
-    key: String,
-    kind: &'static str,
-    svg: String,
-    lo: [f64; 2],
-    hi: [f64; 2],
+/// Zeichenelement in mm (y nach oben); SVG und PDF zeichnen dieselbe Liste.
+#[derive(Debug, Clone)]
+pub(crate) enum Prim {
+    Rect {
+        class: &'static str,
+        lo: [f64; 2],
+        hi: [f64; 2],
+    },
+    Line {
+        class: &'static str,
+        pts: Vec<[f64; 2]>,
+        width: f64,
+    },
+    Polygon {
+        class: &'static str,
+        pts: Vec<[f64; 2]>,
+    },
+    Text {
+        class: Option<&'static str>,
+        at: [f64; 2],
+        text: String,
+    },
+}
+
+/// Ein Objekt der Zeichnung.
+#[derive(Debug, Clone)]
+pub(crate) struct Shape {
+    pub(crate) key: String,
+    pub(crate) kind: &'static str,
+    pub(crate) prims: Vec<Prim>,
+    pub(crate) lo: [f64; 2],
+    pub(crate) hi: [f64; 2],
+}
+
+/// Grundriss eines Geschosses als Zeichenliste.
+#[derive(Debug, Clone)]
+pub(crate) struct Drawing {
+    pub(crate) level: String,
+    pub(crate) shapes: Vec<Shape>,
+    pub(crate) lo: [f64; 2],
+    pub(crate) hi: [f64; 2],
+}
+
+impl Drawing {
+    pub(crate) fn count(&self, k: &str) -> usize {
+        self.shapes.iter().filter(|s| s.kind == k).count()
+    }
+}
+
+/// Eingabe für [`draw`].
+pub(crate) struct DrawIn<'a> {
+    pub(crate) level: &'a str,
+    pub(crate) area: Option<&'a Area>,
+    pub(crate) labels: bool,
+    pub(crate) reference: bool,
+}
+
+fn bounds(pts: &[[f64; 2]]) -> ([f64; 2], [f64; 2]) {
+    let mut lo = [f64::INFINITY; 2];
+    let mut hi = [f64::NEG_INFINITY; 2];
+    for p in pts {
+        for k in 0..2 {
+            lo[k] = lo[k].min(p[k]);
+            hi[k] = hi[k].max(p[k]);
+        }
+    }
+    (lo, hi)
+}
+
+fn mm_of(v: &Value) -> Option<f64> {
+    crate::snap::len_m(v).map(|m| m * 1000.0)
+}
+
+/// Zeichenliste eines Geschosses (Reihenfolge Räume, Wände, Unterzüge, Kanäle, Formstücke,
+/// Bauteile, je nach Kurz-ID).
+#[allow(clippy::too_many_lines)]
+pub(crate) fn draw(
+    st: &State,
+    blobs: &dyn Fn(&Hash) -> Option<Vec<u8>>,
+    inp: &DrawIn<'_>,
+) -> Result<Drawing, CommandError> {
+    let lid = stk_core::cmds::resolve(st, inp.level, "/level")?;
+    let levels = stk_core::reads::level_elevations(st);
+    let pos = levels
+        .iter()
+        .position(|(e, _, _)| e.id == lid)
+        .ok_or_else(|| {
+            CommandError::validation("/level", &format!("«{}» ist kein Geschoss", inp.level))
+        })?;
+    let level_sid = label(levels[pos].0);
+    let fbok = levels[pos].2.unwrap_or(0.0) * 1000.0;
+    let top = levels
+        .get(pos + 1)
+        .and_then(|l| l.2)
+        .map_or(f64::INFINITY, |z| z * 1000.0);
+    let lname = levels[pos]
+        .0
+        .name
+        .clone()
+        .unwrap_or_else(|| label(levels[pos].0));
+    let scene = Scene::new(st, blobs);
+    let area = match inp.area {
+        Some(a) => {
+            let (p, _) = scene.point(&a.from, "/area/from")?;
+            let (q, _) = scene.point(&a.to, "/area/to")?;
+            let lo = [p[0].min(q[0]) * 1000.0, p[1].min(q[1]) * 1000.0];
+            let hi = [p[0].max(q[0]) * 1000.0, p[1].max(q[1]) * 1000.0];
+            if hi[0] - lo[0] < 1.0 || hi[1] - lo[1] < 1.0 {
+                return Err(CommandError::validation("/area", "Ausschnitt ohne Fläche"));
+            }
+            Some((lo, hi))
+        }
+        None => None,
+    };
+    let in_level = |z: f64| z >= fbok - 1e-3 && z < top - 1e-3;
+    let labels = inp.labels;
+    let mut shapes: Vec<Shape> = Vec::new();
+    let mut own_walls = std::collections::BTreeSet::new();
+    for e in st.entities.values() {
+        if e.ref_model.is_some() {
+            continue;
+        }
+        let lbl = label(e);
+        // Räume: Umriss mit Nummer, Name und Fläche
+        if let Some(sp) = e.components.get("space") {
+            if sp.data["level"].as_str() != Some(level_sid.as_str()) {
+                continue;
+            }
+            let pts: Vec<[f64; 2]> = sp.data["boundary"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|p| Some([mm_of(p.get(0)?)?, mm_of(p.get(1)?)?]))
+                .collect();
+            if pts.len() < 3 {
+                continue;
+            }
+            let (lo, hi) = bounds(&pts);
+            let mut prims = vec![Prim::Polygon {
+                class: "space",
+                pts,
+            }];
+            if labels {
+                let area = sp.data["area"]["value"].as_f64().unwrap_or(0.0);
+                let num = sp.data["number"]
+                    .as_str()
+                    .map(|n| format!("{n} "))
+                    .unwrap_or_default();
+                prims.push(Prim::Text {
+                    class: Some("space"),
+                    at: [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0],
+                    text: format!("{num}{} {area:.2} m²", e.name.clone().unwrap_or_default()),
+                });
+            }
+            shapes.push(Shape {
+                key: lbl,
+                kind: "space",
+                prims,
+                lo,
+                hi,
+            });
+            continue;
+        }
+        // Eigene Wände: Umriss aus Achse und Dicke
+        if let Some(w) = e.components.get("wall") {
+            own_walls.insert(lbl.clone());
+            if w.data["level"].as_str() != Some(level_sid.as_str()) {
+                continue;
+            }
+            let pt = |k: &str| -> Option<[f64; 2]> {
+                let v = w.data["axis"][k].as_array()?;
+                Some([mm_of(v.first()?)?, mm_of(v.get(1)?)?])
+            };
+            let (Some(a), Some(b), Some(t)) = (pt("start"), pt("end"), mm_of(&w.data["thickness"]))
+            else {
+                continue;
+            };
+            let d = [b[0] - a[0], b[1] - a[1]];
+            let l = (d[0] * d[0] + d[1] * d[1]).sqrt().max(1e-9);
+            let n = [-d[1] / l * t / 2.0, d[0] / l * t / 2.0];
+            let pts = vec![
+                [a[0] + n[0], a[1] + n[1]],
+                [b[0] + n[0], b[1] + n[1]],
+                [b[0] - n[0], b[1] - n[1]],
+                [a[0] - n[0], a[1] - n[1]],
+            ];
+            let (lo, hi) = bounds(&pts);
+            let mut prims = vec![Prim::Polygon { class: "wall", pts }];
+            if labels {
+                prims.push(Prim::Text {
+                    class: Some("ref"),
+                    at: [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0],
+                    text: lbl.clone(),
+                });
+            }
+            shapes.push(Shape {
+                key: lbl,
+                kind: "wall",
+                prims,
+                lo,
+                hi,
+            });
+            continue;
+        }
+        let Some(pl) = e.components.get("placement") else {
+            continue;
+        };
+        let axis = pts_mm(&pl.data["axis"]);
+        let ports: Vec<([f64; 3], f64)> = pl.data["ports"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|p| {
+                        let q = pts_mm(&json!([p["position"].clone()]));
+                        Some((*q.first()?, p["d"].as_f64().unwrap_or(0.0)))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let d = ports.iter().map(|p| p.1).fold(0.0, f64::max);
+        let (kind, line): (&str, Vec<[f64; 3]>) = match e.category.as_str() {
+            "duct" if axis.len() >= 2 => ("duct", axis),
+            "pipe" if axis.len() >= 2 => ("pipe", axis),
+            _ if ports.len() >= 2 && e.category == "fitting" => {
+                ("fitting", ports.iter().map(|p| p.0).collect())
+            }
+            _ if !ports.is_empty() => ("part", ports.iter().map(|p| p.0).collect()),
+            _ => continue,
+        };
+        let zmid = line.iter().map(|p| p[2]).sum::<f64>() / line.len() as f64;
+        if !in_level(zmid) {
+            continue;
+        }
+        let lo = [
+            line.iter().map(|p| p[0]).fold(f64::INFINITY, f64::min) - d / 2.0,
+            line.iter().map(|p| p[1]).fold(f64::INFINITY, f64::min) - d / 2.0,
+        ];
+        let hi = [
+            line.iter().map(|p| p[0]).fold(f64::NEG_INFINITY, f64::max) + d / 2.0,
+            line.iter().map(|p| p[1]).fold(f64::NEG_INFINITY, f64::max) + d / 2.0,
+        ];
+        let cx = (lo[0] + hi[0]) / 2.0;
+        let cy = (lo[1] + hi[1]) / 2.0;
+        let mut prims = Vec::new();
+        match kind {
+            "part" => {
+                let s = d.max(100.0);
+                prims.push(Prim::Rect {
+                    class: "part",
+                    lo: [cx - s / 2.0, cy - s / 2.0],
+                    hi: [cx + s / 2.0, cy + s / 2.0],
+                });
+            }
+            _ => prims.push(Prim::Line {
+                class: kind,
+                pts: line.iter().map(|p| [p[0], p[1]]).collect(),
+                // Kleine Rohre einlinig mit Mindeststrichstärke, sonst massstäblich (Ø).
+                width: d.max(MIN_STROKE),
+            }),
+        }
+        if labels && kind != "fitting" {
+            // Rohr mit Gefälle: Gefälle hinter die Kennung.
+            let slope = (kind == "pipe")
+                .then(|| e.components.get("run"))
+                .flatten()
+                .and_then(|c| c.data["slope"]["value"].as_str().map(str::to_string));
+            let text = match slope {
+                Some(sl) => format!("{lbl} {sl}"),
+                None => lbl.clone(),
+            };
+            prims.push(Prim::Text {
+                class: None,
+                at: [cx, cy],
+                text,
+            });
+        }
+        shapes.push(Shape {
+            key: lbl,
+            kind,
+            prims,
+            lo,
+            hi,
+        });
+    }
+    // Referenzschicht
+    if inp.reference {
+        for ob in scene.obstacles() {
+            if own_walls.contains(&ob.label) {
+                continue;
+            }
+            let (bl, bh) = ob.bbox;
+            let (zl, zh) = (bl[2] * 1000.0, bh[2] * 1000.0);
+            let class = match ob.category.as_str() {
+                "wall" | "column" if zl < top && zh > fbok => "wall",
+                "beam" if zl < top && zh > fbok => "beam",
+                _ => continue,
+            };
+            let lo = [bl[0] * 1000.0, bl[1] * 1000.0];
+            let hi = [bh[0] * 1000.0, bh[1] * 1000.0];
+            let mut prims = vec![Prim::Rect { class, lo, hi }];
+            if labels {
+                prims.push(Prim::Text {
+                    class: Some("ref"),
+                    at: [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0],
+                    text: ob.label.clone(),
+                });
+            }
+            shapes.push(Shape {
+                key: ob.label.clone(),
+                kind: if class == "beam" { "beam" } else { "wall" },
+                prims,
+                lo,
+                hi,
+            });
+        }
+    }
+    // Ausschnitt
+    if let Some((alo, ahi)) = area {
+        shapes.retain(|s| {
+            s.hi[0] >= alo[0] && s.lo[0] <= ahi[0] && s.hi[1] >= alo[1] && s.lo[1] <= ahi[1]
+        });
+    }
+    shapes.sort_by(|a, b| {
+        let order = |k: &str| match k {
+            "space" => 0,
+            "wall" => 1,
+            "beam" => 2,
+            "duct" | "pipe" => 3,
+            "fitting" => 4,
+            _ => 5,
+        };
+        (order(a.kind), &a.key).cmp(&(order(b.kind), &b.key))
+    });
+    let (lo, hi) = match area {
+        Some(a) => a,
+        None if shapes.is_empty() => ([0.0, 0.0], [1000.0, 1000.0]),
+        None => (
+            [
+                shapes.iter().map(|s| s.lo[0]).fold(f64::INFINITY, f64::min) - 500.0,
+                shapes.iter().map(|s| s.lo[1]).fold(f64::INFINITY, f64::min) - 500.0,
+            ],
+            [
+                shapes
+                    .iter()
+                    .map(|s| s.hi[0])
+                    .fold(f64::NEG_INFINITY, f64::max)
+                    + 500.0,
+                shapes
+                    .iter()
+                    .map(|s| s.hi[1])
+                    .fold(f64::NEG_INFINITY, f64::max)
+                    + 500.0,
+            ],
+        ),
+    };
+    Ok(Drawing {
+        level: lname,
+        shapes,
+        lo,
+        hi,
+    })
+}
+
+fn pts_attr(pts: &[[f64; 2]]) -> String {
+    pts.iter()
+        .map(|p| format!("{},{}", r(p[0]), r(-p[1])))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// SVG einer Zeichenliste (y im SVG gespiegelt).
+pub(crate) fn to_svg(dr: &Drawing) -> String {
+    let (lo, hi) = (dr.lo, dr.hi);
+    let (w, h) = (hi[0] - lo[0], hi[1] - lo[1]);
+    let font = (w.max(h) / 60.0).clamp(80.0, 600.0);
+    let mut svg = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{} {} {} {}" data-level="{}" data-unit="mm">"#,
+        r(lo[0]),
+        r(-hi[1]),
+        r(w),
+        r(h),
+        esc(&dr.level)
+    );
+    let _ = write!(
+        svg,
+        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}</style>",
+        r(font)
+    );
+    for s in &dr.shapes {
+        let key = esc(&s.key);
+        for p in &s.prims {
+            match p {
+                Prim::Rect { class, lo, hi } => {
+                    let _ = write!(
+                        svg,
+                        r#"<rect class="{class}" data-ref="{key}" x="{}" y="{}" width="{}" height="{}"/>"#,
+                        r(lo[0]),
+                        r(-hi[1]),
+                        r(hi[0] - lo[0]),
+                        r(hi[1] - lo[1])
+                    );
+                }
+                Prim::Line { class, pts, width } => {
+                    let _ = write!(
+                        svg,
+                        r#"<polyline class="{class}" data-ref="{key}" stroke-width="{}" points="{}"/>"#,
+                        r(*width),
+                        pts_attr(pts)
+                    );
+                }
+                Prim::Polygon { class, pts } => {
+                    let _ = write!(
+                        svg,
+                        r#"<polygon class="{class}" data-ref="{key}" points="{}"/>"#,
+                        pts_attr(pts)
+                    );
+                }
+                Prim::Text { class, at, text } => {
+                    let c = class
+                        .map(|c| format!(r#" class="{c}""#))
+                        .unwrap_or_default();
+                    let _ = write!(
+                        svg,
+                        r#"<text{c} x="{}" y="{}">{}</text>"#,
+                        r(at[0]),
+                        r(-at[1]),
+                        esc(text)
+                    );
+                }
+            }
+        }
+    }
+    svg.push_str("</svg>");
+    svg
 }
 
 impl ExternalReader for RenderSvgReader {
-    #[allow(clippy::too_many_lines)]
     fn read(
         &self,
         input: Value,
@@ -128,245 +555,25 @@ impl ExternalReader for RenderSvgReader {
     ) -> Result<Value, CommandError> {
         let inp: ViewRenderSvg = serde_json::from_value(input)
             .map_err(|e| CommandError::validation("", &e.to_string()))?;
-        let st: &State = &snap.state;
-        let lid = stk_core::cmds::resolve(st, &inp.level, "/level")?;
-        let levels = stk_core::reads::level_elevations(st);
-        let pos = levels
-            .iter()
-            .position(|(e, _, _)| e.id == lid)
-            .ok_or_else(|| {
-                CommandError::validation("/level", &format!("«{}» ist kein Geschoss", inp.level))
-            })?;
-        let fbok = levels[pos].2.unwrap_or(0.0) * 1000.0;
-        let top = levels
-            .get(pos + 1)
-            .and_then(|l| l.2)
-            .map_or(f64::INFINITY, |z| z * 1000.0);
-        let lname = levels[pos]
-            .0
-            .name
-            .clone()
-            .unwrap_or_else(|| label(levels[pos].0));
-        let scene = Scene::new(st, blobs);
-        let area = match &inp.area {
-            Some(a) => {
-                let (p, _) = scene.point(&a.from, "/area/from")?;
-                let (q, _) = scene.point(&a.to, "/area/to")?;
-                let lo = [p[0].min(q[0]) * 1000.0, p[1].min(q[1]) * 1000.0];
-                let hi = [p[0].max(q[0]) * 1000.0, p[1].max(q[1]) * 1000.0];
-                if hi[0] - lo[0] < 1.0 || hi[1] - lo[1] < 1.0 {
-                    return Err(CommandError::validation("/area", "Ausschnitt ohne Fläche"));
-                }
-                Some((lo, hi))
-            }
-            None => None,
-        };
-        let in_level = |z: f64| z >= fbok - 1e-3 && z < top - 1e-3;
-        let labels = inp.labels.unwrap_or(true);
-        let mut shapes: Vec<Shape> = Vec::new();
-        // Eigene Elemente
-        for e in st.entities.values() {
-            if e.ref_model.is_some() {
-                continue;
-            }
-            let Some(pl) = e.components.get("placement") else {
-                continue;
-            };
-            let lbl = label(e);
-            let axis = pts_mm(&pl.data["axis"]);
-            let ports: Vec<([f64; 3], f64)> = pl.data["ports"]
-                .as_array()
-                .map(|a| {
-                    a.iter()
-                        .filter_map(|p| {
-                            let q = pts_mm(&json!([p["position"].clone()]));
-                            Some((*q.first()?, p["d"].as_f64().unwrap_or(0.0)))
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            let d = ports.iter().map(|p| p.1).fold(0.0, f64::max);
-            let (kind, line): (&str, Vec<[f64; 3]>) = match e.category.as_str() {
-                "duct" if axis.len() >= 2 => ("duct", axis),
-                "pipe" if axis.len() >= 2 => ("pipe", axis),
-                _ if ports.len() >= 2 && e.category == "fitting" => {
-                    ("fitting", ports.iter().map(|p| p.0).collect())
-                }
-                _ if !ports.is_empty() => ("part", ports.iter().map(|p| p.0).collect()),
-                _ => continue,
-            };
-            let zmid = line.iter().map(|p| p[2]).sum::<f64>() / line.len() as f64;
-            if !in_level(zmid) {
-                continue;
-            }
-            let lo = [
-                line.iter().map(|p| p[0]).fold(f64::INFINITY, f64::min) - d / 2.0,
-                line.iter().map(|p| p[1]).fold(f64::INFINITY, f64::min) - d / 2.0,
-            ];
-            let hi = [
-                line.iter().map(|p| p[0]).fold(f64::NEG_INFINITY, f64::max) + d / 2.0,
-                line.iter().map(|p| p[1]).fold(f64::NEG_INFINITY, f64::max) + d / 2.0,
-            ];
-            let mut svg = String::new();
-            let cx = (lo[0] + hi[0]) / 2.0;
-            let cy = (lo[1] + hi[1]) / 2.0;
-            match kind {
-                "part" => {
-                    let s = d.max(100.0);
-                    let _ = write!(
-                        svg,
-                        r#"<rect class="part" data-ref="{}" x="{}" y="{}" width="{}" height="{}"/>"#,
-                        esc(&lbl),
-                        r(cx - s / 2.0),
-                        r(-(cy + s / 2.0)),
-                        r(s),
-                        r(s)
-                    );
-                }
-                _ => {
-                    let pts: Vec<String> = line
-                        .iter()
-                        .map(|p| format!("{},{}", r(p[0]), r(-p[1])))
-                        .collect();
-                    // Kleine Rohre einlinig mit Mindeststrichstärke, sonst massstäblich (Ø).
-                    let _ = write!(
-                        svg,
-                        r#"<polyline class="{kind}" data-ref="{}" stroke-width="{}" points="{}"/>"#,
-                        esc(&lbl),
-                        r(d.max(MIN_STROKE)),
-                        pts.join(" ")
-                    );
-                }
-            }
-            if labels && kind != "fitting" {
-                // Rohr mit Gefälle: Gefälle hinter die Kennung.
-                let slope = (kind == "pipe")
-                    .then(|| e.components.get("run"))
-                    .flatten()
-                    .and_then(|c| c.data["slope"]["value"].as_str().map(str::to_string));
-                let text = match slope {
-                    Some(sl) => format!("{lbl} {sl}"),
-                    None => lbl.clone(),
-                };
-                let _ = write!(
-                    svg,
-                    r#"<text x="{}" y="{}">{}</text>"#,
-                    r(cx),
-                    r(-cy),
-                    esc(&text)
-                );
-            }
-            shapes.push(Shape {
-                key: lbl,
-                kind,
-                svg,
-                lo,
-                hi,
-            });
-        }
-        // Referenzschicht
-        if inp.reference.unwrap_or(true) {
-            for ob in scene.obstacles() {
-                let (bl, bh) = ob.bbox;
-                let (zl, zh) = (bl[2] * 1000.0, bh[2] * 1000.0);
-                let class = match ob.category.as_str() {
-                    "wall" | "column" if zl < top && zh > fbok => "wall",
-                    "beam" if zl < top && zh > fbok => "beam",
-                    _ => continue,
-                };
-                let lo = [bl[0] * 1000.0, bl[1] * 1000.0];
-                let hi = [bh[0] * 1000.0, bh[1] * 1000.0];
-                let mut svg = format!(
-                    r#"<rect class="{class}" data-ref="{}" x="{}" y="{}" width="{}" height="{}"/>"#,
-                    esc(&ob.label),
-                    r(lo[0]),
-                    r(-hi[1]),
-                    r(hi[0] - lo[0]),
-                    r(hi[1] - lo[1])
-                );
-                if labels {
-                    let _ = write!(
-                        svg,
-                        r#"<text class="ref" x="{}" y="{}">{}</text>"#,
-                        r((lo[0] + hi[0]) / 2.0),
-                        r(-(lo[1] + hi[1]) / 2.0),
-                        esc(&ob.label)
-                    );
-                }
-                shapes.push(Shape {
-                    key: ob.label.clone(),
-                    kind: if class == "beam" { "beam" } else { "wall" },
-                    svg,
-                    lo,
-                    hi,
-                });
-            }
-        }
-        // Ausschnitt
-        if let Some((alo, ahi)) = area {
-            shapes.retain(|s| {
-                s.hi[0] >= alo[0] && s.lo[0] <= ahi[0] && s.hi[1] >= alo[1] && s.lo[1] <= ahi[1]
-            });
-        }
-        shapes.sort_by(|a, b| {
-            let order = |k: &str| match k {
-                "wall" => 0,
-                "beam" => 1,
-                "duct" | "pipe" => 2,
-                "fitting" => 3,
-                _ => 4,
-            };
-            (order(a.kind), &a.key).cmp(&(order(b.kind), &b.key))
-        });
-        let (lo, hi) = match area {
-            Some(a) => a,
-            None if shapes.is_empty() => ([0.0, 0.0], [1000.0, 1000.0]),
-            None => (
-                [
-                    shapes.iter().map(|s| s.lo[0]).fold(f64::INFINITY, f64::min) - 500.0,
-                    shapes.iter().map(|s| s.lo[1]).fold(f64::INFINITY, f64::min) - 500.0,
-                ],
-                [
-                    shapes
-                        .iter()
-                        .map(|s| s.hi[0])
-                        .fold(f64::NEG_INFINITY, f64::max)
-                        + 500.0,
-                    shapes
-                        .iter()
-                        .map(|s| s.hi[1])
-                        .fold(f64::NEG_INFINITY, f64::max)
-                        + 500.0,
-                ],
-            ),
-        };
-        let (w, h) = (hi[0] - lo[0], hi[1] - lo[1]);
-        let font = (w.max(h) / 60.0).clamp(80.0, 600.0);
-        let mut svg = format!(
-            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{} {} {} {}" data-level="{}" data-unit="mm">"#,
-            r(lo[0]),
-            r(-hi[1]),
-            r(w),
-            r(h),
-            esc(&lname)
-        );
-        let _ = write!(
-            svg,
-            "<style>.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}</style>",
-            r(font)
-        );
-        for s in &shapes {
-            svg.push_str(&s.svg);
-        }
-        svg.push_str("</svg>");
-        let count = |k: &str| shapes.iter().filter(|s| s.kind == k).count();
+        let dr = draw(
+            &snap.state,
+            blobs,
+            &DrawIn {
+                level: &inp.level,
+                area: inp.area.as_ref(),
+                labels: inp.labels.unwrap_or(true),
+                reference: inp.reference.unwrap_or(true),
+            },
+        )?;
+        let svg = to_svg(&dr);
+        let (lo, hi) = (dr.lo, dr.hi);
         Ok(json!({
-            "level": lname,
+            "level": dr.level,
             "unit": "mm",
             "view_box": [r(lo[0]), r(lo[1]), r(hi[0]), r(hi[1])],
-            "counts": {"ducts": count("duct"), "pipes": count("pipe"), "fittings": count("fitting"), "parts": count("part"),
-                       "walls": count("wall"), "beams": count("beam")},
-            "refs": shapes.iter().map(|s| s.key.clone()).collect::<Vec<_>>(),
+            "counts": {"ducts": dr.count("duct"), "pipes": dr.count("pipe"), "fittings": dr.count("fitting"), "parts": dr.count("part"),
+                       "walls": dr.count("wall"), "beams": dr.count("beam"), "spaces": dr.count("space")},
+            "refs": dr.shapes.iter().map(|s| s.key.clone()).collect::<Vec<_>>(),
             "svg": svg,
         }))
     }

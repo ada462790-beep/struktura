@@ -2,7 +2,7 @@
   "$schema": "struktura://schema/catalog/v1",
   "format": 1,
   "count": 395,
-  "implemented": 74,
+  "implemented": 76,
   "commands": [
     {
       "command": "ahu.check",
@@ -7526,7 +7526,23 @@
     },
     {
       "command": "pdf.export",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "view": "PL-0001",
+            "path": "3og-lueftung.pdf"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "path": "3og-lueftung.pdf",
+              "view": "PL-0001",
+              "paper": "A1",
+              "scale": "1:50"
+            }
+          }
+        }
+      ],
       "purpose": "Plan, Plansatz oder Ansicht als PDF ausgeben",
       "level": "vorschlagen",
       "side_effect": "Datei",
@@ -7536,10 +7552,67 @@
         "plan",
         "interop"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "PdfExport",
+        "description": "Plan, Plansatz oder Ansicht als PDF ausgeben.",
+        "type": "object",
+        "properties": {
+          "view": {
+            "description": "Ansicht `PL-…` aus `view.create_plan`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "description": "Zieldatei `.pdf`, relativ zum Projektordner.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "paper": {
+            "description": "Papierformat quer; ohne Angabe das kleinste, auf das der Plan im Massstab passt.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Paper"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$defs": {
+          "Paper": {
+            "description": "Papierformat (quer).",
+            "type": "string",
+            "enum": [
+              "A4",
+              "A3",
+              "A2",
+              "A1",
+              "A0"
+            ]
+          }
+        },
+        "required": [
+          "view",
+          "path"
+        ],
+        "$id": "struktura://command/pdf.export/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/pdf.export/v1/output"
+      },
       "mcp_name": "pdf_export"
     },
     {
@@ -11897,7 +11970,27 @@
     },
     {
       "command": "view.create_plan",
-      "examples": [],
+      "examples": [
+        {
+          "input": {
+            "level": "level:3.OG",
+            "kind": "floor_plan",
+            "name": "3.OG Lüftung",
+            "scale": "1:50"
+          },
+          "output": {
+            "ok": true,
+            "result": {
+              "id": "PL-0001",
+              "name": "3.OG Lüftung",
+              "kind": "floor_plan",
+              "level": "3.OG",
+              "scale": "1:50",
+              "paper": "A1"
+            }
+          }
+        }
+      ],
       "purpose": "Grundriss oder Deckenspiegel (kind) für Geschoss anlegen",
       "level": "vorschlagen",
       "side_effect": "Vorschlag",
@@ -11906,10 +11999,118 @@
       "profiles": [
         "plan"
       ],
-      "implemented": false,
-      "version": null,
-      "input_schema": null,
-      "output_schema": null,
+      "implemented": true,
+      "version": 1,
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ViewCreatePlan",
+        "description": "Grundriss oder Deckenspiegel (kind) für Geschoss anlegen.",
+        "type": "object",
+        "properties": {
+          "level": {
+            "description": "Geschoss, z. B. `level:EG`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "$ref": "#/$defs/PlanKind"
+          },
+          "name": {
+            "description": "Name der Ansicht, eindeutig; ohne Angabe «<Geschoss> Grundriss» bzw. «… Deckenspiegel».",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "scale": {
+            "description": "Massstab; Standard 1:50.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PlanScale"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "area": {
+            "description": "Ausschnitt; ohne Angabe alles auf dem Geschoss.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PlanArea"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reference": {
+            "description": "Referenzschicht zeigen (Standard `true`).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "$defs": {
+          "PlanKind": {
+            "description": "Art der Ansicht.",
+            "oneOf": [
+              {
+                "description": "Grundriss (Blick nach unten, Schnitt über dem Boden).",
+                "type": "string",
+                "const": "floor_plan"
+              },
+              {
+                "description": "Deckenspiegel (Lage der Installationen unter der Decke, von oben gesehen).",
+                "type": "string",
+                "const": "ceiling_plan"
+              }
+            ]
+          },
+          "PlanScale": {
+            "description": "Massstab.",
+            "type": "string",
+            "enum": [
+              "1:20",
+              "1:50",
+              "1:100",
+              "1:200"
+            ]
+          },
+          "PlanArea": {
+            "description": "Ausschnitt als zwei Ecken (PointRef).",
+            "type": "object",
+            "properties": {
+              "from": true,
+              "to": true
+            },
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ]
+          }
+        },
+        "required": [
+          "level",
+          "kind"
+        ],
+        "$id": "struktura://command/view.create_plan/v1/input",
+        "allOf": [
+          {
+            "$ref": "struktura://schema/common/write/v1"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "output_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "AnyValue",
+        "$id": "struktura://command/view.create_plan/v1/output"
+      },
       "mcp_name": "view_create_plan"
     },
     {
@@ -11988,7 +12189,8 @@
                 "fittings": 0,
                 "parts": 0,
                 "walls": 0,
-                "beams": 0
+                "beams": 0,
+                "spaces": 0
               },
               "refs": [],
               "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -1000 1000 1000\" data-level=\"EG\" data-unit=\"mm\">…</svg>"
