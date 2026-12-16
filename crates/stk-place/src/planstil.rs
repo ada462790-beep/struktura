@@ -304,6 +304,49 @@ fn kote(mm: f64) -> String {
     if s == "-0.00" { "+0.00".into() } else { s }
 }
 
+/// Flexrohr-Beschriftung wie im Einlageplan: schräger Strich über das Rohr kurz vor
+/// dem Ende, von dort eine Hinweislinie quer zum Rohr, der Text steht auf der Linie.
+fn flex_label(out: &mut Vec<Prim>, axis: &[[f64; 2]], d: f64, scale: f64, text: String) {
+    let [.., a, b] = axis else {
+        return;
+    };
+    let l = len(sub(*b, *a));
+    if l < 1e-6 {
+        return;
+    }
+    let dir = unit(sub(*b, *a));
+    let p = sub(*b, mul(dir, (1.5 * d).min(0.5 * l)));
+    // Hinweislinie quer zum Rohr, lesbar: nach rechts oder nach oben
+    let mut s = perp(dir);
+    if s[0] < -1e-9 || (s[0].abs() <= 1e-9 && s[1] < 0.0) {
+        s = mul(s, -1.0);
+    }
+    let size = LABEL * scale;
+    let tick = mul(unit(add(dir, s)), d / 2.0 + 1.5 * scale);
+    out.push(line(
+        "contour",
+        vec![sub(p, tick), add(p, tick)],
+        AXIS * scale,
+        Dash::Solid,
+    ));
+    let w = text.chars().count() as f64 * 0.6 * size;
+    let start = add(p, mul(s, d / 2.0 + 1.5 * scale));
+    let end = add(start, mul(s, w + 2.0 * scale));
+    out.push(line(
+        "contour",
+        vec![add(p, mul(s, d / 2.0)), end],
+        AXIS * scale,
+        Dash::Solid,
+    ));
+    out.push(Prim::Text {
+        class: Some("label"),
+        at: add(mul(add(start, end), 0.5), mul(perp(s), 0.7 * size)),
+        text,
+        size: Some(size),
+        rot: s[1].atan2(s[0]).to_degrees(),
+    });
+}
+
 /// Beschriftung parallel zum längsten Abschnitt, oberhalb der Kontur.
 fn label_along(out: &mut Vec<Prim>, axis: &[[f64; 2]], d: f64, scale: f64, text: String) {
     let Some((a, b)) = axis
@@ -371,7 +414,10 @@ pub(crate) fn run(
     if is_flex(e) {
         ticks(&mut out, &axis, d, scale);
     }
-    if labels {
+    if labels && is_flex(e) {
+        // Flexrohr wie im Einlageplan: nur «Ø 90» am Hinweisstrich
+        flex_label(&mut out, &axis, d, scale, format!("Ø {}", d.round()));
+    } else if labels {
         let zmin = axis3.iter().map(|p| p[2]).fold(f64::INFINITY, f64::min);
         let mut t = String::new();
         if let Some(n) = subsystem_name(st, e) {
@@ -1500,6 +1546,48 @@ mod tests {
         assert!((lo[0] + 400.0).abs() < 1e-9, "{lo:?}");
     }
     use super::*;
+
+    #[test]
+    fn flex_label_on_leader_across_pipe() {
+        let mut out = Vec::new();
+        // waagrechtes Flexrohr Ø 90, 2 m lang: Strich 135 mm vor dem Ende, Text senkrecht
+        flex_label(
+            &mut out,
+            &[[0.0, 0.0], [2000.0, 0.0]],
+            90.0,
+            50.0,
+            "Ø 90".into(),
+        );
+        let texts: Vec<_> = out
+            .iter()
+            .filter_map(|x| match x {
+                Prim::Text { text, at, rot, .. } => Some((text.clone(), *at, *rot)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(texts.len(), 1);
+        let (t, at, rot) = &texts[0];
+        assert_eq!(t, "Ø 90");
+        assert!((rot - 90.0).abs() < 1e-9, "{rot}");
+        // Text oberhalb des Rohrs, links der Hinweislinie (x < 1865)
+        assert!(at[1] > 45.0 && at[0] < 1865.0, "{at:?}");
+        let lines: Vec<_> = out
+            .iter()
+            .filter_map(|x| match x {
+                Prim::Line { pts, .. } => Some(pts.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(lines.len(), 2);
+        // schräger Strich kreuzt die Achse bei x = 1865
+        let k = &lines[0];
+        assert!((k[0][0] + k[1][0] - 2.0 * 1865.0).abs() < 1e-6, "{k:?}");
+        assert!(k[0][1] < -45.0 && k[1][1] > 45.0, "{k:?}");
+        // Hinweislinie senkrecht ab Rohrkante nach oben
+        let h = &lines[1];
+        assert!((h[0][0] - 1865.0).abs() < 1e-6 && (h[1][0] - 1865.0).abs() < 1e-6);
+        assert!(h[1][1] > 45.0);
+    }
 
     #[test]
     fn flex_ticks_follow_axis_spacing() {
