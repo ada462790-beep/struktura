@@ -558,7 +558,9 @@ pub(crate) fn part_category<'a>(st: &'a State, e: &'a Entity) -> &'a str {
 /// und Breite `b` × Tiefe `t` (Spalten der Grössenzeile, z. B. aus `library from-ifc`).
 /// `None` für Durchlässe (dort ist `b` die Frontplatte) und Typen ohne beide Spalten.
 pub(crate) fn footprint(st: &State, e: &Entity) -> Option<([f64; 2], [f64; 2], f64, f64)> {
-    if part_category(st, e) == "terminal" {
+    // Durchlässe und Kanalbauteile (Klappe, Regler, SD) haben ein eigenes Symbol, auch wenn der
+    // Katalog (z. B. aus Hersteller-IFC) einen Hüllquader b × t nennt
+    if part_category(st, e) == "terminal" || inline_kind(st, e).is_some() {
         return None;
     }
     let t = loaded_type(st, e)?;

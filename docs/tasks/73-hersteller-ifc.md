@@ -252,6 +252,27 @@ Pfeil um 90° bzw. 180°. Andere Luftarten bekommen keinen Pfeil. Prüfung:
 - Jalousieklappe: drei Lamellen mit Drehpunkt, Gestänge, Antriebskästchen unten.
 - Rund: zusätzlich der Kreis. Erkennung über den Typschlüssel bzw. -namen (rückschlag/check/non-return,
   jalousie/glieder/lamellen/multi-blade) bei damper, valve oder other.
+## Nachtrag Paket 95 – Claude Desktop (Store) liest Claude-Data
+
+- Test auf dem PC des Auftraggebers (17.12.): Die Store-App 19.x liest `%LOCALAPPDATA%\Claude-Data\claude_<id>\claude_desktop_config.json`
+  und nicht mehr `%APPDATA%\Claude`. einrichten.ps1 trägt jetzt auch dort ein. Die erste Sicherung `.vor-struktura` bleibt erhalten.
+- Antworten mit Dateipfad (pdf.export u. a.) zeigen keinen Windows-Präfix `\\?\` mehr (`plain_path`).
+## Nachtrag Paket 97 – Hersteller-IFCs als Grössenreihen, eckige Anschlüsse
+
+- `library from-ifc` fasst Dateien desselben Artikels zu einem Typ mit einer Zeile je Grösse zusammen. Port-Lagen,
+  die je Grösse wechseln, stehen in Spalten `p<port>_<achse>`. Eine Grösse am Namensende («VCR-DW-160») zählt
+  zur Reihe «VCR-DW».
+- Eckige Anschlüsse: Gibt es keinen Ø, aber Breite/Höhe (Plenum/Duct/Connection Width/Height), wird der Port `rect`
+  mit den Spalten `kb` × `kh`, die Grösse heisst z. B. `1000x200`.
+- Ø-Suche: Die Nennweite («Nominal Diameter 1», «Connection Diameter») kommt vor «Diameter», denn das ist bei
+  Air-Concepts VSR-DW der Dämm-Ø und bei Brink Flair der Ablauf.
+- Port-Heuristik: Nur gleich gerichtete, nahe Paare werden Rohranschlüsse. Ungetypte Ports tief im Inneren
+  (Messstutzen) fallen weg, und der Bericht nennt sie.
+- Plan: Klappen und Regler aus Herstellerkatalogen zeichnen das Legendensymbol, nicht den Gerätegrundriss.
+- Lauf am 17.12. auf den 533 MEPcontent-IFCs: 114 Typen mit 415 Grössen (Air-Concepts 12/313, Zehnder 49,
+  Brink 31, Orcon 22), alle mit `library import` angenommen. Ohne Ports und darum nicht übernommen: Siegenia,
+  Renson, Frico und ein Teil von Zehnder/Brink. Die Kataloge liegen nur im Projektordner (Lizenz Trimble),
+  nicht im Repo.
 
 ## Nachtrag Paket 98 – TROX über VDI 3805
 
