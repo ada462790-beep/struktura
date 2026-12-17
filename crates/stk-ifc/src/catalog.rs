@@ -9,6 +9,10 @@
 //! Regeln:
 //! - Je Datei ein Typ: das Element mit den meisten Ports. Weitere Elemente mit Ports und Dateien
 //!   ohne Ports nennt der Bericht.
+//! - Grössenreihen: Dateien mit gleichem Artikel, gleicher Kategorie und gleichen Anschlüssen
+//!   (Name, Art, Richtung) werden ein Typ mit einer Zeile je Grösse; Port-Lagen, die sich je
+//!   Grösse ändern, stehen in Spalten (`pa_x` …).
+//! - Eckige Anschlüsse (kein Ø, aber Breite/Höhe): Port `rect` mit Spalten `kb` × `kh`.
 //! - Ursprung des Typs = Mitte des Hüllquaders im Grundriss, Unterkante (wie `part.place` mit
 //!   `height.edge = bottom`). Spalten `b` (x), `t` (y), `h` (z) = Hüllquader, `d` = Luftanschluss-Ø.
 //! - Portart: `PredefinedType` DUCT/PIPE/CABLE, sonst Regel: `SOURCEANDSINK` neben gerichteten
@@ -45,10 +49,18 @@ pub struct Converted {
 const DUCT_D: &[&str] = &[
     "Duct Diameter",
     "Air Duct Connection Diameter",
+    // Nennweite vor «Diameter»: Air-Concepts VSR-DW nennt dort den Aussen-Ø der Dämmung
+    "Nominal Diameter 1",
+    "Nominal Diameter",
+    // Brink Flair: «Diameter» ist dort der Kondensatablauf
+    "Connection Diameter",
     "Diameter 1",
     "Diameter",
-    "Nominal Diameter",
+    "Device diameter",
 ];
+/// Eckiger Luftanschluss: Breite × Höhe (z. B. Air-Concepts VSQ «Plenum Width/Height»).
+const DUCT_W: &[&str] = &["Plenum Width", "Duct Width", "Connection Width"];
+const DUCT_H: &[&str] = &["Plenum Height", "Duct Height", "Connection Height"];
 const DRAIN_D: &[&str] = &["Drain Diameter"];
 const PIPE_D: &[&str] = &[
     "Drain Diameter",
@@ -185,6 +197,7 @@ pub fn to_catalog(sources: &[(String, Value)], opt: &Options) -> Converted {
     let mut keys = BTreeSet::new();
     let mut makers = BTreeSet::new();
     let mut skipped = 0;
+    let mut raw: Vec<(String, Value)> = Vec::new();
     for (file, res) in sources {
         let unit = res["length_unit_mm"].as_f64().unwrap_or(1.0);
         let products = res["products"].as_array().cloned().unwrap_or_default();
@@ -213,28 +226,36 @@ pub fn to_catalog(sources: &[(String, Value)], opt: &Options) -> Converted {
             ));
         }
         match one_type(file, p, unit, &mut report) {
-            Some((mut t, maker)) => {
-                let mut key = t["key"].as_str().unwrap_or_default().to_string();
-                if key.is_empty() {
-                    key = "typ".into();
-                }
-                let base = format!("{}.{key}", opt.key);
-                let mut k = base.clone();
-                let mut n = 2;
-                while keys.contains(&k) {
-                    k = format!("{base}_{n}");
-                    n += 1;
-                }
-                if k != base {
-                    report.push(format!("{file}: Schlüssel {base} doppelt → {k}"));
-                }
-                keys.insert(k.clone());
-                t["key"] = json!(k);
+            Some((t, maker)) => {
                 makers.extend(maker);
-                types.push(t);
+                raw.push((file.clone(), t));
             }
             None => skipped += 1,
         }
+    }
+    for (file, mut t, merged) in merge_sizes(raw) {
+        let mut key = t["key"].as_str().unwrap_or_default().to_string();
+        if key.is_empty() {
+            key = "typ".into();
+        }
+        let base = format!("{}.{key}", opt.key);
+        let mut k = base.clone();
+        let mut n = 2;
+        while keys.contains(&k) {
+            k = format!("{base}_{n}");
+            n += 1;
+        }
+        if k != base {
+            report.push(format!("{file}: Schlüssel {base} doppelt → {k}"));
+        }
+        if merged > 1 {
+            report.push(format!(
+                "{k}: {merged} Dateien als Grössenreihe zusammengefasst"
+            ));
+        }
+        keys.insert(k.clone());
+        t["key"] = json!(k);
+        types.push(t);
     }
     let manufacturer = opt.manufacturer.clone().unwrap_or_else(|| {
         if makers.len() > 1 {
@@ -315,11 +336,26 @@ fn one_type(
         .count();
     let mut ports = Vec::new();
     let mut cable = 0;
+    let mut interior = 0;
     for q in &ports_in {
         let (Some(pos), Some(z)) = (arr3(&q["position"]), arr3(&q["z"])) else {
             continue;
         };
         let flow_ifc = q["flow"].as_str().unwrap_or("");
+        // Port ohne Art tief im Inneren des Hüllquaders (z. B. Messstutzen in der Achse eines
+        // runden Reglers) ist kein Leitungsanschluss
+        let inside = arr3(&q["z"]).is_some_and(|z| {
+            // Achse, in die der Port zeigt: dort mehr als ein Viertel von beiden Flächen weg
+            let i = (0..3)
+                .max_by(|a, b| z[*a].abs().total_cmp(&z[*b].abs()))
+                .unwrap_or(0);
+            let m = 0.25 * (hi[i] - lo[i]);
+            pos[i] > lo[i] + m && pos[i] < hi[i] - m
+        });
+        if inside && q["predefined"].as_str().is_none() {
+            interior += 1;
+            continue;
+        }
         let kind = match q["predefined"].as_str() {
             Some("CABLE") => {
                 cable += 1;
@@ -360,7 +396,11 @@ fn one_type(
             .map(|(i, a)| {
                 a.kind == Kind::Air
                     && ports.iter().enumerate().any(|(j, b)| {
-                        j != i && b.kind == Kind::Air && {
+                        // nur gleich gerichtete Paare (Vor-/Rücklauf nebeneinander); einander
+                        // gegenüberliegende Enden eines kurzen Bauteils bleiben Luftanschlüsse
+                        let same =
+                            a.dir[0] * b.dir[0] + a.dir[1] * b.dir[1] + a.dir[2] * b.dir[2] > 0.9;
+                        j != i && same && b.kind == Kind::Air && {
                             let v = [
                                 a.pos[0] - b.pos[0],
                                 a.pos[1] - b.pos[1],
@@ -384,6 +424,11 @@ fn one_type(
             ));
         }
     }
+    if interior > 0 {
+        report.push(format!(
+            "{file}: {interior} Port(s) im Inneren des Bauteils ohne Portart weggelassen"
+        ));
+    }
     if cable > 0 {
         report.push(format!(
             "{file}: {cable} Port(s) als Stromanschluss weggelassen (CABLE oder ungerichtet)"
@@ -397,13 +442,20 @@ fn one_type(
     }
     let has_air = ports.iter().any(|x| x.kind == Kind::Air);
     let has_pipe = ports.iter().any(|x| x.kind == Kind::Pipe);
+    let rect = match (duct_d, prop_mm(p, DUCT_W, unit), prop_mm(p, DUCT_H, unit)) {
+        (None, Some(w), Some(h)) if has_air && !has_pipe => Some((w, h)),
+        _ => None,
+    };
     let Some(d) = duct_d
         .filter(|_| has_air)
         .or(if has_air { None } else { pipe_d })
+        .or(rect.map(|(w, h)| w.min(h)))
     else {
         report.push(format!(
-            "{file}: Anschluss-Ø nicht gefunden (Eigenschaften {}) – nicht übernommen",
-            DUCT_D.join(", ")
+            "{file}: Anschluss-Ø nicht gefunden (Eigenschaften {}; eckig {} × {}) – nicht übernommen",
+            DUCT_D.join(", "),
+            DUCT_W.join("/"),
+            DUCT_H.join("/")
         ));
         return None;
     };
@@ -451,11 +503,15 @@ fn one_type(
                 np += 1;
                 (format!("port[rohr_{np}]"), "dk", pipe_medium)
             };
+            let (shape, dimension) = match rect {
+                Some(_) => ("rect", json!([{"column": "kb"}, {"column": "kh"}])),
+                None => ("round", json!([{"column": col}])),
+            };
             json!({
                 "name": pname,
                 "medium": medium,
-                "shape": "round",
-                "dimension": [{"column": col}],
+                "shape": shape,
+                "dimension": dimension,
                 "joint": "push",
                 "gender": "male",
                 "flow": x.flow,
@@ -472,9 +528,12 @@ fn one_type(
         ));
     }
     let air = ports.iter().filter(|x| x.kind == Kind::Air).count();
+    let conn = match rect {
+        Some((w, h)) => format!("{} × {}", r1(w), r1(h)),
+        None => format!("Ø{}", r1(d)),
+    };
     report.push(format!(
-        "{file}: {class} → {cat} «{name}», Ø{} mm, {} × {} × {} mm, {air} Luft- / {} Rohranschlüsse",
-        r1(d),
+        "{file}: {class} → {cat} «{name}», {conn} mm, {} × {} × {} mm, {air} Luft- / {} Rohranschlüsse",
         r1(hi[0] - lo[0]),
         r1(hi[1] - lo[1]),
         r1(height),
@@ -482,7 +541,7 @@ fn one_type(
     ));
 
     let mut columns = vec![
-        json!({"name": "d", "dimension": "length", "title": "Anschluss-Ø"}),
+        json!({"name": "d", "dimension": "length", "title": if rect.is_some() { "Anschluss (kleinere Seite)" } else { "Anschluss-Ø" }}),
         json!({"name": "b", "dimension": "length", "title": "Breite (x)"}),
         json!({"name": "t", "dimension": "length", "title": "Tiefe (y)"}),
         json!({"name": "h", "dimension": "length", "title": "Höhe"}),
@@ -497,7 +556,17 @@ fn one_type(
         columns.push(json!({"name": "dk", "dimension": "length", "title": "Rohranschluss-Ø"}));
         values["dk"] = json!(mm(k));
     }
-    let mut row = json!({"key": format!("{}", d.round() as i64), "values": values});
+    if let Some((w, h)) = rect {
+        columns.push(json!({"name": "kb", "dimension": "length", "title": "Anschluss-Breite"}));
+        columns.push(json!({"name": "kh", "dimension": "length", "title": "Anschluss-Höhe"}));
+        values["kb"] = json!(mm(w));
+        values["kh"] = json!(mm(h));
+    }
+    let size_key = match rect {
+        Some((w, h)) => format!("{}x{}", w.round() as i64, h.round() as i64),
+        None => format!("{}", d.round() as i64),
+    };
+    let mut row = json!({"key": size_key, "values": values});
     if let Some(a) = art_no {
         row["article_number"] = json!(a);
     }
@@ -506,7 +575,7 @@ fn one_type(
         "key": if key.is_empty() { "typ".to_string() } else { key },
         "name": name,
         "category": cat,
-        "shape": "round",
+        "shape": if rect.is_some() { "rect" } else { "round" },
         "medium": ["Luft"],
         "columns": columns,
         "size_mode": {"mode": "list"},
@@ -514,6 +583,128 @@ fn one_type(
         "ports": ports_out,
     });
     Some((t, maker))
+}
+
+/// Merkmal, das gleich sein muss, damit zwei Dateien eine Grössenreihe bilden: Artikel,
+/// Kategorie, Form, Spalten und je Anschluss Name, Medium, Form, Fluss und Richtung.
+fn family(t: &Value) -> String {
+    let ports: Vec<Value> = t["ports"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .map(|p| {
+                    json!([
+                        p["name"],
+                        p["medium"],
+                        p["shape"],
+                        p["flow"],
+                        p["frame"]["direction"]
+                    ])
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let cols: Vec<&Value> = t["columns"]
+        .as_array()
+        .map(|a| a.iter().map(|c| &c["name"]).collect())
+        .unwrap_or_default();
+    json!([series_name(t), t["category"], t["shape"], cols, ports]).to_string()
+}
+
+/// Artikelname ohne angehängte Grösse, z. B. «VCR-DW-160» mit Grösse 160 → «VCR-DW».
+fn series_name(t: &Value) -> String {
+    let name = t["name"].as_str().unwrap_or_default();
+    let size = t["sizes"][0]["key"].as_str().unwrap_or_default();
+    let sep = |c: char| matches!(c, '-' | '_' | ' ' | '/');
+    match name.strip_suffix(size) {
+        Some(rest) if !size.is_empty() && rest.ends_with(sep) => {
+            rest.trim_end_matches(sep).to_string()
+        }
+        _ => name.to_string(),
+    }
+}
+
+/// Fasst Dateien derselben Grössenreihe zu einem Typ zusammen (siehe Modulkopf). Eine Grösse,
+/// die es in der Reihe schon gibt, bleibt ein eigener Typ. Gibt (erste Datei, Typ, Anzahl
+/// Dateien) zurück, in der Reihenfolge der ersten Datei.
+fn merge_sizes(raw: Vec<(String, Value)>) -> Vec<(String, Value, usize)> {
+    let mut out: Vec<(String, Value, Vec<Value>)> = Vec::new();
+    for (file, t) in raw {
+        let fam = family(&t);
+        let size = t["sizes"][0]["key"].clone();
+        let slot = out.iter().position(|(_, u, members)| {
+            family(u) == fam && !members.iter().any(|m| m["sizes"][0]["key"] == size)
+        });
+        match slot {
+            Some(i) => out[i].2.push(t),
+            None => {
+                let first = t.clone();
+                out.push((file, first, vec![t]));
+            }
+        }
+    }
+    out.into_iter()
+        .map(|(file, mut t, members)| {
+            let n = members.len();
+            if n < 2 {
+                return (file, t, 1);
+            }
+            let mut members = members;
+            // Zeilen nach Anschlussgrösse
+            let num = |m: &Value| -> (f64, f64) {
+                let v = &m["sizes"][0]["values"];
+                let f = |k: &str| {
+                    v[k].as_str()
+                        .and_then(|x| x.trim_end_matches(" mm").parse::<f64>().ok())
+                        .unwrap_or(0.0)
+                };
+                if v.get("kb").is_some() {
+                    (f("kb"), f("kh"))
+                } else {
+                    (f("d"), 0.0)
+                }
+            };
+            members.sort_by(|a, b| num(a).partial_cmp(&num(b)).unwrap_or(std::cmp::Ordering::Equal));
+            let ports = t["ports"].as_array().cloned().unwrap_or_default();
+            let mut ports_out = ports.clone();
+            let mut extra_cols = Vec::new();
+            let mut rows: Vec<Value> = members.iter().map(|m| m["sizes"][0].clone()).collect();
+            for (pi, port) in ports.iter().enumerate() {
+                let letter = port["name"]
+                    .as_str()
+                    .unwrap_or("")
+                    .trim_start_matches("port[")
+                    .trim_end_matches(']')
+                    .to_string();
+                for (ci, axis) in ["x", "y", "z"].into_iter().enumerate() {
+                    let vals: Vec<Value> = members
+                        .iter()
+                        .map(|m| m["ports"][pi]["frame"]["position"][ci].clone())
+                        .collect();
+                    if vals.iter().all(|v| *v == vals[0]) {
+                        continue;
+                    }
+                    let col = format!("p{letter}_{axis}");
+                    extra_cols.push(json!({"name": col, "dimension": "length", "title": format!("Lage {} {axis}", port["name"].as_str().unwrap_or(""))}));
+                    for (row, v) in rows.iter_mut().zip(&vals) {
+                        row["values"][&col] = v.clone();
+                    }
+                    ports_out[pi]["frame"]["position"][ci] = json!({"column": col});
+                }
+            }
+            if let Some(cols) = t["columns"].as_array_mut() {
+                cols.extend(extra_cols);
+            }
+            let series = series_name(&t);
+            if series != t["name"].as_str().unwrap_or_default() {
+                t["key"] = json!(slug(&series));
+                t["name"] = json!(series);
+            }
+            t["ports"] = json!(ports_out);
+            t["sizes"] = json!(rows);
+            (file, t, n)
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -637,6 +828,130 @@ mod tests {
         // ohne Ablauf-Ø ist das Rohrmedium Wasser, Ø aus «Pipe Connection Diameter»
         assert_eq!(t["ports"][3]["medium"], "Wasser");
         assert_eq!(t["sizes"][0]["values"]["dk"], "22 mm");
+    }
+
+    /// Klappe mit zwei Luftanschlüssen längs x, Grösse `d` bzw. eckig `w` × `h`.
+    fn box_file(d: Option<f64>, w: f64, h: f64, l: f64) -> Value {
+        let mut dims = json!({"Plenum Width": w, "Plenum Height": h});
+        if let Some(d) = d {
+            dims["Nominal Diameter 1"] = json!(d);
+        }
+        json!({
+            "length_unit_mm": 1.0,
+            "products": [{
+                "class": "IfcAirTerminalBox",
+                "psets": {"Dimensions": dims, "Identity Data": {"Article Type": "VSX", "Manufacturer": "Muster AG"}},
+                "type_psets": {},
+                "bbox": {"min": [0.0, -w / 2.0, 0.0], "max": [l, w / 2.0, h]},
+                "ports": [
+                    {"flow": "SOURCEANDSINK", "position": [0.0, 0.0, h / 2.0], "z": [-1.0, 0.0, 0.0]},
+                    {"flow": "SOURCEANDSINK", "position": [l, 0.0, h / 2.0], "z": [1.0, 0.0, 0.0]}
+                ]
+            }]
+        })
+    }
+
+    #[test]
+    fn sizes_of_one_article_become_one_type_with_port_columns() {
+        let c = to_catalog(
+            &[
+                (
+                    "vsx_160.ifc".into(),
+                    box_file(Some(160.0), 200.0, 220.0, 500.0),
+                ),
+                (
+                    "vsx_100.ifc".into(),
+                    box_file(Some(100.0), 150.0, 160.0, 400.0),
+                ),
+            ],
+            &opt(),
+        );
+        assert_eq!(c.types, 1, "{:?}", c.report);
+        let t = &c.catalog["types"][0];
+        assert_eq!(t["key"], "test.ifc.vsx");
+        let keys: Vec<&str> = t["sizes"]
+            .as_array()
+            .expect("test")
+            .iter()
+            .map(|r| r["key"].as_str().expect("test"))
+            .collect();
+        assert_eq!(keys, ["100", "160"], "nach Grösse sortiert");
+        // Lage von port[b] hängt von der Baulänge ab → Spalte; y bleibt fest
+        assert_eq!(
+            t["ports"][1]["frame"]["position"][0],
+            json!({"column": "pb_x"})
+        );
+        assert_eq!(t["ports"][1]["frame"]["position"][1], json!("0 mm"));
+        assert_eq!(t["sizes"][0]["values"]["pb_x"], "200 mm");
+        assert_eq!(t["sizes"][1]["values"]["pb_x"], "250 mm");
+        assert!(
+            c.report
+                .iter()
+                .any(|r| r.contains("2 Dateien als Grössenreihe"))
+        );
+        // Grösse im Artikelnamen («VSX-100», «VSX-160») gehört zur Reihe «VSX»
+        let named = |d: f64| {
+            let mut m = box_file(Some(d), d + 50.0, d + 60.0, 400.0);
+            m["products"][0]["psets"]["Identity Data"]["Article Type"] = json!(format!("VSX-{d}"));
+            m
+        };
+        let c = to_catalog(
+            &[
+                ("a.ifc".into(), named(100.0)),
+                ("b.ifc".into(), named(125.0)),
+            ],
+            &opt(),
+        );
+        assert_eq!(c.types, 1, "{:?}", c.report);
+        assert_eq!(c.catalog["types"][0]["name"], "VSX");
+        let lint = stk_catalog::schema::validate(
+            &serde_json::from_str(include_str!("../../../schemas/catalog/v0.json")).expect("test"),
+            &c.catalog,
+        );
+        assert!(lint.is_ok(), "{lint:?}");
+    }
+
+    #[test]
+    fn short_box_keeps_opposite_ends_and_drops_interior_port() {
+        // Ø 500, Baulänge 375: Enden liegen enger als Ø, zeigen aber gegeneinander
+        let mut m = box_file(Some(500.0), 600.0, 600.0, 375.0);
+        m["products"][0]["bbox"] =
+            json!({"min": [0.0, -300.0, -300.0], "max": [375.0, 300.0, 300.0]});
+        let ports = m["products"][0]["ports"].as_array_mut().expect("test");
+        ports[0]["position"] = json!([0.0, 0.0, 0.0]);
+        ports[1]["position"] = json!([375.0, 0.0, 0.0]);
+        ports.push(
+            json!({"flow": "SOURCEANDSINK", "position": [187.5, 0.0, 0.0], "z": [0.0, -1.0, 0.0]}),
+        );
+        let c = to_catalog(&[("vsr500.ifc".into(), m)], &opt());
+        assert_eq!(c.types, 1, "{:?}", c.report);
+        let ports = c.catalog["types"][0]["ports"].as_array().expect("test");
+        assert_eq!(ports.len(), 2, "{ports:?}");
+        assert!(ports.iter().all(|p| p["medium"] == "Luft"));
+        assert!(c.report.iter().any(|r| r.contains("im Inneren")));
+    }
+
+    #[test]
+    fn rectangular_connection_from_width_and_height() {
+        let c = to_catalog(
+            &[("vsq.ifc".into(), box_file(None, 1000.0, 200.0, 190.0))],
+            &opt(),
+        );
+        assert_eq!(c.types, 1, "{:?}", c.report);
+        let t = &c.catalog["types"][0];
+        assert_eq!(t["shape"], "rect");
+        assert_eq!(t["sizes"][0]["key"], "1000x200");
+        assert_eq!(t["sizes"][0]["values"]["kb"], "1000 mm");
+        assert_eq!(t["ports"][0]["shape"], "rect");
+        assert_eq!(
+            t["ports"][0]["dimension"],
+            json!([{"column": "kb"}, {"column": "kh"}])
+        );
+        let lint = stk_catalog::schema::validate(
+            &serde_json::from_str(include_str!("../../../schemas/catalog/v0.json")).expect("test"),
+            &c.catalog,
+        );
+        assert!(lint.is_ok(), "{lint:?}");
     }
 
     #[test]

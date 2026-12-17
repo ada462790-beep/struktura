@@ -242,3 +242,20 @@ Pfeil um 90° bzw. 180°. Andere Luftarten bekommen keinen Pfeil. Prüfung:
   sind deshalb grau gefüllt (`fill-device`) und haben statt des Positionskreises einen Kasten mit Hersteller
   und «Typ Ø Grösse», wie im Büro-Ausführungsplan. Die Positionskästen beim Plankopf führen sie weiter.
 - Prüfen: `cargo test -p stk-place` (dampers_drawn_like_legend, inline_symbols_follow_duct_axis).
+
+## Nachtrag Paket 97 – Hersteller-IFCs als Grössenreihen, eckige Anschlüsse
+
+- `library from-ifc` fasst Dateien desselben Artikels zu einem Typ mit einer Zeile je Grösse zusammen. Port-Lagen,
+  die je Grösse wechseln, stehen in Spalten `p<port>_<achse>`. Eine Grösse am Namensende («VCR-DW-160») zählt
+  zur Reihe «VCR-DW».
+- Eckige Anschlüsse: Gibt es keinen Ø, aber Breite/Höhe (Plenum/Duct/Connection Width/Height), wird der Port `rect`
+  mit den Spalten `kb` × `kh`, die Grösse heisst z. B. `1000x200`.
+- Ø-Suche: Die Nennweite («Nominal Diameter 1», «Connection Diameter») kommt vor «Diameter», denn das ist bei
+  Air-Concepts VSR-DW der Dämm-Ø und bei Brink Flair der Ablauf.
+- Port-Heuristik: Nur gleich gerichtete, nahe Paare werden Rohranschlüsse. Ungetypte Ports tief im Inneren
+  (Messstutzen) fallen weg, und der Bericht nennt sie.
+- Plan: Klappen und Regler aus Herstellerkatalogen zeichnen das Legendensymbol, nicht den Gerätegrundriss.
+- Lauf am 17.12. auf den 533 MEPcontent-IFCs: 114 Typen mit 415 Grössen (Air-Concepts 12/313, Zehnder 49,
+  Brink 31, Orcon 22), alle mit `library import` angenommen. Ohne Ports und darum nicht übernommen: Siegenia,
+  Renson, Frico und ein Teil von Zehnder/Brink. Die Kataloge liegen nur im Projektordner (Lizenz Trimble),
+  nicht im Repo.
