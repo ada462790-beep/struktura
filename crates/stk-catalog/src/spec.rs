@@ -188,7 +188,7 @@ impl Services {
             .field(field)
             .hint("In den Projektordner exportieren; andere Ordner gibt der Mensch frei."));
         }
-        let real = dir.join(name);
+        let real = plain_path(dir.join(name));
         if real.is_dir() {
             return Err(CommandError::validation(field, "Ziel ist ein Ordner"));
         }
@@ -332,4 +332,39 @@ fn exec<T: Execute + DeserializeOwned>(ctx: &Context, input: Value) -> Result<Va
         serde_json::from_value(own).map_err(|e| CommandError::validation("", &e.to_string()))?;
     let out = cmd.execute(ctx)?;
     serde_json::to_value(out).map_err(|e| CommandError::internal(&e.to_string()))
+}
+
+/// Pfad ohne das Windows-Präfix `\\?\` von `canonicalize`: so zeigen ihn Antworten und
+/// Explorer an (Laufwerkspfade; UNC-Pfade `\\?\UNC\…` werden zu `\\…`).
+fn plain_path(p: std::path::PathBuf) -> std::path::PathBuf {
+    let s = p.to_string_lossy();
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        return std::path::PathBuf::from(format!(r"\\{rest}"));
+    }
+    match s.strip_prefix(r"\\?\") {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => std::path::PathBuf::from(rest),
+        _ => p,
+    }
+}
+
+#[cfg(test)]
+mod plain_path_tests {
+    use super::plain_path;
+    use std::path::PathBuf;
+
+    #[test]
+    fn windows_verbatim_prefix_is_removed() {
+        assert_eq!(
+            plain_path(PathBuf::from(r"\\?\C:\Users\x\Plan-EG.pdf")),
+            PathBuf::from(r"C:\Users\x\Plan-EG.pdf")
+        );
+        assert_eq!(
+            plain_path(PathBuf::from(r"\\?\UNC\srv\share\a.pdf")),
+            PathBuf::from(r"\\srv\share\a.pdf")
+        );
+        assert_eq!(
+            plain_path(PathBuf::from("/tmp/a.pdf")),
+            PathBuf::from("/tmp/a.pdf")
+        );
+    }
 }

@@ -252,3 +252,8 @@ Pfeil um 90° bzw. 180°. Andere Luftarten bekommen keinen Pfeil. Prüfung:
 - Jalousieklappe: drei Lamellen mit Drehpunkt, Gestänge, Antriebskästchen unten.
 - Rund: zusätzlich der Kreis. Erkennung über den Typschlüssel bzw. -namen (rückschlag/check/non-return,
   jalousie/glieder/lamellen/multi-blade) bei damper, valve oder other.
+## Nachtrag Paket 95 – Claude Desktop (Store) liest Claude-Data
+
+- Test auf dem PC des Auftraggebers (17.12.): Die Store-App 19.x liest `%LOCALAPPDATA%\Claude-Data\claude_<id>\claude_desktop_config.json`
+  und nicht mehr `%APPDATA%\Claude`. einrichten.ps1 trägt jetzt auch dort ein. Die erste Sicherung `.vor-struktura` bleibt erhalten.
+- Antworten mit Dateipfad (pdf.export u. a.) zeigen keinen Windows-Präfix `\\?\` mehr (`plain_path`).
