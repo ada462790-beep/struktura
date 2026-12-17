@@ -236,6 +236,22 @@ Pfeil um 90° bzw. 180°. Andere Luftarten bekommen keinen Pfeil. Prüfung:
 - Prüfen: `cargo test -p stk-place` (plate_valve_black_ring_light_blue_core_with_axis_cross,
   terminal_drawn_black_with_diameter).
 
+## Nachtrag Paket 94 – Klappen Variante B (Entscheid Auftraggeber 17.12.)
+
+- Der Auftraggeber hat am 17.12. aus dem Vergleichsbild Variante B gewählt. Klappen, Regler und Schalldämpfer
+  sind deshalb grau gefüllt (`fill-device`) und haben statt des Positionskreises einen Kasten mit Hersteller
+  und «Typ Ø Grösse», wie im Büro-Ausführungsplan. Die Positionskästen beim Plankopf führen sie weiter.
+- Prüfen: `cargo test -p stk-place` (dampers_drawn_like_legend, inline_symbols_follow_duct_axis).
+
+## Nachtrag Paket 96 – Rückschlag- und Jalousieklappe
+
+- Für beide gibt es keine Bürovorlage. Der Auftraggeber hat am 17.12. den Vorschlag im Stil der Legende freigegeben
+  (Bild: Projektordner beispiele/vorschlag-rueckschlag-jalousieklappe.png).
+- Rückschlagklappe: Das Blatt hängt oben am Drehpunkt und steht schräg in Richtung a → b, unten ist ein Anschlag,
+  unter dem Kasten zeigt ein Pfeil die Durchlassrichtung.
+- Jalousieklappe: drei Lamellen mit Drehpunkt, Gestänge, Antriebskästchen unten.
+- Rund: zusätzlich der Kreis. Erkennung über den Typschlüssel bzw. -namen (rückschlag/check/non-return,
+  jalousie/glieder/lamellen/multi-blade) bei damper, valve oder other.
 ## Nachtrag Paket 95 – Claude Desktop (Store) liest Claude-Data
 
 - Test auf dem PC des Auftraggebers (17.12.): Die Store-App 19.x liest `%LOCALAPPDATA%\Claude-Data\claude_<id>\claude_desktop_config.json`
