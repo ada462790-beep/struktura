@@ -187,3 +187,11 @@ Legendenbezeichnung (z. B. «Brandschutzklappe»); BSK und DK desselben Typs sin
 Positionen. Prüfung: `inline_symbols_follow_duct_axis`, `dampers_drawn_like_legend`.
 Offen: Der Antriebskasten liegt immer links der Flussrichtung; eine Angabe der Antriebsseite
 fehlt im Modell.
+
+### Nachtrag Paket 90: Strichstärken, Strichmuster und Füllfarben wie in den Büroplänen
+
+Werte aus der Bauteil-Recherche (`/mnt/project-files/bim-cad/recherche-bauteile/KATALOG.md` §2.1,
+§2.2, gemessen in den MON-Plänen): Kontur 0,34 mm, Achse und Klappensymbole 0,21 mm, Dämmung
+0,17 mm; Strichpunkt 1,6/0,4/Punkt/0,4 mm, gestrichelt 0,35/0,39 mm; Füllung MON pastell ZUL
+#F5A3A3, ABL #F4E3A2, AUL #99FF99 (FOL braun nach Paket 89). Testerwartung der ZUL-Füllfarbe im
+PDF auf den neuen Wert gesetzt (neues Verhalten, keine Lockerung).
