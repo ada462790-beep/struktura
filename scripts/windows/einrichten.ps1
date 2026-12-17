@@ -1,5 +1,5 @@
 ﻿# Struktura-Testversion einrichten (Paket 88).
-# Aufruf: Rechtsklick auf diese Datei > «Mit PowerShell ausführen».
+# Aufruf: Doppelklick auf 1-EINRICHTEN.cmd (startet dieses Skript ohne Skript-Sperre).
 # Legt den Ordner Struktura-Test im Benutzerordner an (Programm, Bibliothek, Testprojekt,
 # Zugangsdatei) und trägt Struktura auf Nachfrage in Claude Desktop ein.
 param(
@@ -18,7 +18,7 @@ function Schreibe([string]$pfad, [string]$text) {
 
 Schritt "Ordner $Ziel"
 New-Item -ItemType Directory -Force $Ziel | Out-Null
-Copy-Item (Join-Path $hier 'struktura.exe'), (Join-Path $hier 'plan-pdf.ps1'), (Join-Path $hier 'LIESMICH.md') $Ziel -Force
+Copy-Item (Join-Path $hier 'struktura.exe'), (Join-Path $hier 'plan-pdf.ps1'), (Join-Path $hier '2-PLAN-PDF.cmd'), (Join-Path $hier 'LIESMICH.md') $Ziel -Force
 $exe = Join-Path $Ziel 'struktura.exe'
 $bibliothek = Join-Path $Ziel 'bibliothek\library.stklib'
 $projekt = Join-Path $Ziel 'Testprojekt.stk'
@@ -89,5 +89,6 @@ if (-not $OhneClaude) {
 
 Schritt 'Fertig'
 Write-Host "Ordner: $Ziel"
-Write-Host 'Pläne als PDF: plan-pdf.ps1 im Ordner mit Rechtsklick > «Mit PowerShell ausführen».'
+Write-Host 'Pläne als PDF: im Ordner 2-PLAN-PDF.cmd doppelklicken.'
+if (-not $OhneClaude) { Start-Process explorer.exe $Ziel }
 if (-not $OhneClaude) { Read-Host 'Enter zum Schliessen' | Out-Null }

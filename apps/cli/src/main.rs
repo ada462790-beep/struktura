@@ -1,5 +1,6 @@
 //! Kommandozeile `struktura`. Paket 8: `replay`. Ab Paket 9: serve, mcp, --approver-policy.
 
+use std::io::IsTerminal;
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -22,6 +23,12 @@ const USAGE: &str = "Aufruf:
                                                     MCP-Server (stdio, ohne --project mit project_open/project_create;
                                                     mit --http Streamable HTTP, Token und --project Pflicht)";
 
+/// Hinweis, wenn das Programm ohne Argumente (Doppelklick) startet: Es hat noch kein Fenster.
+const DOPPELKLICK: &str = "\nStruktura hat noch kein eigenes Programmfenster.\n\
+Zum Einrichten im entpackten Ordner 1-EINRICHTEN.cmd doppelklicken.\n\
+Danach arbeitest du in Claude Desktop; PDF-Pläne schreibt 2-PLAN-PDF.cmd.\n\n\
+Enter zum Schliessen.";
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args
@@ -30,8 +37,18 @@ fn main() -> ExitCode {
         .collect::<Vec<_>>()
         .as_slice()
     {
-        [] | ["--version"] => {
+        ["--version"] => {
             println!("struktura {}", env!("CARGO_PKG_VERSION"));
+            ExitCode::SUCCESS
+        }
+        [] => {
+            println!("struktura {}", env!("CARGO_PKG_VERSION"));
+            println!("{}", DOPPELKLICK);
+            // Doppelklick im Explorer: Fenster offen lassen, bis die Meldung gelesen ist
+            if cfg!(windows) && std::io::stdin().is_terminal() {
+                let mut zeile = String::new();
+                let _ = std::io::stdin().read_line(&mut zeile);
+            }
             ExitCode::SUCCESS
         }
         ["replay", file] => replay(Path::new(file)),
