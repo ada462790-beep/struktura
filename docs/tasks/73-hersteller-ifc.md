@@ -284,3 +284,19 @@ Pfeil um 90° bzw. 180°. Andere Luftarten bekommen keinen Pfeil. Prüfung:
 - Lauf am 17.12.: Blatt 16 ergibt 7 Typen mit 579 Grössen, Blatt 35 ergibt 14 Typen mit 221 Grössen. Nicht übernommen, weil L nicht
   als Tabellenfeld vorliegt: FKRS-EU, RNS, VFC, VMR, VFR, LVC, VAV-Silent. Blatt 10 (Filter) und 14 (Schalldämpfer, Kulissen) fehlen noch.
   Die Kataloge liegen im Projektordner, nicht im Repo.
+
+## Nachtrag Paket 99 – Auswahllisten 710.xx (Rohr-Schalldämpfer)
+
+- `library from-vdi3805` liest Auswahllisten `710.xx` (z. B. `Laenge=VDIRWert('700',I70,'710.03',0,3)`):
+  jede wählbare Baulänge wird übernommen; hat eine Grösse mehrere Längen, entsteht je Länge ein Typ.
+- Mehrere Ausführungen mit gleicher Grösse (Zeilenbezeichnung «CA100/125» und «CA050/125»,
+  Dämmdicke 100/50 mm) werden eigene Typen («CA100 L=500»). Schalldämpfer erhalten die Kategorie
+  `equipment` statt `damper`; der Plan zeigt das SD-Symbol über den Gruppennamen.
+- Querschnitt aus Auswahllisten (Kulissen-Schalldämpfer MSA/XSA/MKA/XKA: Breiten × Höhen × Längen
+  frei in Stufen) wird gemeldet und nicht übernommen, weil die Grössenliste zu gross würde.
+- Blatt 10 (Filter) liegt in einer älteren Fassung ohne Geometriefunktion 610 vor; die Feldbedeutung
+  steht nicht in der Datei, darum keine Umwandlung (nicht raten).
+- Beschriftungskästen: sind alle nahen Lagen belegt, weicht der Kasten weiter aus (16/24/32 × Massstab);
+  der Hinweisstrich zählt beim Ausweichen mit.
+- Prüfen: `cargo test -p stk-library --lib vdi3805` und `cargo test -p stk-place --lib device_label`.
+- TROX Blatt 14 → 29 Typen / 217 Grössen (nur im Projektordner, nicht im Repo).

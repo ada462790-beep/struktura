@@ -51,17 +51,21 @@ struct Product {
     rows: Vec<Row>,
 }
 
-/// Grössenzeile (700) mit ihren Untersätzen 730 nach Index.
+/// Grössenzeile (700) mit ihren Untersätzen 730 nach Index und den Auswahllisten
+/// 710.xx (z. B. `710.03;1;500;` = wählbare Baulänge 500).
 struct Row {
     main: Vec<String>,
     sub: BTreeMap<String, Vec<String>>,
+    lists: BTreeMap<String, Vec<Vec<String>>>,
 }
 
-/// Quelle einer Variablen: Feld n der 700-Zeile oder des 730-Untersatzes k.
-#[derive(Clone, Copy)]
-struct Src {
-    sub: Option<usize>,
-    n: usize,
+/// Quelle einer Variablen: Feld n der 700-Zeile, des 730-Untersatzes k oder
+/// aller Einträge der Auswahlliste 710.xx.
+#[derive(Clone, PartialEq)]
+enum Src {
+    Main(usize),
+    Sub(usize, usize),
+    List(String, usize),
 }
 
 fn parse(text: &str) -> (Vec<String>, Vec<Product>) {
@@ -89,6 +93,7 @@ fn parse(text: &str) -> (Vec<String>, Vec<Product>) {
                     p.rows.push(Row {
                         main: f,
                         sub: BTreeMap::new(),
+                        lists: BTreeMap::new(),
                     });
                 }
             }
@@ -96,6 +101,11 @@ fn parse(text: &str) -> (Vec<String>, Vec<Product>) {
                 if let Some(r) = out.last_mut().and_then(|p| p.rows.last_mut()) {
                     let k = f.get(1).cloned().unwrap_or_default();
                     r.sub.entry(k).or_insert(f);
+                }
+            }
+            Some(k) if k.starts_with("710.") => {
+                if let Some(r) = out.last_mut().and_then(|p| p.rows.last_mut()) {
+                    r.lists.entry(k.to_string()).or_default().push(f);
                 }
             }
             _ => {}
@@ -120,18 +130,23 @@ fn fields(code: &[String]) -> BTreeMap<&'static str, Src> {
         {
             let a: Vec<&str> = args.split(',').collect();
             let src = match a.as_slice() {
-                [_, n] => n.parse().ok().map(|n| Src { sub: None, n }),
+                [_, n] => n.parse().ok().map(Src::Main),
                 [_, "'730'", k, n] => k
                     .parse()
                     .ok()
                     .zip(n.parse().ok())
-                    .map(|(k, n)| Src { sub: Some(k), n }),
+                    .map(|(k, n)| Src::Sub(k, n)),
+                // Index 0 = die Auswahl des Planers; übernommen werden alle Einträge
+                [_, list, "0", n] if list.starts_with("'710.") => n
+                    .parse()
+                    .ok()
+                    .map(|n| Src::List(list.trim_matches('\'').to_string(), n)),
                 _ => None,
             };
             if let Some(src) = src {
                 vars.entry(var.to_string()).or_insert(src);
             }
-        } else if let Some(src) = vars.get(rest).copied() {
+        } else if let Some(src) = vars.get(rest).cloned() {
             vars.entry(var.to_string()).or_insert(src);
         }
     }
@@ -149,11 +164,41 @@ fn fields(code: &[String]) -> BTreeMap<&'static str, Src> {
     m
 }
 
-fn value(row: &Row, src: Src) -> Option<f64> {
-    match src.sub {
-        None => num(&row.main, src.n),
-        Some(k) => num(row.sub.get(&k.to_string())?, src.n),
+fn value(row: &Row, src: &Src) -> Option<f64> {
+    match src {
+        Src::Main(n) => num(&row.main, *n),
+        Src::Sub(k, n) => num(row.sub.get(&k.to_string())?, *n),
+        Src::List(..) => None,
     }
+}
+
+/// Alle Werte einer Quelle: eine Auswahlliste gibt jeden Eintrag, sonst ein Wert.
+fn values(row: &Row, src: &Src) -> Vec<f64> {
+    match src {
+        Src::List(k, n) => {
+            let mut v: Vec<f64> = row
+                .lists
+                .get(k)
+                .into_iter()
+                .flatten()
+                .filter_map(|r| num(r, *n))
+                .collect();
+            v.sort_by(f64::total_cmp);
+            v.dedup();
+            v
+        }
+        _ => value(row, src).into_iter().collect(),
+    }
+}
+
+/// Ausführung aus der Zeilenbezeichnung: «CA100/125» mit Grösse 125 gibt «CA100».
+fn variant(row: &Row, key: &str) -> String {
+    let name = row.main.get(3).map(String::as_str).unwrap_or_default();
+    name.strip_suffix(key)
+        .map(|r| r.trim_end_matches(['/', '-', '_', ' ']))
+        .filter(|r| !r.is_empty())
+        .unwrap_or_default()
+        .to_string()
 }
 
 fn num(row: &[String], n: usize) -> Option<f64> {
@@ -194,7 +239,7 @@ pub fn to_catalog(text: &str, opt: &Options) -> Converted {
         // DN aus der Tabelle heisst rund, auch wenn B/H (andere Bedeutung) vorkommen
         let round = f.contains_key("d");
         let rect = !round && f.contains_key("b") && f.contains_key("h");
-        let Some(&fl) = f.get("l") else {
+        let Some(fl) = f.get("l") else {
             report.push(format!(
                 "{}: Baulänge (L) nicht als Feld der Grössentabelle gefunden – nicht übernommen",
                 p.name
@@ -210,34 +255,55 @@ pub fn to_catalog(text: &str, opt: &Options) -> Converted {
             skipped += 1;
             continue;
         }
-        // Grössen je Baulänge
-        let mut by_len: BTreeMap<i64, Vec<(String, Value)>> = BTreeMap::new();
+        // Querschnitt frei in Stufen wählbar (z. B. Kulissen-Schalldämpfer): als feste
+        // Grössenliste zu gross, daher nicht übernommen
+        let dim_src: Vec<&Src> = if rect {
+            vec![&f["b"], &f["h"]]
+        } else {
+            vec![&f["d"]]
+        };
+        if dim_src.iter().any(|s| matches!(s, Src::List(..))) {
+            let n = |s: &Src| p.rows.iter().map(|r| values(r, s).len()).max().unwrap_or(0);
+            let parts: Vec<String> = dim_src.iter().map(|s| n(s).to_string()).collect();
+            report.push(format!(
+                "{}: Querschnitt frei in Stufen wählbar ({} × {} Baulängen je Zeile) – als feste Grössenliste zu gross, nicht übernommen",
+                p.name,
+                parts.join(" × "),
+                n(fl)
+            ));
+            skipped += 1;
+            continue;
+        }
+        // Grössen je Ausführung und Baulänge
+        let mut by_len: BTreeMap<(String, i64), Vec<(String, Value)>> = BTreeMap::new();
         let mut bad = 0;
         for row in &p.rows {
-            let l = value(row, fl);
+            let ls = values(row, fl);
             let dims = if rect {
-                value(row, f["b"]).zip(value(row, f["h"]))
+                value(row, &f["b"]).zip(value(row, &f["h"]))
             } else {
-                value(row, f["d"]).map(|d| (d, d))
+                value(row, &f["d"]).map(|d| (d, d))
             };
-            let (Some(l), Some((a, b))) = (l, dims) else {
+            let Some((a, b)) = dims.filter(|_| !ls.is_empty()) else {
                 bad += 1;
                 continue;
             };
-            let (key, values) = if rect {
-                (
-                    format!("{}x{}", a.round() as i64, b.round() as i64),
-                    json!({"b": mm(a), "h": mm(b), "l": mm(l)}),
-                )
+            let key = if rect {
+                format!("{}x{}", a.round() as i64, b.round() as i64)
             } else {
-                (
-                    format!("{}", a.round() as i64),
-                    json!({"d": mm(a), "l": mm(l)}),
-                )
+                format!("{}", a.round() as i64)
             };
-            let list = by_len.entry(l.round() as i64).or_default();
-            if !list.iter().any(|(k, _)| *k == key) {
-                list.push((key, values));
+            let var = variant(row, &key);
+            for l in ls {
+                let values = if rect {
+                    json!({"b": mm(a), "h": mm(b), "l": mm(l)})
+                } else {
+                    json!({"d": mm(a), "l": mm(l)})
+                };
+                let list = by_len.entry((var.clone(), l.round() as i64)).or_default();
+                if !list.iter().any(|(k, _)| *k == key) {
+                    list.push((key.clone(), values));
+                }
             }
         }
         if bad > 0 {
@@ -251,33 +317,37 @@ pub fn to_catalog(text: &str, opt: &Options) -> Converted {
             skipped += 1;
             continue;
         }
+        // Mehrere Ausführungen (z. B. Dämmdicke 50/100 mm) mit gleichen Grössen werden
+        // eigene Typen; sonst bleibt der Produktname
+        let variants: std::collections::BTreeSet<&str> =
+            by_len.keys().map(|(v, _)| v.as_str()).collect();
+        let by_variant = variants.len() > 1;
         // Je Baulänge ein Typ nur, wenn dieselbe Grösse mehrere Baulängen hat (z. B. L=500/375);
         // sonst wechselt L mit der Grösse und alles bleibt ein Typ
-        let mut count: BTreeMap<&str, usize> = BTreeMap::new();
-        for list in by_len.values() {
+        let mut count: BTreeMap<(&str, &str), usize> = BTreeMap::new();
+        for ((v, _), list) in &by_len {
             for (k, _) in list {
-                *count.entry(k.as_str()).or_default() += 1;
+                *count.entry((v.as_str(), k.as_str())).or_default() += 1;
             }
         }
         let several = count.values().any(|n| *n > 1);
-        let groups: Vec<(i64, Vec<(String, Value)>)> = if several {
-            by_len.into_iter().collect()
-        } else {
-            vec![(0, by_len.into_values().flatten().collect())]
-        };
-        for (l, mut sizes) in groups {
+        let mut grouped: BTreeMap<(String, i64), Vec<(String, Value)>> = BTreeMap::new();
+        for ((v, l), list) in by_len {
+            let v = if by_variant { v } else { String::new() };
+            let l = if several { l } else { 0 };
+            grouped.entry((v, l)).or_default().extend(list);
+        }
+        for ((var, l), mut sizes) in grouped {
             sizes.sort_by(|x, y| {
                 let n =
                     |k: &str| -> Vec<i64> { k.split('x').filter_map(|t| t.parse().ok()).collect() };
                 n(&x.0).cmp(&n(&y.0))
             });
+            let base = if by_variant { var } else { p.name.clone() };
             let (name, key) = if several {
-                (
-                    format!("{} L={l}", p.name),
-                    format!("{}_l{l}", slug(&p.name)),
-                )
+                (format!("{base} L={l}"), format!("{}_l{l}", slug(&base)))
             } else {
-                (p.name.clone(), slug(&p.name))
+                (base.clone(), slug(&base))
             };
             let full = format!("{}.{key}", opt.key);
             if !keys.insert(full.clone()) {
@@ -327,7 +397,8 @@ pub fn to_catalog(text: &str, opt: &Options) -> Converted {
                 "key": full,
                 // Gruppe im Namen: Planstil erkennt daran BSK, Regler, Jalousieklappe …
                 "name": format!("{name} ({})", p.group),
-                "category": "damper",
+                // Schalldämpfer sind keine Klappen
+                "category": if p.group.to_lowercase().contains("schalld") { "equipment" } else { "damper" },
                 "shape": shape,
                 "medium": ["Luft"],
                 "columns": columns,
@@ -442,6 +513,71 @@ mod tests {
         assert_eq!(t[3]["shape"], "round");
         assert_eq!(t[3]["sizes"][0]["values"]["l"], "500 mm");
         assert!(c.report.iter().any(|r| r.starts_with("OHNE:")));
+        let lint = crate::format::lint(&c.catalog, None, &Default::default());
+        assert!(lint.is_empty(), "{lint:?}");
+    }
+
+    /// Synthetisch: Baulängen als Auswahlliste 710.03, zwei Dämmdicken je Ø,
+    /// dazu ein eckiger Dämpfer mit frei wählbarem Querschnitt.
+    const LISTS: &str = "010;14;200608;MUSTER;20100921;
+100;1;;Rohr-Schalldämpfer;;;20100505;
+110;1;;SD-R;;;20100505;
+610;1;NDurch=VDIRWert('700',I70,10);
+610;2;Laenge=VDIRWert('700',I70,'710.03',0,3);
+700;1;;SD100/125;2;;;;;125;324;
+710.03;1;500;
+710.03;2;1000;
+700;2;;SD100/160;2;;;;;160;359;
+710.03;1;1000;
+700;3;;SD050/125;2;;;;;125;224;
+710.03;1;500;
+710.03;2;1000;
+100;2;;Kulissen-Schalldämpfer;;;20100902;
+110;2;;SD-K;;;20100505;
+610;1;Breite=VDIRWert('700',I70,'710.01',0,3);
+610;2;Hoehe =VDIRWert('700',I70,'710.02',0,3);
+610;3;Laenge=VDIRWert('700',I70,'710.03',0,3);
+700;1;;SDK100;1;
+710.01;1;200;
+710.01;2;300;
+710.02;1;150;
+710.03;1;500;
+";
+
+    #[test]
+    fn length_lists_and_insulation_variants_become_types() {
+        let c = to_catalog(LISTS, &opt());
+        let t = c.catalog["types"].as_array().expect("test");
+        let names: Vec<&str> = t
+            .iter()
+            .map(|t| t["name"].as_str().expect("test"))
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "SD050 L=500 (Rohr-Schalldämpfer)",
+                "SD050 L=1000 (Rohr-Schalldämpfer)",
+                "SD100 L=500 (Rohr-Schalldämpfer)",
+                "SD100 L=1000 (Rohr-Schalldämpfer)",
+            ]
+        );
+        let sd100_1000 = &t[3];
+        assert_eq!(sd100_1000["key"], "muster.vdi.sd100_l1000");
+        assert_eq!(sd100_1000["category"], "equipment");
+        let keys: Vec<&str> = sd100_1000["sizes"]
+            .as_array()
+            .expect("test")
+            .iter()
+            .map(|s| s["key"].as_str().expect("test"))
+            .collect();
+        assert_eq!(keys, ["125", "160"]);
+        assert_eq!(sd100_1000["sizes"][1]["values"]["l"], "1000 mm");
+        assert_eq!(t[2]["sizes"].as_array().expect("test").len(), 1);
+        // Querschnitt aus Auswahllisten: gemeldet, nicht übernommen
+        assert!(c.report.iter().any(|r| {
+            r.starts_with("SD-K: Querschnitt frei in Stufen wählbar (2 × 1 × 1 Baulängen")
+        }));
+        assert_eq!(c.skipped, 1);
         let lint = crate::format::lint(&c.catalog, None, &Default::default());
         assert!(lint.is_empty(), "{lint:?}");
     }
