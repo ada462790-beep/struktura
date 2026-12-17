@@ -189,3 +189,6 @@ Annahmen: Zugang `agent`/`uebernehmen`/`ausfuehren`, Profil `platzieren` (≤ 60
 übrige Befehle über `command_execute`). PDF schreibt nur der Mensch (`plan-pdf.ps1` über
 `struktura call`), weil `pdf.export` von Agenten eine Bestätigung verlangt (Z14 d) und es
 noch keinen Posteingang gibt. IFC-Import braucht Python/IfcOpenShell und fehlt in der Testversion.
+Nachtrag: `struktura call` nimmt die Eingabe auch als `@datei.json` (UTF-8, BOM erlaubt), weil
+Windows PowerShell 5.1 beim Aufruf die Anführungszeichen im JSON verliert; die PowerShell-Skripte
+sind UTF-8 mit BOM, sonst liest 5.1 die Umlaute falsch.

@@ -1,4 +1,4 @@
-# Struktura-Testversion einrichten (Paket 88).
+﻿# Struktura-Testversion einrichten (Paket 88).
 # Aufruf: Rechtsklick auf diese Datei > «Mit PowerShell ausführen».
 # Legt den Ordner Struktura-Test im Benutzerordner an (Programm, Bibliothek, Testprojekt,
 # Zugangsdatei) und trägt Struktura auf Nachfrage in Claude Desktop ein.
@@ -7,6 +7,7 @@ param(
     [switch]$OhneClaude
 )
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 $hier = $PSScriptRoot
 
 function Schritt([string]$text) { Write-Host "`n» $text" -ForegroundColor Cyan }
