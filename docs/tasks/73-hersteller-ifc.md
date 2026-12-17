@@ -252,3 +252,14 @@ Pfeil um 90° bzw. 180°. Andere Luftarten bekommen keinen Pfeil. Prüfung:
 - Jalousieklappe: drei Lamellen mit Drehpunkt, Gestänge, Antriebskästchen unten.
 - Rund: zusätzlich der Kreis. Erkennung über den Typschlüssel bzw. -namen (rückschlag/check/non-return,
   jalousie/glieder/lamellen/multi-blade) bei damper, valve oder other.
+
+## Nachtrag Paket 98 – TROX über VDI 3805
+
+- `struktura library from-vdi3805 --out <katalog.json> --key <präfix> <datei.vdi>` liest VDI-3805-Dateien in Latin-1 oder UTF-8.
+  Je Produkt (Satz 110) entsteht ein Kanalbauteil mit Endanschlüssen bei x = 0 und x = L, eckig B × H oder rund DN.
+  Welche Felder der Grössenzeile (700) bzw. des Untersatzes (730) B, H, L, DN sind, steht in der Geometrie-Funktion (610)
+  als `X=VDIRWert('700',I70,n)`. Die Funktion selbst wird nicht ausgeführt.
+- Hat eine Grösse mehrere Baulängen (FK-K90 L=375/500), gibt es je Länge einen Typ.
+- Lauf am 17.12.: Blatt 16 ergibt 7 Typen mit 579 Grössen, Blatt 35 ergibt 14 Typen mit 221 Grössen. Nicht übernommen, weil L nicht
+  als Tabellenfeld vorliegt: FKRS-EU, RNS, VFC, VMR, VFR, LVC, VAV-Silent. Blatt 10 (Filter) und 14 (Schalldämpfer, Kulissen) fehlen noch.
+  Die Kataloge liegen im Projektordner, nicht im Repo.

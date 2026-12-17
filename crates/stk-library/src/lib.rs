@@ -12,6 +12,7 @@ pub mod import;
 pub mod job;
 pub mod sizes;
 pub mod store;
+pub mod vdi3805;
 
 pub use store::{Library, LibraryError};
 

@@ -9,6 +9,7 @@ pub mod fixture;
 
 /// Angaben für `library from-ifc` (Paket 73).
 pub use stk_ifc::catalog::Options as IfcCatalogOptions;
+pub use stk_library::vdi3805::Options as Vdi3805Options;
 
 /// Systemuhr: nur in Adaptern; der Kern bekommt die Uhr injiziert (Determinismus).
 #[derive(Debug, Clone, Copy, Default)]
@@ -118,6 +119,44 @@ pub fn library_from_ifc(
     std::fs::write(out, text + "\n").map_err(|e| format!("{}: {e}", out.display()))?;
     let mut msg = format!(
         "{}: {} Typen geschrieben, {} Dateien nicht übernommen\n",
+        out.display(),
+        c.types,
+        c.skipped
+    );
+    for r in &c.report {
+        msg.push_str(&format!("  {r}\n"));
+    }
+    Ok(msg)
+}
+
+/// `struktura library from-vdi3805`: VDI-3805-Datei (z. B. TROX Blatt 16/35) → Katalog v0.
+pub fn library_from_vdi3805(
+    out: &std::path::Path,
+    opt: &stk_library::vdi3805::Options,
+    file: &std::path::Path,
+) -> Result<String, String> {
+    let bytes = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let c = stk_library::vdi3805::to_catalog(&stk_library::vdi3805::decode(&bytes), opt);
+    if c.types == 0 {
+        return Err(format!(
+            "{}: keine Produkte übernommen\n  {}\n",
+            file.display(),
+            c.report.join("\n  ")
+        ));
+    }
+    let known = std::collections::BTreeSet::new();
+    let lint = stk_library::format::lint(&c.catalog, Some(out), &known);
+    if !lint.is_empty() {
+        let mut bad = String::from("Umgewandelter Katalog verletzt Format v0:\n");
+        for x in lint {
+            bad.push_str(&format!("  {}: {}\n", x.pointer, x.message));
+        }
+        return Err(bad);
+    }
+    let text = serde_json::to_string_pretty(&c.catalog).map_err(|e| e.to_string())?;
+    std::fs::write(out, text + "\n").map_err(|e| format!("{}: {e}", out.display()))?;
+    let mut msg = format!(
+        "{}: {} Typen geschrieben, {} Produkte nicht übernommen\n",
         out.display(),
         c.types,
         c.skipped
