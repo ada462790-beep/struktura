@@ -204,3 +204,8 @@ noch keinen Posteingang gibt. IFC-Import braucht Python/IfcOpenShell und fehlt i
 Nachtrag: `struktura call` nimmt die Eingabe auch als `@datei.json` (UTF-8, BOM erlaubt), weil
 Windows PowerShell 5.1 beim Aufruf die Anführungszeichen im JSON verliert; die PowerShell-Skripte
 sind UTF-8 mit BOM, sonst liest 5.1 die Umlaute falsch.
+### Nachtrag Paket 89: Fortluft braun wie in der Farblegende
+
+Entscheid des Auftraggebers (17.12.2026, «braun legende»): FOL wird wie in der Farblegende der
+Montagepläne braun gezeichnet (Strich #993300, Füllung #cc9980), nicht blau wie in einzelnen
+Grundrissen. Prüfung: `exhaust_air_brown_like_legend`.
