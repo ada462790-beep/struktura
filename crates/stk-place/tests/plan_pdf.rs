@@ -893,6 +893,13 @@ fn dampers_drawn_like_legend() {
     let text = svg["result"]["svg"].as_str().unwrap_or("");
     // Brandschutzklappe rot wie in der Legende der Montagepläne
     assert!(text.contains("class=\"bsk\""), "BSK rot");
+    // Variante B (Entscheid 17.12.): grau gefüllt, Kasten «Hersteller / Typ» statt Positionskreis
+    assert!(
+        text.contains(r#"<polygon class="fill-device" data-ref="BK-0001""#),
+        "Klappe grau gefüllt"
+    );
+    assert!(text.contains(">Testklappe rund Ø 250<"), "Kasten Typ");
+    assert!(text.contains(">Test<"), "Kasten Hersteller");
     let arts: Vec<&str> = svg["result"]["positions"]
         .as_array()
         .map(|a| a.iter().filter_map(|p| p["art"].as_str()).collect())

@@ -763,7 +763,7 @@ pub(crate) fn inline_kind(st: &State, e: &Entity) -> Option<Inline> {
 }
 
 /// Rundes Bauteil (Katalogform), sonst eckig.
-fn is_round(st: &State, e: &Entity) -> bool {
+pub(crate) fn is_round(st: &State, e: &Entity) -> bool {
     loaded_type(st, e)
         .and_then(|t| t["doc"]["shape"].as_str())
         .is_none_or(|s| s == "round")
@@ -825,8 +825,9 @@ pub(crate) fn inline_symbol(
     } else {
         (0.0, 1.0)
     };
+    // grau gefüllt wie im Büro-Ausführungsplan (Entscheid Auftraggeber 17.12.: Variante B)
     out.push(Prim::Polygon {
-        class: "fill-white",
+        class: "fill-device",
         pts: vec![at(bx0, 0.0), at(bx1, 0.0), at(bx1, 1.0), at(bx0, 1.0)],
     });
     out.push(rect(bx0, 0.0, bx1, 1.0, w));
@@ -1960,7 +1961,7 @@ mod tests {
         let bsk = inline_symbol(Inline::Bsk, true, a, b, 250.0, 50.0);
         assert!(bsk.iter().all(|p| match p {
             Prim::Line { class, .. } => *class == "bsk",
-            Prim::Polygon { class, .. } => *class == "fill-white",
+            Prim::Polygon { class, .. } => *class == "fill-device",
             _ => false,
         }));
         // Kasten: 250 quer (x), 400 längs (y)
