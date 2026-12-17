@@ -308,6 +308,8 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
             "hatch" => ("", "0.55 0.55 0.55", 0.0, false),
             "bsk" => ("", "0.85 0 0", 0.0, false),
             "fill-white" => ("1 1 1", "1 1 1", 0.05, false),
+            "air-zul" => ("1 0.671 0.671", "1 0.671 0.671", 0.0, false),
+            "air-abl" => ("0.996 0.929 0.663", "0.996 0.929 0.663", 0.0, false),
             "space-plan" => ("1 1 1", "0.7 0.7 0.7", 0.13, false),
             "beam-plan" => ("", "0.6 0.6 0.6", 0.18, true),
             "sys-zul" => ("", "0.851 0.102 0.102", 0.0, false),

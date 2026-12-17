@@ -216,3 +216,12 @@ Werte aus der Bauteil-Recherche (`/mnt/project-files/bim-cad/recherche-bauteile/
 0,17 mm; Strichpunkt 1,6/0,4/Punkt/0,4 mm, gestrichelt 0,35/0,39 mm; Füllung MON pastell ZUL
 #F5A3A3, ABL #F4E3A2, AUL #99FF99 (FOL braun nach Paket 89). Testerwartung der ZUL-Füllfarbe im
 PDF auf den neuen Wert gesetzt (neues Verhalten, keine Lockerung).
+
+### Nachtrag Paket 91: Luftpfeile am Durchlass
+
+Vorbild: Montagepläne GG/EG (Recherche Teil A §4.1): neben jedem Durchlass ein Luftpfeil mit
+Zickzack im Schaft und gefüllter Spitze, 5 mm Papier, 0,34 mm; Zuluft rosa #FFABAB vom
+Durchlass weg in den Raum, Abluft hellgelb #FEEDA9 zum Durchlass hin. `planstil::into_room`
+nimmt die Richtung weg von der nächsten Wandfläche; liegt dort Text oder ein Kasten, dreht der
+Pfeil um 90° bzw. 180°. Andere Luftarten bekommen keinen Pfeil. Prüfung:
+`air_arrow_points_into_room_for_supply_and_back_for_extract`, `terminal_drawn_black_with_diameter`.

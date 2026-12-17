@@ -387,6 +387,11 @@ fn terminal_drawn_black_with_diameter() {
         "Ø und Volumenstrom"
     );
     assert_eq!(svg["result"]["positions"][0]["art"], "Luftdurchlass");
+    // Zuluft: rosa Luftpfeil mit Zickzack neben dem Durchlass (Montagepläne)
+    assert!(
+        text.contains(r#"class="air-zul" data-ref="DL-0001.luftpfeil""#),
+        "Luftpfeil Zuluft"
+    );
     // ausserhalb der Decke der Referenz: keine Höhenangabe
     assert!(!text.contains("DL-0001.hoehe"), "ohne Decke keine Höhe");
 }
