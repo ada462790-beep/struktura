@@ -31,17 +31,19 @@ jobs:
           New-Item -ItemType Directory -Force "$p\kataloge" | Out-Null
           Copy-Item target\release\struktura.exe $p
           Copy-Item fixtures\catalogs\test-*.json "$p\kataloge"
-          Copy-Item scripts\windows\einrichten.ps1, scripts\windows\plan-pdf.ps1, scripts\windows\LIESMICH.md, scripts\windows\start.cmds.jsonl $p
+          Copy-Item scripts\windows\1-EINRICHTEN.cmd, scripts\windows\2-PLAN-PDF.cmd, scripts\windows\einrichten.ps1, scripts\windows\plan-pdf.ps1, scripts\windows\LIESMICH.md, scripts\windows\start.cmds.jsonl $p
           & "$p\struktura.exe" --version
       - name: Probe – einrichten, Claude-Anschluss, PDF
         shell: powershell
         run: |
           $ziel = Join-Path $env:RUNNER_TEMP 'Struktura-Test'
-          & .\struktura-test\einrichten.ps1 -Ziel $ziel -OhneClaude
+          & .\struktura-test\1-EINRICHTEN.cmd -Ziel $ziel -OhneClaude
+          if ($LASTEXITCODE -ne 0) { throw '1-EINRICHTEN.cmd' }
           $env:STK_LIBRARY = Join-Path $ziel 'bibliothek\library.stklib'
           python scripts\windows\mcp-probe.py (Join-Path $ziel 'struktura.exe') (Join-Path $ziel 'Testprojekt.stk') (Join-Path $ziel 'zugang.json')
           if ($LASTEXITCODE -ne 0) { throw 'mcp-probe' }
-          & (Join-Path $ziel 'plan-pdf.ps1') -NichtOeffnen
+          & (Join-Path $ziel '2-PLAN-PDF.cmd') -NichtOeffnen
+          if ($LASTEXITCODE -ne 0) { throw '2-PLAN-PDF.cmd' }
           foreach ($f in 'Plan-EG.pdf', 'Plan-1.OG.pdf') {
             if (-not (Test-Path (Join-Path $ziel $f))) { throw "$f fehlt" }
           }
