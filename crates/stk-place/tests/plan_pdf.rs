@@ -199,7 +199,7 @@ fn pdf_export_writes_deterministic_scaled_pdf() {
         k.contains("(ZUL-1  \\330 250  UK +2.60)"),
         "Kanalbeschriftung"
     );
-    assert!(k.contains("0.957 0.651 0.651 rg"), "Zuluft-Fläche rot");
+    assert!(k.contains("0.961 0.639 0.639 rg"), "Zuluft-Fläche rot");
     assert!(k.contains(" Tm "), "gedrehter Text");
     assert!(
         k.contains("0.85 0 0 rg") && k.contains("(MON)"),

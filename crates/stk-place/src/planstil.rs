@@ -16,9 +16,9 @@ use stk_model::{Entity, State};
 use crate::svg::{Dash, PosRow, Prim};
 
 /// Strichstärken in mm auf Papier.
-pub(crate) const CONTOUR: f64 = 0.35;
-pub(crate) const AXIS: f64 = 0.13;
-pub(crate) const INSULATION: f64 = 0.18;
+pub(crate) const CONTOUR: f64 = 0.34;
+pub(crate) const AXIS: f64 = 0.21;
+pub(crate) const INSULATION: f64 = 0.17;
 /// Schrifthöhe der Beschriftung in mm auf Papier.
 pub(crate) const LABEL: f64 = 2.0;
 
