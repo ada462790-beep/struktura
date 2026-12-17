@@ -891,3 +891,18 @@ fn dampers_drawn_like_legend() {
         assert!(arts.contains(&want), "{want}: {arts:?}");
     }
 }
+
+#[test]
+fn exhaust_air_brown_like_legend() {
+    // Farblegende der Montagepläne: FOL braun (#993300), Füllung hell
+    let Some((_d, mut s)) = setup() else { return };
+    let svg = s
+        .call(
+            "view.render_svg",
+            json!({"level": "level:3.OG", "style": "plan"}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let text = svg["result"]["svg"].as_str().unwrap_or("");
+    assert!(text.contains(".sys-fol{stroke:#993300}"), "FOL braun");
+    assert!(text.contains(".fill-fol{fill:#cc9980}"), "FOL hell gefüllt");
+}
