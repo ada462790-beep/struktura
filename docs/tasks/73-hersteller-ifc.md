@@ -175,3 +175,17 @@ des Plankopfs. `pdf::pos_layout` legt sie so; reicht die Breite nicht, beginnt d
 Doppelreihe; ist neben dem Plankopf kein Platz (A4), stehen sie über ihm. `pdf::reserved` nimmt
 die Fläche aus der Zeichenfläche (Paket 85). Prüfung: Unit-Tests
 `position_boxes_left_of_title_block_column_wise`, `position_boxes_wrap_into_a_band_above`.
+
+### Nachtrag Paket 88: Windows-Testversion für Claude Desktop
+
+Der Auftraggeber will Struktura selbst ausprobieren. Es gibt noch keine UI; die Testversion
+verbindet Claude Desktop über MCP (stdio) mit einem Testprojekt. CI-Job `windows-test`
+(`.github/workflows/windows-test.yml`) baut `struktura.exe` unter Windows und legt das Artefakt
+`struktura-windows-test` an: Programm, Testkataloge, `start.cmds.jsonl` (EG mit 4 Räumen, 1.OG,
+Anlage mit ZUL/ABL/AUL/FOL), `einrichten.ps1`, `plan-pdf.ps1`, `LIESMICH.md`. Die Probe im Job
+richtet unter Windows PowerShell 5.1 ein, spricht mit `scripts/windows/mcp-probe.py` wie Claude
+Desktop über stdio (Kanal + BSK) und schreibt die PDFs.
+Annahmen: Zugang `agent`/`uebernehmen`/`ausfuehren`, Profil `platzieren` (≤ 60 Tools, K02;
+übrige Befehle über `command_execute`). PDF schreibt nur der Mensch (`plan-pdf.ps1` über
+`struktura call`), weil `pdf.export` von Agenten eine Bestätigung verlangt (Z14 d) und es
+noch keinen Posteingang gibt. IFC-Import braucht Python/IfcOpenShell und fehlt in der Testversion.

@@ -1,0 +1,52 @@
+# Windows-Testversion (Paket 88): struktura.exe mit Testkatalogen, Startprojekt und
+# Einrichtungsskript als Artefakt «struktura-windows-test». Die Probe läuft wie beim Nutzer
+# unter Windows PowerShell 5.1 und spricht über stdio mit dem MCP-Server.
+name: windows-test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - ".github/workflows/windows-test.yml"
+      - "scripts/windows/**"
+      - "apps/cli/**"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust-Toolchain aus rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release --locked -p struktura-cli
+      - name: Paket zusammenstellen
+        shell: powershell
+        run: |
+          $p = 'struktura-test'
+          New-Item -ItemType Directory -Force "$p\kataloge" | Out-Null
+          Copy-Item target\release\struktura.exe $p
+          Copy-Item fixtures\catalogs\test-*.json "$p\kataloge"
+          Copy-Item scripts\windows\einrichten.ps1, scripts\windows\plan-pdf.ps1, scripts\windows\LIESMICH.md, scripts\windows\start.cmds.jsonl $p
+          & "$p\struktura.exe" --version
+      - name: Probe – einrichten, Claude-Anschluss, PDF
+        shell: powershell
+        run: |
+          $ziel = Join-Path $env:RUNNER_TEMP 'Struktura-Test'
+          & .\struktura-test\einrichten.ps1 -Ziel $ziel -OhneClaude
+          $env:STK_LIBRARY = Join-Path $ziel 'bibliothek\library.stklib'
+          python scripts\windows\mcp-probe.py (Join-Path $ziel 'struktura.exe') (Join-Path $ziel 'Testprojekt.stk') (Join-Path $ziel 'zugang.json')
+          if ($LASTEXITCODE -ne 0) { throw 'mcp-probe' }
+          & (Join-Path $ziel 'plan-pdf.ps1') -NichtOeffnen
+          foreach ($f in 'Plan-EG.pdf', 'Plan-1.OG.pdf') {
+            if (-not (Test-Path (Join-Path $ziel $f))) { throw "$f fehlt" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: struktura-windows-test
+          path: struktura-test
+          retention-days: 30
