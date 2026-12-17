@@ -166,3 +166,12 @@ davon (wo mehr Luft bleibt). Ohne `paper` wählt `pdf.export` das kleinste Forma
 frei geht; ein zu kleines `paper` gibt wie bisher `E_VALIDATION` auf `/paper`, der Hinweis nennt
 das passende Format. Prüfung: Unit-Tests `drawing_stays_clear_of_title_block`,
 `tall_drawing_goes_left_of_position_boxes`.
+
+### Nachtrag Paket 86: Positionskästen links neben dem Plankopf
+
+Vorbild: Montageplan DG.1 (A-003324 MON): Die Positionskästen stehen links neben dem Plankopf,
+je Spalte zwei (ungerade Nummer oben), Spalten von links nach rechts, die untere Reihe auf Höhe
+des Plankopfs. `pdf::pos_layout` legt sie so; reicht die Breite nicht, beginnt darüber eine neue
+Doppelreihe; ist neben dem Plankopf kein Platz (A4), stehen sie über ihm. `pdf::reserved` nimmt
+die Fläche aus der Zeichenfläche (Paket 85). Prüfung: Unit-Tests
+`position_boxes_left_of_title_block_column_wise`, `position_boxes_wrap_into_a_band_above`.
