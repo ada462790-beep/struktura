@@ -166,3 +166,16 @@ davon (wo mehr Luft bleibt). Ohne `paper` wählt `pdf.export` das kleinste Forma
 frei geht; ein zu kleines `paper` gibt wie bisher `E_VALIDATION` auf `/paper`, der Hinweis nennt
 das passende Format. Prüfung: Unit-Tests `drawing_stays_clear_of_title_block`,
 `tall_drawing_goes_left_of_position_boxes`.
+
+### Nachtrag Paket 87: Klappen und Regler wie in der Legende der Montagepläne
+
+Vorbild: Legende «Bauteile Eckig / Rund» im Montageplan Steigzone (A-003324 MON): BSK rot mit
+Antriebskasten, VAV/CAV mit Keil, Trennstrich und Reglerzeichen (VAV mit Schrägstrich), SD als
+Kasten (rund mit Stutzen und Achse), DK mit Doppelstrich und Handhebel; rund jeweils mit Kreis.
+`planstil::inline_kind` bestimmt die Art aus der `part.place`-Kategorie (`fire_damper`, `vav`,
+`silencer`, `damper`) und dem Typnamen, `planstil::inline_symbol` zeichnet sie längs der Achse
+zwischen den Anschlüssen (Baulänge × Ø). Die Spalte «Art» der Positionskästen nennt die
+Legendenbezeichnung (z. B. «Brandschutzklappe»); BSK und DK desselben Typs sind damit zwei
+Positionen. Prüfung: `inline_symbols_follow_duct_axis`, `dampers_drawn_like_legend`.
+Offen: Der Antriebskasten liegt immer links der Flussrichtung; eine Angabe der Antriebsseite
+fehlt im Modell.

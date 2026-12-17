@@ -295,7 +295,7 @@ fn parts_get_position_numbers_and_table() {
     let pos = &svg["result"]["positions"];
     assert_eq!(pos.as_array().map(Vec::len), Some(1), "{pos}");
     assert_eq!(pos[0]["pos"], 1, "{pos}");
-    assert_eq!(pos[0]["art"], "Klappe", "{pos}");
+    assert_eq!(pos[0]["art"], "Drosselklappe", "{pos}");
     assert_eq!(pos[0]["manufacturer"], "Test", "{pos}");
     assert_eq!(pos[0]["type"], "Testklappe rund", "{pos}");
     assert_eq!(pos[0]["size"], "250", "{pos}");
@@ -345,7 +345,7 @@ fn parts_get_position_numbers_and_table() {
         "(Typ:)",
         "(Menge:)",
         "(2 Stk.)",
-        "(Klappe)",
+        "(Drosselklappe)",
         "(Test)",
     ] {
         assert!(k.contains(t), "Positionskasten: {t}");
@@ -841,4 +841,53 @@ fn insulated_run_gets_note() {
     );
     assert!(text.contains(">Thermisch 50mm<"), "{els:?}");
     assert!(text.contains("Ø 160  UK"), "Ø mit Leerzeichen");
+}
+
+#[test]
+fn dampers_drawn_like_legend() {
+    let Some((_d, mut s)) = setup() else { return };
+    s.call(
+        "library.load",
+        json!({"types": ["lib:test.bauteil.klappe", "lib:test.bauteil.regler"], "apply": true}),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let mut el = "EL-0001".to_string();
+    for (cat, ty) in [
+        ("fire_damper", "klappe"),
+        ("vav", "regler"),
+        ("damper", "klappe"),
+    ] {
+        let r = s
+            .call(
+                "part.place",
+                json!({"category": cat, "type": format!("lib:test.bauteil.{ty}"), "size": "250",
+                       "placement": {"insert_into": {"element": el, "at": format!("{el}.achse.at[mm=1000]")}},
+                       "apply": true}),
+            )
+            .unwrap_or_else(|e| panic!("{ty}: {e}"));
+        el = r["result"]["elements"][0]
+            .as_str()
+            .expect("Restkanal")
+            .to_string();
+    }
+    let svg = s
+        .call(
+            "view.render_svg",
+            json!({"level": "level:3.OG", "style": "plan"}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let text = svg["result"]["svg"].as_str().unwrap_or("");
+    // Brandschutzklappe rot wie in der Legende der Montagepläne
+    assert!(text.contains("class=\"bsk\""), "BSK rot");
+    let arts: Vec<&str> = svg["result"]["positions"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|p| p["art"].as_str()).collect())
+        .unwrap_or_default();
+    for want in [
+        "Brandschutzklappe",
+        "Volumenstromregler variabel",
+        "Drosselklappe",
+    ] {
+        assert!(arts.contains(&want), "{want}: {arts:?}");
+    }
 }
