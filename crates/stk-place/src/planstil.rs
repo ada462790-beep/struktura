@@ -1428,8 +1428,12 @@ pub(crate) fn device_label(
     };
     let mut cands = cands_for(8.0 * scale).to_vec();
     cands.extend(cands_for(2.5 * scale));
-    let covered = |lo: [f64; 2]| -> f64 {
-        let hi = [lo[0] + w, lo[1] + h];
+    // Alles nahe belegt (z. B. mehrere Bauteile auf kurzem Strang): weiter weg mit längerem
+    // Hinweisstrich, wie im Büroplan, statt einen anderen Kasten zu überdecken
+    for k in [16.0, 24.0, 32.0] {
+        cands.extend(cands_for(k * scale));
+    }
+    let overlap = |lo: [f64; 2], hi: [f64; 2]| -> f64 {
         obstacles
             .iter()
             .map(|(a, b)| {
@@ -1438,15 +1442,31 @@ pub(crate) fn device_label(
             })
             .sum()
     };
+    // Kasten und Hinweisstrich (als schmaler Streifen) dürfen nichts anderes überdecken
+    let covered = |(lo, from, to): ([f64; 2], [f64; 2], [f64; 2])| -> f64 {
+        let t = 0.5 * scale;
+        let (slo, shi) = if (from[0] - to[0]).abs() < 1e-9 {
+            (
+                [from[0] - t, from[1].min(to[1])],
+                [from[0] + t, from[1].max(to[1])],
+            )
+        } else {
+            (
+                [from[0].min(to[0]), from[1] - t],
+                [from[0].max(to[0]), from[1] + t],
+            )
+        };
+        overlap(lo, [lo[0] + w, lo[1] + h]) + overlap(slo, shi)
+    };
     let (lo, from, to) = cands
         .iter()
         .copied()
-        .find(|(lo, _, _)| covered(*lo) <= 0.0)
+        .find(|c| covered(*c) <= 0.0)
         .or_else(|| {
             cands
                 .iter()
                 .copied()
-                .min_by(|x, y| covered(x.0).total_cmp(&covered(y.0)))
+                .min_by(|x, y| covered(*x).total_cmp(&covered(*y)))
         })
         .unwrap_or(cands[0]);
     let hi = [lo[0] + w, lo[1] + h];
@@ -1919,6 +1939,18 @@ fn hits_any(prims: &[Prim], blocked: &[Bx], scale: f64) -> bool {
 #[cfg(test)]
 mod tests {
 
+    fn box_hi(prims: &[Prim]) -> [f64; 2] {
+        prims
+            .iter()
+            .find_map(|p| match p {
+                Prim::Rect {
+                    class: "box", hi, ..
+                } => Some(*hi),
+                _ => None,
+            })
+            .expect("Kasten")
+    }
+
     fn box_lo(prims: &[Prim]) -> [f64; 2] {
         prims
             .iter()
@@ -1943,6 +1975,24 @@ mod tests {
         let lo = box_lo(&below);
         assert!(lo[1] < -400.0, "{lo:?}");
         assert!((lo[0] + 400.0).abs() < 1e-9, "{lo:?}");
+    }
+    #[test]
+    fn device_label_moves_further_out_when_near_places_are_taken() {
+        let rows = vec!["TROX".to_string(), "CF050 L=500 Ø 160".to_string()];
+        // rechts, unten, links und oben je ein Kasten dicht am Bauteil
+        let busy = [
+            ([200.0, -1000.0], [3000.0, 1000.0]),
+            ([-3000.0, -1200.0], [3000.0, -200.0]),
+            ([-3000.0, -1000.0], [-200.0, 1000.0]),
+            ([-3000.0, 200.0], [3000.0, 1200.0]),
+        ];
+        let p = device_label([0.0, 0.0], 200.0, &rows, 50.0, &busy);
+        let lo = box_lo(&p);
+        let hi = box_hi(&p);
+        let free = busy
+            .iter()
+            .all(|(a, b)| hi[0] <= a[0] || lo[0] >= b[0] || hi[1] <= a[1] || lo[1] >= b[1]);
+        assert!(free, "{lo:?} {hi:?}");
     }
     use super::*;
 
