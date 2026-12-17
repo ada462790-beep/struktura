@@ -689,6 +689,218 @@ fn device(
     out
 }
 
+/// Bauteil im Kanalzug, gezeichnet wie in der Legende «Bauteile Eckig / Rund» der
+/// Montagepläne (A-003324 Steigzone).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Inline {
+    /// Brandschutzklappe (rot)
+    Bsk,
+    /// variabler Volumenstromregler
+    Vav,
+    /// konstanter Volumenstromregler
+    Cav,
+    /// Schalldämpfer
+    Sd,
+    /// Drosselklappe (auch übrige Klappen)
+    Dk,
+}
+
+impl Inline {
+    /// Bezeichnung wie in der Legende der Montagepläne (Spalte «Art»).
+    pub(crate) fn art(self) -> &'static str {
+        match self {
+            Inline::Bsk => "Brandschutzklappe",
+            Inline::Vav => "Volumenstromregler variabel",
+            Inline::Cav => "Volumenstromregler konstant",
+            Inline::Sd => "Schalldämpfer",
+            Inline::Dk => "Drosselklappe",
+        }
+    }
+}
+
+/// Art des Bauteils aus Katalogkategorie, Typschlüssel und Typname.
+pub(crate) fn inline_kind(st: &State, e: &Entity) -> Option<Inline> {
+    let cat = part_category(st, e);
+    let mut text = e
+        .components
+        .get("catalog_item")
+        .and_then(|c| c.data["type"].as_str())
+        .unwrap_or_default()
+        .to_lowercase();
+    if let Some(t) = loaded_type(st, e) {
+        text.push(' ');
+        text.push_str(&t["doc"]["name"].as_str().unwrap_or_default().to_lowercase());
+    }
+    let has = |w: &[&str]| w.iter().any(|x| text.contains(x));
+    // Kategorie aus part.place geht vor dem Typnamen
+    match e.category.as_str() {
+        "fire_damper" => return Some(Inline::Bsk),
+        "vav" => {
+            return Some(if has(&["cav", "konstant"]) {
+                Inline::Cav
+            } else {
+                Inline::Vav
+            });
+        }
+        "silencer" => return Some(Inline::Sd),
+        _ => {}
+    }
+    if has(&["schall", "silencer"]) {
+        return Some(Inline::Sd);
+    }
+    if cat != "damper" && e.category != "damper" {
+        return None;
+    }
+    Some(if has(&["brand", "bsk", "fire"]) {
+        Inline::Bsk
+    } else if has(&["vav", "variab"]) {
+        Inline::Vav
+    } else if has(&["regler", "cav", "konstant", "volumenstrom"]) {
+        Inline::Cav
+    } else {
+        Inline::Dk
+    })
+}
+
+/// Rundes Bauteil (Katalogform), sonst eckig.
+fn is_round(st: &State, e: &Entity) -> bool {
+    loaded_type(st, e)
+        .and_then(|t| t["doc"]["shape"].as_str())
+        .is_none_or(|s| s == "round")
+}
+
+/// Symbol zwischen den Anschlüssen `a` → `b`: Kasten Baulänge × Ø, weiss gefüllt, darin die
+/// Zeichen der Legende; Masse als Anteile des Kastens (x längs ab `a`, y quer ab Oberkante).
+pub(crate) fn inline_symbol(
+    kind: Inline,
+    round: bool,
+    a: [f64; 2],
+    b: [f64; 2],
+    d: f64,
+    scale: f64,
+) -> Vec<Prim> {
+    let l0 = len(sub(b, a));
+    let dir = if l0 > 1e-6 {
+        unit(sub(b, a))
+    } else {
+        [1.0, 0.0]
+    };
+    let h = d.max(80.0);
+    let l = l0.max(1.2 * h);
+    let mid = mul(add(a, b), 0.5);
+    let n = perp(dir);
+    // Anteil (x, y) → Plan-mm
+    let at = |x: f64, y: f64| add(add(mid, mul(dir, (x - 0.5) * l)), mul(n, (0.5 - y) * h));
+    let class = if kind == Inline::Bsk {
+        "bsk"
+    } else {
+        "contour"
+    };
+    let (w, thin) = (CONTOUR * scale, AXIS * scale);
+    let seg = |x0: f64, y0: f64, x1: f64, y1: f64, wd: f64| {
+        line(class, vec![at(x0, y0), at(x1, y1)], wd, Dash::Solid)
+    };
+    let rect = |x0: f64, y0: f64, x1: f64, y1: f64, wd: f64| {
+        line(
+            class,
+            vec![at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1), at(x0, y0)],
+            wd,
+            Dash::Solid,
+        )
+    };
+    // Ellipse um (cx, cy) mit Halbachsen rx, ry (Anteile)
+    let ellipse = |cx: f64, cy: f64, rx: f64, ry: f64| {
+        let pts = (0..=36)
+            .map(|i| {
+                let t = i as f64 / 36.0 * std::f64::consts::TAU;
+                at(cx + rx * t.cos(), cy + ry * t.sin())
+            })
+            .collect();
+        line(class, pts, thin, Dash::Solid)
+    };
+    let mut out = Vec::new();
+    // Kasten (bei SD rund: Mittelteil mit Stutzen)
+    let (bx0, bx1) = if kind == Inline::Sd && round {
+        (0.15, 0.85)
+    } else {
+        (0.0, 1.0)
+    };
+    out.push(Prim::Polygon {
+        class: "fill-white",
+        pts: vec![at(bx0, 0.0), at(bx1, 0.0), at(bx1, 1.0), at(bx0, 1.0)],
+    });
+    out.push(rect(bx0, 0.0, bx1, 1.0, w));
+    // Kreis eines runden Bauteils: Durchmesser = Kastenhöhe
+    let rx = 0.45 * h / l;
+    match kind {
+        Inline::Bsk => {
+            if round {
+                out.push(ellipse(0.5, 0.5, rx, 0.45));
+                out.push(ellipse(0.5, 0.5, rx * 0.85, 0.38));
+                out.push(seg(0.0, 0.5, 1.0, 0.5, thin));
+            } else {
+                out.push(seg(0.2, 0.0, 0.2, 1.0, thin));
+                out.push(seg(0.8, 0.0, 0.8, 1.0, thin));
+            }
+            out.push(seg(0.47, 0.0, 0.47, 1.0, thin));
+            out.push(seg(0.53, 0.0, 0.53, 1.0, thin));
+            out.push(rect(0.35, 1.0, 0.65, 1.25, w));
+        }
+        Inline::Vav | Inline::Cav => {
+            out.push(seg(0.65, 0.0, 0.65, 1.0, thin));
+            out.push(seg(0.0, 0.38, 1.0, 0.17, thin));
+            out.push(seg(0.0, 0.6, 1.0, 0.82, thin));
+            out.push(seg(0.72, 0.38, 0.95, 0.38, w));
+            out.push(seg(0.72, 0.6, 0.95, 0.6, w));
+            if kind == Inline::Vav {
+                out.push(seg(0.76, 0.28, 0.9, 0.72, w));
+            }
+            if round {
+                out.push(ellipse(0.62, 0.5, 0.6 * rx, 0.45));
+                out.push(line(
+                    class,
+                    vec![at(0.0, 0.5), at(1.0, 0.5)],
+                    thin,
+                    Dash::Axis,
+                ));
+            }
+            out.push(rect(0.33, 1.0, 0.65, 1.25, w));
+        }
+        Inline::Sd => {
+            if round {
+                out.push(rect(0.0, 0.25, 0.15, 0.75, w));
+                out.push(rect(0.85, 0.25, 1.0, 0.75, w));
+                out.push(line(
+                    class,
+                    vec![at(0.0, 0.5), at(1.0, 0.5)],
+                    thin,
+                    Dash::Axis,
+                ));
+            } else {
+                out.push(seg(0.25, 1.0, 0.25, 0.45, thin));
+                out.push(seg(0.75, 1.0, 0.75, 0.45, thin));
+                out.push(seg(0.5, 0.0, 0.5, 0.3, thin));
+            }
+        }
+        Inline::Dk => {
+            if round {
+                out.push(ellipse(0.5, 0.5, rx, 0.45));
+                out.push(seg(0.0, 0.5, 1.0, 0.5, thin));
+            }
+            out.push(seg(0.47, 0.0, 0.47, 1.0, thin));
+            out.push(seg(0.53, 0.0, 0.53, 1.0, thin));
+            // Handhebel: von der Klappe nach unten, dann zur Seite
+            out.push(line(
+                class,
+                vec![at(0.5, 1.0), at(0.5, 1.35), at(0.0, 1.35)],
+                w,
+                Dash::Solid,
+            ));
+        }
+    }
+    out
+}
+
 /// Bauteilsymbol um die Mitte `c` mit dem Anschluss-Ø `d`; gibt die Zeichnung und die halbe
 /// Symbolgrösse zurück.
 ///
@@ -700,6 +912,7 @@ pub(crate) fn part(
     st: &State,
     e: &Entity,
     c: [f64; 2],
+    axis: &[[f64; 2]],
     d: f64,
     scale: f64,
     labels: bool,
@@ -725,23 +938,33 @@ pub(crate) fn part(
         "terminal" => front.unwrap_or(d.max(100.0) + 100.0) / 2.0,
         _ => (d.max(100.0) + 100.0) / 2.0,
     };
+    let inline = inline_kind(st, e).zip(match axis {
+        [a, .., b] => Some((*a, *b)),
+        _ => None,
+    });
+    let half = inline.map_or(half, |(_, (a, b))| {
+        (len(sub(b, a)) / 2.0).max(0.6 * d.max(80.0))
+    });
     let lo = [c[0] - half, c[1] - half];
     let hi = [c[0] + half, c[1] + half];
-    let square = vec![lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]];
-    let mut outline = square.clone();
-    outline.push(lo);
-    let mut out = vec![
-        Prim::Polygon {
+    let mut out = Vec::new();
+    if let Some((kind, (a, b))) = inline {
+        out = inline_symbol(kind, is_round(st, e), a, b, d, scale);
+    } else {
+        let square = vec![lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]];
+        let mut outline = square.clone();
+        outline.push(lo);
+        out.push(Prim::Polygon {
             class: if category == "terminal" {
                 "fill-black"
             } else {
                 fill_of(class)
             },
             pts: square,
-        },
-        line("contour", outline, w, Dash::Solid),
-    ];
-    if !matches!(category, "terminal" | "equipment") {
+        });
+        out.push(line("contour", outline, w, Dash::Solid));
+    }
+    if inline.is_none() && !matches!(category, "terminal" | "equipment") {
         out.push(line("contour", vec![lo, hi], AXIS * scale, Dash::Solid));
         out.push(line(
             "contour",
@@ -983,8 +1206,9 @@ pub(crate) fn positions<'a>(
             .and_then(|t| t["catalog_doc"]["manufacturer"].as_str())
             .unwrap_or("–")
             .to_string();
+        let art = inline_kind(st, e).map_or(art_of(category), Inline::art);
         groups
-            .entry((art_of(category).to_string(), name, size, maker))
+            .entry((art.to_string(), name, size, maker))
             .or_default()
             .push(key.to_string());
     }
@@ -1546,6 +1770,42 @@ mod tests {
         assert!((lo[0] + 400.0).abs() < 1e-9, "{lo:?}");
     }
     use super::*;
+
+    #[test]
+    fn inline_symbols_follow_duct_axis() {
+        // senkrechter Kanal Ø 250, Baulänge 400: Kasten längs der Achse, BSK rot
+        let a = [0.0, 0.0];
+        let b = [0.0, 400.0];
+        let bsk = inline_symbol(Inline::Bsk, true, a, b, 250.0, 50.0);
+        assert!(bsk.iter().all(|p| match p {
+            Prim::Line { class, .. } => *class == "bsk",
+            Prim::Polygon { class, .. } => *class == "fill-white",
+            _ => false,
+        }));
+        // Kasten: 250 quer (x), 400 längs (y)
+        if let Some(Prim::Polygon { pts, .. }) = bsk.first() {
+            let xs: Vec<f64> = pts.iter().map(|p| p[0]).collect();
+            let ys: Vec<f64> = pts.iter().map(|p| p[1]).collect();
+            let span = |v: &[f64]| {
+                v.iter().copied().fold(f64::MIN, f64::max)
+                    - v.iter().copied().fold(f64::MAX, f64::min)
+            };
+            assert!((span(&xs) - 250.0).abs() < 1e-6, "{pts:?}");
+            assert!((span(&ys) - 400.0).abs() < 1e-6, "{pts:?}");
+        } else {
+            panic!("Füllung zuerst");
+        }
+        // Drosselklappe schwarz mit Handhebel (3-Punkt-Linie)
+        let dk = inline_symbol(Inline::Dk, false, a, b, 250.0, 50.0);
+        assert!(
+            dk.iter()
+                .any(|p| matches!(p, Prim::Line { class: "contour", pts, .. } if pts.len() == 3))
+        );
+        // VAV hat den Schrägstrich, CAV nicht
+        let vav = inline_symbol(Inline::Vav, false, a, b, 250.0, 50.0);
+        let cav = inline_symbol(Inline::Cav, false, a, b, 250.0, 50.0);
+        assert_eq!(vav.len(), cav.len() + 1);
+    }
 
     #[test]
     fn flex_label_on_leader_across_pipe() {
