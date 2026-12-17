@@ -64,6 +64,9 @@ if (-not $OhneClaude) {
     # Store-Version von Claude Desktop liest ihre Einstellungen aus dem Paketordner
     Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Packages') -Directory -Filter 'Claude_*' -ErrorAction SilentlyContinue |
         ForEach-Object { $orte += Join-Path $_.FullName 'LocalCache\Roaming\Claude\claude_desktop_config.json' }
+    # neuere Store-Versionen: Einstellungen unter %LOCALAPPDATA%\Claude-Data\claude_<id>
+    Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Claude-Data') -Directory -Filter 'claude_*' -ErrorAction SilentlyContinue |
+        ForEach-Object { $orte += Join-Path $_.FullName 'claude_desktop_config.json' }
     $ja = Read-Host 'Struktura in Claude Desktop eintragen? (j/n)'
     if ($ja -match '^[jJyY]') {
         foreach ($ort in $orte) {
@@ -72,7 +75,8 @@ if (-not $OhneClaude) {
             New-Item -ItemType Directory -Force $ordner | Out-Null
             $cfg = [pscustomobject]@{}
             if (Test-Path $ort) {
-                Copy-Item $ort "$ort.vor-struktura" -Force
+                # erste Sicherung behalten, auch wenn die Einrichtung nochmals läuft
+                if (-not (Test-Path "$ort.vor-struktura")) { Copy-Item $ort "$ort.vor-struktura" }
                 $alt = Get-Content $ort -Raw
                 if ($alt.Trim()) { $cfg = $alt | ConvertFrom-Json }
             }

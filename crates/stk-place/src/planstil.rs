@@ -705,6 +705,10 @@ pub(crate) enum Inline {
     Sd,
     /// Drosselklappe (auch übrige Klappen)
     Dk,
+    /// Rückschlagklappe (Vorschlag, vom Auftraggeber am 17.12. freigegeben)
+    Rk,
+    /// Jalousieklappe (Vorschlag, vom Auftraggeber am 17.12. freigegeben)
+    Jk,
 }
 
 impl Inline {
@@ -716,6 +720,8 @@ impl Inline {
             Inline::Cav => "Volumenstromregler konstant",
             Inline::Sd => "Schalldämpfer",
             Inline::Dk => "Drosselklappe",
+            Inline::Rk => "Rückschlagklappe",
+            Inline::Jk => "Jalousieklappe",
         }
     }
 }
@@ -749,6 +755,21 @@ pub(crate) fn inline_kind(st: &State, e: &Entity) -> Option<Inline> {
     }
     if has(&["schall", "silencer"]) {
         return Some(Inline::Sd);
+    }
+    // Rückschlag-/Jalousieklappe auch als Ventil oder «übriges» Bauteil gesetzt
+    if matches!(e.category.as_str(), "damper" | "valve" | "other") || cat == "damper" {
+        if has(&["rückschlag", "rueckschlag", "check valve", "non-return"]) {
+            return Some(Inline::Rk);
+        }
+        if has(&[
+            "jalousie",
+            "glieder",
+            "lamellen",
+            "multi-blade",
+            "multiblade",
+        ]) {
+            return Some(Inline::Jk);
+        }
     }
     if cat != "damper" && e.category != "damper" {
         return None;
@@ -900,8 +921,45 @@ pub(crate) fn inline_symbol(
                 Dash::Solid,
             ));
         }
+        Inline::Rk => {
+            if round {
+                out.push(ellipse(0.5, 0.5, rx, 0.45));
+            }
+            // Blatt oben am Drehpunkt aufgehängt, schräg in Strömungsrichtung (a → b),
+            // Anschlag unten, Pfeil = Durchlassrichtung
+            out.push(seg(0.35, 0.07, 0.7, 0.9, 2.0 * thin));
+            out.push(dot(at(0.35, 0.07), 0.6 * scale));
+            out.push(seg(0.25, 1.0, 0.25, 0.87, w));
+            out.push(seg(0.33, 1.27, 0.6, 1.27, thin));
+            out.push(Prim::Polygon {
+                class: "fill-black",
+                pts: vec![at(0.6, 1.2), at(0.72, 1.27), at(0.6, 1.34)],
+            });
+        }
+        Inline::Jk => {
+            if round {
+                out.push(ellipse(0.5, 0.5, rx, 0.45));
+            }
+            // drei Lamellen mit Drehpunkt, Gestänge, Antriebskästchen unten
+            for cy in [1.0 / 6.0, 0.5, 5.0 / 6.0] {
+                out.push(seg(0.27, cy + 0.1, 0.73, cy - 0.1, 2.0 * thin));
+                out.push(dot(at(0.5, cy), 0.6 * scale));
+            }
+            out.push(seg(0.5, 1.0 / 6.0, 0.5, 5.0 / 6.0, thin));
+            out.push(rect(0.33, 1.0, 0.67, 1.17, w));
+        }
     }
     out
+}
+
+/// Drehpunkt: kleiner gefüllter Kreis.
+fn dot(c: [f64; 2], r: f64) -> Prim {
+    let mut pts = circle_pts(c, r);
+    pts.pop();
+    Prim::Polygon {
+        class: "fill-black",
+        pts,
+    }
 }
 
 /// Bauteilsymbol um die Mitte `c` mit dem Anschluss-Ø `d`; gibt die Zeichnung und die halbe
@@ -1887,6 +1945,34 @@ mod tests {
         assert!((lo[0] + 400.0).abs() < 1e-9, "{lo:?}");
     }
     use super::*;
+
+    #[test]
+    fn check_and_multi_blade_dampers_have_pivots() {
+        let a = [0.0, 0.0];
+        let b = [400.0, 0.0];
+        let dots = |p: &[Prim]| {
+            p.iter()
+                .filter(
+                    |q| matches!(q, Prim::Polygon { class: "fill-black", pts } if pts.len() == 36),
+                )
+                .count()
+        };
+        let rk = inline_symbol(Inline::Rk, false, a, b, 250.0, 50.0);
+        assert_eq!(dots(&rk), 1, "Rückschlagklappe: ein Drehpunkt");
+        // Pfeilspitze zeigt in Richtung a → b
+        let tip = rk.iter().find_map(|q| match q {
+            Prim::Polygon {
+                class: "fill-black",
+                pts,
+            } if pts.len() == 3 => Some(pts[1]),
+            _ => None,
+        });
+        assert!(tip.is_some_and(|t| t[0] > 200.0), "{tip:?}");
+        let jk = inline_symbol(Inline::Jk, true, a, b, 250.0, 50.0);
+        assert_eq!(dots(&jk), 3, "Jalousieklappe: drei Lamellen");
+        assert_eq!(Inline::Rk.art(), "Rückschlagklappe");
+        assert_eq!(Inline::Jk.art(), "Jalousieklappe");
+    }
 
     #[test]
     fn plate_valve_black_ring_light_blue_core_with_axis_cross() {
