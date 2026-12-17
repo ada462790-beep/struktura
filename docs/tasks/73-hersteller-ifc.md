@@ -175,6 +175,18 @@ des Plankopfs. `pdf::pos_layout` legt sie so; reicht die Breite nicht, beginnt d
 Doppelreihe; ist neben dem Plankopf kein Platz (A4), stehen sie über ihm. `pdf::reserved` nimmt
 die Fläche aus der Zeichenfläche (Paket 85). Prüfung: Unit-Tests
 `position_boxes_left_of_title_block_column_wise`, `position_boxes_wrap_into_a_band_above`.
+### Nachtrag Paket 87: Klappen und Regler wie in der Legende der Montagepläne
+
+Vorbild: Legende «Bauteile Eckig / Rund» im Montageplan Steigzone (A-003324 MON): BSK rot mit
+Antriebskasten, VAV/CAV mit Keil, Trennstrich und Reglerzeichen (VAV mit Schrägstrich), SD als
+Kasten (rund mit Stutzen und Achse), DK mit Doppelstrich und Handhebel; rund jeweils mit Kreis.
+`planstil::inline_kind` bestimmt die Art aus der `part.place`-Kategorie (`fire_damper`, `vav`,
+`silencer`, `damper`) und dem Typnamen, `planstil::inline_symbol` zeichnet sie längs der Achse
+zwischen den Anschlüssen (Baulänge × Ø). Die Spalte «Art» der Positionskästen nennt die
+Legendenbezeichnung (z. B. «Brandschutzklappe»); BSK und DK desselben Typs sind damit zwei
+Positionen. Prüfung: `inline_symbols_follow_duct_axis`, `dampers_drawn_like_legend`.
+Offen: Der Antriebskasten liegt immer links der Flussrichtung; eine Angabe der Antriebsseite
+fehlt im Modell.
 
 ### Nachtrag Paket 88: Windows-Testversion für Claude Desktop
 
