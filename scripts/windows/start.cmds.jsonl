@@ -1,0 +1,21 @@
+# Startprojekt der Windows-Testversion (Paket 88): EG und 1.OG, eine Wohnung im EG mit 4 Räumen,
+# Lüftungsanlage AN-0001 mit den Teilsystemen ZUL-1, ABL-1, AUL-1 und FOL-1.
+# Ohne Referenz-IFC, damit es ohne Python/IfcOpenShell läuft.
+{"call": "level.create", "input": {"name": "EG", "fbok": "0 mm", "apply": true}}
+{"call": "level.create", "input": {"name": "1.OG", "storey_height": "2800 mm", "apply": true}}
+{"call": "wall.create", "input": {"level": "level:EG", "start": {"xyz": ["0 mm", "0 mm", "0 mm"]}, "end": {"xyz": ["12000 mm", "0 mm", "0 mm"]}, "thickness": "300 mm", "height": "2600 mm", "apply": true}}
+{"call": "wall.create", "input": {"level": "level:EG", "start": {"xyz": ["12000 mm", "0 mm", "0 mm"]}, "end": {"xyz": ["12000 mm", "8000 mm", "0 mm"]}, "thickness": "300 mm", "height": "2600 mm", "apply": true}}
+{"call": "wall.create", "input": {"level": "level:EG", "start": {"xyz": ["12000 mm", "8000 mm", "0 mm"]}, "end": {"xyz": ["0 mm", "8000 mm", "0 mm"]}, "thickness": "300 mm", "height": "2600 mm", "apply": true}}
+{"call": "wall.create", "input": {"level": "level:EG", "start": {"xyz": ["0 mm", "8000 mm", "0 mm"]}, "end": {"xyz": ["0 mm", "0 mm", "0 mm"]}, "thickness": "300 mm", "height": "2600 mm", "apply": true}}
+{"call": "wall.create", "input": {"level": "level:EG", "start": {"xyz": ["6000 mm", "0 mm", "0 mm"]}, "end": {"xyz": ["6000 mm", "8000 mm", "0 mm"]}, "thickness": "120 mm", "height": "2600 mm", "apply": true}}
+{"call": "wall.create", "input": {"level": "level:EG", "start": {"xyz": ["0 mm", "4500 mm", "0 mm"]}, "end": {"xyz": ["6000 mm", "4500 mm", "0 mm"]}, "thickness": "120 mm", "height": "2600 mm", "apply": true}}
+{"call": "wall.create", "input": {"level": "level:EG", "start": {"xyz": ["6000 mm", "3500 mm", "0 mm"]}, "end": {"xyz": ["12000 mm", "3500 mm", "0 mm"]}, "thickness": "120 mm", "height": "2600 mm", "apply": true}}
+{"call": "space.create", "input": {"level": "level:EG", "name": "Wohnen", "number": "0.01", "height": "2600 mm", "point": {"xyz": ["3000 mm", "6200 mm", "0 mm"]}, "apply": true}}
+{"call": "space.create", "input": {"level": "level:EG", "name": "Küche", "number": "0.02", "height": "2600 mm", "point": {"xyz": ["3000 mm", "2200 mm", "0 mm"]}, "apply": true}}
+{"call": "space.create", "input": {"level": "level:EG", "name": "Zimmer", "number": "0.03", "height": "2600 mm", "point": {"xyz": ["9000 mm", "5800 mm", "0 mm"]}, "apply": true}}
+{"call": "space.create", "input": {"level": "level:EG", "name": "Bad", "number": "0.04", "height": "2600 mm", "point": {"xyz": ["9000 mm", "1700 mm", "0 mm"]}, "apply": true}}
+{"call": "system.create", "input": {"name": "Lüftung", "medium": "air", "apply": true}}
+{"call": "system.create_subsystem", "input": {"system": "AN-0001", "kind": "ZUL", "name": "ZUL-1", "tightness": "C", "design_temp": "18 °C", "apply": true}}
+{"call": "system.create_subsystem", "input": {"system": "AN-0001", "kind": "ABL", "name": "ABL-1", "tightness": "C", "design_temp": "22 °C", "apply": true}}
+{"call": "system.create_subsystem", "input": {"system": "AN-0001", "kind": "AUL", "name": "AUL-1", "tightness": "C", "design_temp": "-8 °C", "apply": true}}
+{"call": "system.create_subsystem", "input": {"system": "AN-0001", "kind": "FOL", "name": "FOL-1", "tightness": "C", "design_temp": "20 °C", "apply": true}}

@@ -188,6 +188,22 @@ Positionen. Prüfung: `inline_symbols_follow_duct_axis`, `dampers_drawn_like_leg
 Offen: Der Antriebskasten liegt immer links der Flussrichtung; eine Angabe der Antriebsseite
 fehlt im Modell.
 
+### Nachtrag Paket 88: Windows-Testversion für Claude Desktop
+
+Der Auftraggeber will Struktura selbst ausprobieren. Es gibt noch keine UI; die Testversion
+verbindet Claude Desktop über MCP (stdio) mit einem Testprojekt. CI-Job `windows-test`
+(`.github/workflows/windows-test.yml`) baut `struktura.exe` unter Windows und legt das Artefakt
+`struktura-windows-test` an: Programm, Testkataloge, `start.cmds.jsonl` (EG mit 4 Räumen, 1.OG,
+Anlage mit ZUL/ABL/AUL/FOL), `einrichten.ps1`, `plan-pdf.ps1`, `LIESMICH.md`. Die Probe im Job
+richtet unter Windows PowerShell 5.1 ein, spricht mit `scripts/windows/mcp-probe.py` wie Claude
+Desktop über stdio (Kanal + BSK) und schreibt die PDFs.
+Annahmen: Zugang `agent`/`uebernehmen`/`ausfuehren`, Profil `platzieren` (≤ 60 Tools, K02;
+übrige Befehle über `command_execute`). PDF schreibt nur der Mensch (`plan-pdf.ps1` über
+`struktura call`), weil `pdf.export` von Agenten eine Bestätigung verlangt (Z14 d) und es
+noch keinen Posteingang gibt. IFC-Import braucht Python/IfcOpenShell und fehlt in der Testversion.
+Nachtrag: `struktura call` nimmt die Eingabe auch als `@datei.json` (UTF-8, BOM erlaubt), weil
+Windows PowerShell 5.1 beim Aufruf die Anführungszeichen im JSON verliert; die PowerShell-Skripte
+sind UTF-8 mit BOM, sonst liest 5.1 die Umlaute falsch.
 ### Nachtrag Paket 89: Fortluft braun wie in der Farblegende
 
 Entscheid des Auftraggebers (17.12.2026, «braun legende»): FOL wird wie in der Farblegende der
