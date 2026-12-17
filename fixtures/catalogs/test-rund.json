@@ -1,0 +1,443 @@
+{
+ "format": "struktura-catalog",
+ "format_version": 0,
+ "catalog": {
+  "key": "test.rund",
+  "title": "Testkatalog Kanal rund (keine Normwerte)",
+  "version": "0.1",
+  "manufacturer": "Test",
+  "validity": {
+   "date": "2026-12-14",
+   "source": "Testdaten Paket 15, frei erfunden",
+   "license": "CC0"
+  },
+  "trust": "untrusted",
+  "note": "Nur für Tests. Ersetzt keine Normreihe; die Normdaten liegen nach Freigabe unter catalogs/."
+ },
+ "types": [
+  {
+   "key": "test.rund.rohr",
+   "name": "Testrohr rund",
+   "category": "duct",
+   "shape": "round",
+   "material": "verzinkt",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length"
+    },
+    {
+     "name": "s",
+     "dimension": "length"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "100",
+     "values": {
+      "d": "100 mm",
+      "s": "0.5 mm"
+     },
+     "article_number": "T-R-100"
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "125 mm",
+      "s": "0.5 mm"
+     },
+     "article_number": "T-R-125"
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "160 mm",
+      "s": "0.5 mm"
+     },
+     "article_number": "T-R-160"
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "200 mm",
+      "s": "0.5 mm"
+     },
+     "article_number": "T-R-200"
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "250 mm",
+      "s": "0.5 mm"
+     },
+     "article_number": "T-R-250"
+    },
+    {
+     "key": "315",
+     "values": {
+      "d": "315 mm",
+      "s": "0.5 mm"
+     },
+     "article_number": "T-R-315"
+    }
+   ],
+   "preferred": [
+    "125",
+    "160",
+    "200",
+    "250"
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "female",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "female",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "length"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "delivery_length": "3000 mm",
+   "support_allowance": {
+    "bottom": "50 mm",
+    "side": "30 mm"
+   },
+   "system": {
+    "bend": "test.rund.bogen",
+    "nipple": "test.rund.nippel"
+   }
+  },
+  {
+   "key": "test.rund.bogen",
+   "name": "Testbogen rund",
+   "category": "fitting",
+   "fitting_kind": "bend",
+   "shape": "round",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length"
+    },
+    {
+     "name": "r",
+     "dimension": "length"
+    },
+    {
+     "name": "insertion",
+     "dimension": "length"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "angle_mode": {
+    "mode": "series",
+    "angles": [
+     15,
+     30,
+     45,
+     60,
+     90
+    ]
+   },
+   "sizes": [
+    {
+     "key": "100",
+     "values": {
+      "d": "100 mm",
+      "r": "100 mm",
+      "insertion": "40 mm"
+     }
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "125 mm",
+      "r": "125 mm",
+      "insertion": "40 mm"
+     }
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "160 mm",
+      "r": "160 mm",
+      "insertion": "40 mm"
+     }
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "200 mm",
+      "r": "200 mm",
+      "insertion": "40 mm"
+     }
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "250 mm",
+      "r": "250 mm",
+      "insertion": "40 mm"
+     }
+    },
+    {
+     "key": "315",
+     "values": {
+      "d": "315 mm",
+      "r": "315 mm",
+      "insertion": "40 mm"
+     }
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "insertion": {
+      "column": "insertion"
+     },
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "insertion": {
+      "column": "insertion"
+     },
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "r"
+       },
+       {
+        "column": "r"
+       },
+       "0 mm"
+      ],
+      "direction": [
+       0,
+       1,
+       0
+      ],
+      "angle_dependent": true
+     }
+    }
+   ]
+  },
+  {
+   "key": "test.rund.nippel",
+   "name": "Testnippel",
+   "category": "connector",
+   "fitting_kind": "nipple",
+   "shape": "round",
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length"
+    },
+    {
+     "name": "l",
+     "dimension": "length"
+    },
+    {
+     "name": "insertion",
+     "dimension": "length"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "100",
+     "values": {
+      "d": "100 mm",
+      "l": "80 mm",
+      "insertion": "40 mm"
+     }
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "125 mm",
+      "l": "80 mm",
+      "insertion": "40 mm"
+     }
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "160 mm",
+      "l": "80 mm",
+      "insertion": "40 mm"
+     }
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "200 mm",
+      "l": "80 mm",
+      "insertion": "40 mm"
+     }
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "250 mm",
+      "l": "80 mm",
+      "insertion": "40 mm"
+     }
+    },
+    {
+     "key": "315",
+     "values": {
+      "d": "315 mm",
+      "l": "80 mm",
+      "insertion": "40 mm"
+     }
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "insertion": {
+      "column": "insertion"
+     },
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l",
+        "factor": -0.5
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "insertion": {
+      "column": "insertion"
+     },
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l",
+        "factor": 0.5
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

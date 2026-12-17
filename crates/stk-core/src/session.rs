@@ -5,24 +5,25 @@
 //! über dem offenen Vorschlag) → `dry_run` endet hier → Vorschlag speichern (`VS-…`) → bei
 //! `apply: true` übernehmen (Policy Z14, Test-Approver B-12.11).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde_json::{Value, json};
 use stk_catalog::{Catalog, CommandEntry, CommandError, Context, ErrorCode, register, schema};
 use stk_foundation::id::{Clock, EntityId, IdGenerator, ShortId};
-use stk_model::{Hash, State};
+use stk_model::{Hash, Snapshot, State};
 
 use crate::actor::{Actor, CoreError};
 use crate::approver::ApproverPolicy;
 use crate::changeset::{Author, AuthorKind, Changeset, Kind};
 use crate::cmds::{self, Plan, PlanCtx, Planned};
+use crate::jobs::{ExternalPlanner, ExternalReader, Job, Poll, Prepared, ProgressHandle};
 use crate::ops::{self, Op};
 
 /// Stufen nach C §1.8, aufsteigend.
 pub const LEVELS: [&str; 4] = ["lesen", "vorschlagen", "uebernehmen", "verwalten"];
 
-fn rank(level: &str) -> usize {
+pub(crate) fn rank(level: &str) -> usize {
     LEVELS.iter().position(|l| *l == level).unwrap_or(0)
 }
 
@@ -68,6 +69,9 @@ impl Principal {
     }
 }
 
+/// Gültigkeit einer Bestätigungsanfrage (Z41): 24 h.
+const CONFIRMATION_MS: u64 = 24 * 3600 * 1000;
+
 /// Gültigkeit eines Idempotenz-Schlüssels (Z13): 24 h.
 const IDEMPOTENCY_MS: u64 = 24 * 3600 * 1000;
 
@@ -79,7 +83,30 @@ const SESSION_READS: &[&str] = &[
     "proposal.list",
     "proposal.show",
     "proposal.status",
+    "proposal.check",
+    "confirmation.list",
+    "confirmation.status",
+    "audit.verify",
+    "permission.describe",
 ];
+
+/// Referenzentitäten sind schreibgeschützt (A20): nur `ifc.import` und `ref_model.*` ändern sie.
+/// Beziehungen mit einem Ende in der Referenzschicht gehören zur eigenen Seite und sind erlaubt.
+fn read_only_guard(state: &State, ops: &[Op]) -> Result<(), CommandError> {
+    for op in ops {
+        let id = match op {
+            Op::Delete { id, .. }
+            | Op::Set { id, .. }
+            | Op::Add { id, .. }
+            | Op::Remove { id, .. } => id,
+            _ => continue,
+        };
+        if state.entity(id).is_some_and(|e| e.ref_model.is_some()) {
+            return Err(cmds::read_only_error(state, id));
+        }
+    }
+    Ok(())
+}
 
 /// Titel eines Vorschlags: aus `proposal.create`, sonst der erste Befehl.
 fn proposal_title(commands: &Value) -> String {
@@ -126,6 +153,14 @@ pub struct Session<C: Clock + Clone> {
     pub profiles: Vec<String>,
     /// Aussenwelt für Befehle: freigegebene Ordner (Standard: Projektordner) und Hilfsprozesse.
     pub services: stk_catalog::Services,
+    /// Planer für Befehle aus anderen Crates (z. B. `ifc.import`), nach Befehlsname.
+    pub planners: BTreeMap<String, std::sync::Arc<dyn ExternalPlanner>>,
+    /// Lesebefehle aus anderen Crates mit Zugriff auf Blobs (z. B. `model.snap_points`).
+    pub readers: BTreeMap<String, std::sync::Arc<dyn ExternalReader>>,
+    jobs: BTreeMap<String, Job>,
+    prepared: Option<Prepared>,
+    /// Zuletzt ausgestellte Bestätigungsanfrage (`BS-…`, Gründe) für die Fehler-Hülle.
+    last_confirmation: Option<(String, Vec<String>)>,
 }
 
 impl<C: Clock + Clone> std::fmt::Debug for Session<C> {
@@ -173,6 +208,15 @@ impl<C: Clock + Clone> Session<C> {
                 .map(Path::to_path_buf)
                 .into_iter()
                 .collect(),
+            project_id: actor
+                .store()
+                .sql()
+                .query_row("SELECT value FROM meta WHERE key = 'project_id'", [], |r| {
+                    r.get::<_, String>(0)
+                })
+                .ok(),
+            project_name: actor.store().meta("project_name").ok().flatten(),
+            project_number: actor.store().meta("project_number").ok().flatten(),
             ..Default::default()
         };
         Session {
@@ -184,6 +228,11 @@ impl<C: Clock + Clone> Session<C> {
             session_id,
             profiles: vec!["core".into()],
             services,
+            planners: BTreeMap::new(),
+            readers: BTreeMap::new(),
+            jobs: BTreeMap::new(),
+            prepared: None,
+            last_confirmation: None,
         }
     }
 
@@ -201,6 +250,16 @@ impl<C: Clock + Clone> Session<C> {
             principal,
             None,
         ))
+    }
+
+    /// Uhr der Sitzung (für den Host, der weitere Sitzungen öffnet).
+    pub fn clock(&self) -> C {
+        self.clock.clone()
+    }
+
+    /// Approver-Policy der Sitzung (für den Host).
+    pub(crate) fn approver(&self) -> Option<ApproverPolicy> {
+        self.approver.clone()
     }
 
     pub fn actor(&self) -> &Actor {
@@ -222,7 +281,21 @@ impl<C: Clock + Clone> Session<C> {
 
     /// Führt einen Befehl aus. `Ok` = Hülle (C §1.5), `Err` = Fehler-Envelope (K04).
     pub fn call(&mut self, command: &str, input: Value) -> Result<Value, Value> {
-        self.call_inner(command, input).map_err(|e| e.envelope())
+        self.last_confirmation = None;
+        self.call_inner(command, input).map_err(|e| {
+            let mut env = e.envelope();
+            // C §1.5: bestätigungspflichtige Antworten tragen `confirmation_id` und Gründe.
+            if let Some((id, reasons)) = self.last_confirmation.take()
+                && matches!(
+                    e.code,
+                    ErrorCode::E_CONFIRMATION_REQUIRED | ErrorCode::E_UNTRUSTED_CONTEXT
+                )
+            {
+                env["confirmation_id"] = json!(id);
+                env["confirmation_reasons"] = json!(reasons);
+            }
+            env
+        })
     }
 
     fn call_inner(&mut self, command: &str, input: Value) -> Result<Value, CommandError> {
@@ -286,6 +359,24 @@ impl<C: Clock + Clone> Session<C> {
             Self::validate(entry, &input)?;
             return self.session_read(entry.name, &input);
         }
+        if let Some(reader) = self.readers.get(entry.name).cloned() {
+            Self::validate(entry, &input)?;
+            let snap = self.actor.snapshot();
+            let actor = &self.actor;
+            let blobs = |h: &Hash| actor.blob(h).ok().flatten();
+            let mut own = input.clone();
+            if let Value::Object(m) = &mut own {
+                for k in stk_catalog::envelope::COMMON_KEYS {
+                    m.remove(*k);
+                }
+            }
+            let result = reader.read(own, &snap, &blobs, &self.services)?;
+            return Ok(json!({
+                "ok": true, "command": entry.name, "command_version": entry.version,
+                "revision": {"variant": "main", "base": snap.rev, "after": null},
+                "result": result, "warnings": [], "notes": [], "next": [], "untrusted": []
+            }));
+        }
         if entry.side_effect == "keiner" {
             let mut ctx = Context::new(self.actor.snapshot());
             ctx.profile = self
@@ -320,8 +411,12 @@ impl<C: Clock + Clone> Session<C> {
             return Ok(env);
         }
         let env = match entry.name {
+            n if self.planners.contains_key(n) => self.start_job(n, entry.version, input)?,
             "proposal.accept" => self.proposal_accept(&input)?,
             "proposal.withdraw" => self.proposal_withdraw(&input)?,
+            "proposal.reject" => self.proposal_reject(&input)?,
+            "confirmation.grant" => self.confirmation_grant(&input)?,
+            "confirmation.deny" => self.confirmation_deny(&input)?,
             "proposal.create" => self.proposal_create(&input)?,
             "history.undo" => self.history_undo(&input)?,
             _ => self.write_command(entry.name, entry.version, input)?,
@@ -410,6 +505,42 @@ impl<C: Clock + Clone> Session<C> {
                 "tainted": false,
                 "taint_sources": [],
             }),
+            "job.status" | "job.result"
+                if self
+                    .jobs
+                    .contains_key(input["job_id"].as_str().unwrap_or_default()) =>
+            {
+                let id = input["job_id"].as_str().unwrap_or_default().to_string();
+                let wait =
+                    std::time::Duration::from_secs(input["wait_s"].as_u64().unwrap_or(0).min(30));
+                self.drive_job(
+                    &id,
+                    if name == "job.status" {
+                        wait
+                    } else {
+                        std::time::Duration::ZERO
+                    },
+                );
+                let job = &self.jobs[&id];
+                return match (name, &job.outcome) {
+                    ("job.status", None) => Ok(job.running_envelope(&id)),
+                    ("job.status", Some(o)) => Ok(
+                        json!({"ok": true, "status": if o.is_ok() { "done" } else { "failed" }, "job_id": id}),
+                    ),
+                    (_, None) => Err(CommandError::new(
+                        ErrorCode::E_JOB_RUNNING,
+                        format!("Job «{id}» läuft noch"),
+                    )
+                    .hint("job_status mit wait_s abwarten, dann job_result.")
+                    .suggest("job.status", json!({"job_id": id, "wait_s": 30}))),
+                    (_, Some(Ok(env))) => Ok(env.clone()),
+                    (_, Some(Err(env))) => {
+                        Err(CommandError::from_envelope(env).unwrap_or_else(|| {
+                            CommandError::new(ErrorCode::E_JOB_FAILED, "Job fehlgeschlagen")
+                        }))
+                    }
+                };
+            }
             "job.status" | "job.result" => {
                 let id = input["job_id"].as_str().unwrap_or_default();
                 return Err(CommandError::new(
@@ -437,6 +568,16 @@ impl<C: Clock + Clone> Session<C> {
                     "confirmation_id": null,
                     "confirmation_reasons": [],
                 })
+            }
+            "proposal.check" => self.proposal_check(input)?,
+            "confirmation.list" => self.confirmation_list(input)?,
+            "audit.verify" => self.audit_verify()?,
+            "permission.describe" => self.permission_describe(),
+            "confirmation.status" => {
+                let sid = input["confirmation"].as_str().unwrap_or_default();
+                let c = self.confirmation_row(sid)?;
+                let (now, _) = self.now();
+                Self::confirmation_json(&c, now)
             }
             "proposal.status" => {
                 let sid = input["proposal"].as_str().unwrap_or_default();
@@ -561,7 +702,7 @@ impl<C: Clock + Clone> Session<C> {
         }))
     }
 
-    fn validate(entry: &CommandEntry, input: &Value) -> Result<(), CommandError> {
+    pub(crate) fn validate(entry: &CommandEntry, input: &Value) -> Result<(), CommandError> {
         if let Err(v) = schema::validate(&(entry.input_schema)(), input) {
             let first = v.into_iter().next().unwrap_or(schema::Violation {
                 pointer: String::new(),
@@ -647,9 +788,44 @@ impl<C: Clock + Clone> Session<C> {
         state: &State,
         reserve: bool,
     ) -> Result<(Planned, Vec<(String, u32)>), CommandError> {
+        let external = self.planners.get(name).cloned();
+        let prepared = if external.is_some() {
+            Some(self.prepared.take().ok_or_else(|| {
+                CommandError::internal(&format!("{name}: keine vorbereiteten Daten"))
+            })?)
+        } else {
+            None
+        };
         // Kurz-IDs: Zähler aus der Datei, lokal weitergezählt; reserviert wird nur beim Speichern.
         let mut next: BTreeMap<String, u32> = BTreeMap::new();
         let mut used: Vec<(String, u32)> = Vec::new();
+        let mut loaded: BTreeMap<Hash, Vec<u8>> = BTreeMap::new();
+        if external.as_ref().is_some_and(|p| p.wants_blobs()) {
+            for e in state.entities.values() {
+                // Netze der Referenzschicht (`ref_geometry`) und eigener Wände (`geometry`).
+                if let Some(h) = e
+                    .components
+                    .get("ref_geometry")
+                    .or_else(|| e.components.get("geometry"))
+                    .and_then(|c| serde_json::from_value::<Hash>(c.data["mesh"].clone()).ok())
+                    && !loaded.contains_key(&h)
+                    && let Some(d) = self.actor.blob(&h).map_err(core_err)?
+                {
+                    loaded.insert(h, d);
+                }
+                // Linien von Unterlagen (`dxf.import`), für Pläne
+                if let Some(h) = e
+                    .components
+                    .get("underlay")
+                    .and_then(|c| serde_json::from_value::<Hash>(c.data["lines"].clone()).ok())
+                    && !loaded.contains_key(&h)
+                    && let Some(d) = self.actor.blob(&h).map_err(core_err)?
+                {
+                    loaded.insert(h, d);
+                }
+            }
+        }
+        let blobs = |h: &Hash| loaded.get(h).cloned();
         let actor = &mut self.actor;
         let ids = &mut self.ids;
         let mut new_id = || ids.next_id();
@@ -669,6 +845,7 @@ impl<C: Clock + Clone> Session<C> {
             state,
             new_id: &mut new_id,
             new_short: &mut new_short,
+            blobs: &blobs,
         };
         let de = |e: serde_json::Error| CommandError::validation("", &e.to_string());
         let planned = match name {
@@ -681,7 +858,18 @@ impl<C: Clock + Clone> Session<C> {
             "entity.delete" => serde_json::from_value::<cmds::EntityDelete>(own)
                 .map_err(de)?
                 .plan(&mut ctx)?,
-            other => return Err(CommandError::internal(&format!("kein Planer für {other}"))),
+            "ref_model.align" => serde_json::from_value::<crate::align::RefModelAlign>(own)
+                .map_err(de)?
+                .plan(&mut ctx)?,
+            "ref_model.map_levels" => {
+                serde_json::from_value::<crate::maplevels::RefModelMapLevels>(own)
+                    .map_err(de)?
+                    .plan(&mut ctx)?
+            }
+            other => match (external, prepared) {
+                (Some(p), Some(data)) => p.plan(own, data, &mut ctx)?,
+                _ => return Err(CommandError::internal(&format!("kein Planer für {other}"))),
+            },
         };
         if reserve {
             for (prefix, n) in &used {
@@ -760,7 +948,28 @@ impl<C: Clock + Clone> Session<C> {
             }
             None => (*snap.state).clone(),
         };
-        let (planned, _) = self.plan(name, own.clone(), &overlay, !dry_run)?;
+        let (mut planned, _) = self.plan(name, own.clone(), &overlay, !dry_run)?;
+        if let Some(p) = self.planners.get(name).cloned()
+            && p.outside_model()
+        {
+            return self.outside_model(
+                name,
+                version,
+                &own,
+                planned,
+                &*p,
+                apply && !dry_run,
+                snap.rev,
+            );
+        }
+        if !(name == "ifc.import" || name.starts_with("ref_model.")) {
+            read_only_guard(&overlay, &planned.ops)?;
+        }
+        if !dry_run {
+            self.actor
+                .store_blobs(&std::mem::take(&mut planned.blobs))
+                .map_err(core_err)?;
+        }
         if let Some(b) = base
             && b < snap.rev
         {
@@ -776,7 +985,8 @@ impl<C: Clock + Clone> Session<C> {
                 "ok": true, "dry_run": true, "command": name, "command_version": version,
                 "revision": {"variant": "main", "base": snap.rev, "after": null},
                 "proposal": proposal_id.map(|p| json!({"id": p, "status": "pending"})),
-                "result": planned.result, "diff": diff, "warnings": [], "notes": [], "next": [], "untrusted": []
+                "untrusted": planned.untrusted.iter().map(|p| json!({"path": format!("/result{p}"), "source": name})).collect::<Vec<_>>(),
+                "result": planned.result, "diff": diff, "warnings": planned.warnings, "notes": planned.notes, "next": planned.next
             }));
         }
         let (_, at) = self.now();
@@ -812,7 +1022,9 @@ impl<C: Clock + Clone> Session<C> {
             "ok": true, "command": name, "command_version": version,
             "revision": {"variant": "main", "base": snap.rev, "after": null},
             "proposal": {"id": sid, "status": status, "requires_confirmation": false, "confirmation_id": null, "confirmation_reasons": []},
-            "result": planned.result, "diff": diff, "warnings": [], "notes": [], "next": ["proposal_accept"], "untrusted": []
+            "result": planned.result, "diff": diff, "warnings": planned.warnings, "notes": planned.notes,
+            "next": std::iter::once("proposal_accept".to_string()).chain(planned.next).collect::<Vec<_>>(),
+            "untrusted": planned.untrusted.iter().map(|p| json!({"path": format!("/result{p}"), "source": name})).collect::<Vec<_>>()
         });
         if apply {
             let acc = self.accept(&sid)?;
@@ -821,6 +1033,149 @@ impl<C: Clock + Clone> Session<C> {
             env["next"] = json!(["history_undo"]);
         }
         Ok(env)
+    }
+
+    /// Befehl mit Seiteneffekt ausserhalb des Modells (z. B. `library.import`, A25): kein
+    /// Changeset, kein Vorschlag; ohne `apply` nur der Bericht.
+    #[allow(clippy::too_many_arguments)]
+    fn outside_model(
+        &mut self,
+        name: &str,
+        version: u32,
+        own: &Value,
+        planned: Planned,
+        planner: &dyn ExternalPlanner,
+        commit: bool,
+        rev: i64,
+    ) -> Result<Value, CommandError> {
+        if !planned.ops.is_empty() {
+            return Err(CommandError::internal(&format!(
+                "{name}: Befehl ausserhalb des Modells hat Ops"
+            )));
+        }
+        let mut result = planned.result;
+        // Z14 (d): Befehle mit Seiteneffekt Datei brauchen für Agenten eine Bestätigung; headless
+        // darf eine Policy sie bestätigen (Grund `file_export`, K07).
+        if commit
+            && self.principal.author.kind == AuthorKind::Agent
+            && Catalog::get(name).is_some_and(|e| e.side_effect == "Datei")
+        {
+            let (_, at) = self.now();
+            let confirmed = matches!(
+                self.approver
+                    .as_ref()
+                    .map(|a| a.decide(&["file_export"], &[], 0, None, &at)),
+                Some(crate::approver::Decision::Confirm(_))
+            );
+            if !confirmed {
+                let bs = self.request_confirmation(name, own, &["file_export"])?;
+                return Err(CommandError::new(
+                    ErrorCode::E_CONFIRMATION_REQUIRED,
+                    format!("{name} schreibt eine Datei; ein Mensch bestätigt das in Struktura (Z14 d, Anfrage {bs})"),
+                )
+                .hint("Der Mensch bestätigt im Posteingang (confirmation.grant); danach schreibt der Kern die Datei mit genau diesen Parametern. Status mit confirmation_status abfragen.")
+                .suggest("confirmation.status", json!({"confirmation": bs, "wait_s": 30})));
+            }
+        }
+        let applied = if commit {
+            result["applied"] = planner.commit(own, &result, &self.services)?;
+            true
+        } else {
+            false
+        };
+        let tool = name.replace('.', "_");
+        Ok(json!({
+            "ok": true, "command": name, "command_version": version,
+            "revision": {"variant": "main", "base": rev, "after": null},
+            "proposal": null,
+            "result": result, "diff": [], "warnings": [],
+            "notes": if applied { json!([]) } else { json!(["Nur Bericht; mit \"apply\": true schreiben."]) },
+            "next": if applied { json!([]) } else { json!([tool]) },
+            "untrusted": planned.untrusted.iter().map(|p| json!({"path": format!("/result{p}"), "source": name})).collect::<Vec<_>>()
+        }))
+    }
+
+    /// Befehl mit «Job ja» und externem Planer (C §1.7): vorbereiten im Thread, höchstens 5 s
+    /// warten, sonst Job-Handle.
+    fn start_job(&mut self, name: &str, version: u32, input: Value) -> Result<Value, CommandError> {
+        let planner = self
+            .planners
+            .get(name)
+            .cloned()
+            .ok_or_else(|| CommandError::internal(&format!("kein Planer für {name}")))?;
+        let mut own = input.clone();
+        if let Value::Object(m) = &mut own {
+            for k in stk_catalog::envelope::COMMON_KEYS {
+                m.remove(*k);
+            }
+        }
+        let services = self.services.clone();
+        let progress = ProgressHandle::default();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let p2 = progress.clone();
+        std::thread::Builder::new()
+            .name(format!("job {name}"))
+            .spawn(move || {
+                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    planner.prepare(&own, &services, &p2)
+                }))
+                .unwrap_or_else(|_| {
+                    Err(CommandError::new(
+                        ErrorCode::E_JOB_FAILED,
+                        "Job abgebrochen (Panik)",
+                    ))
+                });
+                let _ = tx.send(r);
+            })
+            .map_err(|e| CommandError::internal(&e.to_string()))?;
+        let job_id = format!("job_{}", self.ids.next_id().0.simple());
+        self.jobs.insert(
+            job_id.clone(),
+            Job {
+                command: name.into(),
+                version,
+                input,
+                rx: Some(rx),
+                progress,
+                outcome: None,
+            },
+        );
+        self.drive_job(&job_id, crate::jobs::SYNC_WAIT);
+        let job = &self.jobs[&job_id];
+        match &job.outcome {
+            None => Ok(job.running_envelope(&job_id)),
+            Some(Ok(env)) => Ok(env.clone()),
+            Some(Err(env)) => Err(CommandError::from_envelope(env).unwrap_or_else(|| {
+                CommandError::new(ErrorCode::E_JOB_FAILED, "Job fehlgeschlagen")
+            })),
+        }
+    }
+
+    /// Wartet höchstens `wait` auf den Job und schliesst ihn ab (Vorschlag), wenn er fertig ist.
+    fn drive_job(&mut self, job_id: &str, wait: std::time::Duration) {
+        let Some(job) = self.jobs.get_mut(job_id) else {
+            return;
+        };
+        if job.outcome.is_some() {
+            return;
+        }
+        let ready = match job.poll(wait) {
+            Poll::Running => return,
+            Poll::Ready(r) => r,
+        };
+        let (command, version, input) = (job.command.clone(), job.version, job.input.clone());
+        let outcome = match ready {
+            Err(e) => Err(e),
+            Ok(data) => {
+                self.prepared = Some(data);
+                let r = self.write_command(&command, version, input);
+                self.prepared = None;
+                r
+            }
+        };
+        if let Some(job) = self.jobs.get_mut(job_id) {
+            job.outcome = Some(outcome.map_err(|e| e.envelope()));
+        }
     }
 
     fn check_stale(&self, base: i64, ops: &[Op]) -> Result<(), CommandError> {
@@ -984,6 +1339,461 @@ impl<C: Clock + Clone> Session<C> {
             "revision": {"variant": "main", "base": head, "after": null},
             "proposal": {"id": sid, "status": "withdrawn"},
             "result": {"proposal": sid, "status": "withdrawn"},
+            "warnings": [], "notes": [], "next": [], "untrusted": []
+        }))
+    }
+
+    /// `proposal.check`: Ops des Vorschlags auf den aktuellen Stand anwenden (nur im Speicher),
+    /// Kern-Auffälligkeiten bestimmen und die Fachprüfung (Leser `proposal.check`, z. B. aus
+    /// `stk-place`) auf dem Ergebnis laufen lassen.
+    fn proposal_check(&mut self, input: &Value) -> Result<Value, CommandError> {
+        let sid = input["proposal"].as_str().unwrap_or_default().to_string();
+        let p = self.proposal_row(&sid, "/proposal")?;
+        let snap = self.actor.snapshot();
+        let mut anomalies: Vec<Value> = Vec::new();
+        let anomaly = |kind: &str, risk: &str, refs: Vec<String>, message: String| json!({"kind": kind, "risk": risk, "refs": refs, "message": message});
+        if p.state != "pending" && p.state != "awaiting_confirmation" {
+            return Err(CommandError::new(
+                ErrorCode::E_PROPOSAL_CLOSED,
+                format!("Vorschlag {sid} ist {}", p.state),
+            )
+            .field("/proposal"));
+        }
+        let ops = &p.changeset.ops;
+        if p.changeset.base_revision != snap.rev {
+            anomalies.push(anomaly(
+                "stale_base",
+                "low",
+                vec![],
+                format!(
+                    "Vorschlag auf Stand {}, aktuell ist Stand {}; geprüft gegen den aktuellen Stand",
+                    p.changeset.base_revision, snap.rev
+                ),
+            ));
+        }
+        if let Err(e) = read_only_guard(&snap.state, ops) {
+            anomalies.push(anomaly(
+                "read_only_reference",
+                "high",
+                vec![],
+                e.message.clone(),
+            ));
+        }
+        let label = |st: &State, id: &EntityId| {
+            st.entity(id)
+                .and_then(|e| e.short_id)
+                .map_or_else(|| id.0.to_string(), |s| s.to_string())
+        };
+        let created: BTreeSet<EntityId> = ops
+            .iter()
+            .filter_map(|o| match o {
+                Op::Create { id, .. } => Some(*id),
+                _ => None,
+            })
+            .collect();
+        for o in ops {
+            if let Op::Delete { id, .. } = o
+                && !created.contains(id)
+            {
+                anomalies.push(anomaly(
+                    "deletion",
+                    "medium",
+                    vec![label(&snap.state, id)],
+                    format!("Löscht bestehende Entität {}", label(&snap.state, id)),
+                ));
+            }
+        }
+        let applied = match crate::ops::apply(&snap.state, ops) {
+            Ok(a) => Some(a),
+            Err(e) => {
+                anomalies.push(anomaly(
+                    "conflict",
+                    "high",
+                    vec![],
+                    format!("Vorschlag lässt sich auf den aktuellen Stand nicht anwenden: {e}"),
+                ));
+                None
+            }
+        };
+        let mut checked = json!([]);
+        if let Some(a) = applied
+            && let Some(reader) = self.readers.get("proposal.check").cloned()
+        {
+            let touched: BTreeSet<String> = a
+                .touched
+                .iter()
+                .filter(|(id, _)| a.state.entity(id).is_some())
+                .map(|(id, _)| id.0.to_string())
+                .collect();
+            let post = Snapshot {
+                rev: snap.rev,
+                state: std::sync::Arc::new(a.state),
+            };
+            let actor = &self.actor;
+            let blobs = |h: &Hash| actor.blob(h).ok().flatten();
+            let r = reader.read(
+                json!({"proposal": sid, "touched": touched}),
+                &post,
+                &blobs,
+                &self.services,
+            )?;
+            if let Some(x) = r["anomalies"].as_array() {
+                anomalies.extend(x.iter().cloned());
+            }
+            checked = r["checks"].clone();
+        }
+        let rank = |v: &Value| match v["risk"].as_str() {
+            Some("high") => 0,
+            Some("medium") => 1,
+            _ => 2,
+        };
+        anomalies.sort_by(|a, b| {
+            (rank(a), a["kind"].to_string(), a["refs"].to_string()).cmp(&(
+                rank(b),
+                b["kind"].to_string(),
+                b["refs"].to_string(),
+            ))
+        });
+        let max = anomalies.first().map_or("none", |a| match rank(a) {
+            0 => "high",
+            1 => "medium",
+            _ => "low",
+        });
+        Ok(json!({
+            "proposal": sid,
+            "base_revision": p.changeset.base_revision,
+            "checked_against": snap.rev,
+            "ops": ops.len(),
+            "checks": checked,
+            "risk": max,
+            "anomalies": anomalies,
+        }))
+    }
+
+    fn proposal_reject(&mut self, input: &Value) -> Result<Value, CommandError> {
+        let sid = input["proposal"].as_str().unwrap_or_default().to_string();
+        let reason = input["reason"]
+            .as_str()
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        if reason.is_empty() {
+            return Err(CommandError::validation(
+                "/reason",
+                "Begründung fehlt; sie landet im Audit",
+            ));
+        }
+        if self.principal.author.kind == AuthorKind::Agent {
+            return Err(CommandError::new(
+                ErrorCode::E_PERMISSION,
+                format!("Vorschlag {sid} verwirft ein Mensch in der UI (X18)"),
+            )
+            .hint("Eigene Vorschläge zieht ein Agent mit proposal.withdraw zurück.")
+            .suggest("proposal.withdraw", json!({"proposal": sid})));
+        }
+        let pr = self
+            .actor
+            .proposal(&sid)
+            .map_err(core_err)?
+            .ok_or_else(|| {
+                CommandError::new(
+                    ErrorCode::E_NOT_FOUND,
+                    format!("Vorschlag {sid} gibt es nicht"),
+                )
+                .field("/proposal")
+            })?;
+        if pr.state != "pending" && pr.state != "awaiting_confirmation" {
+            return Err(CommandError::new(
+                ErrorCode::E_PROPOSAL_CLOSED,
+                format!("Vorschlag {sid} ist {}", pr.state),
+            )
+            .field("/proposal"));
+        }
+        let (_, at) = self.now();
+        let by = self.principal.author.id.clone();
+        self.actor
+            .close_proposal_with(&sid, "rejected", &by, &at, Some(&reason))
+            .map_err(core_err)?;
+        let head = self.actor.head();
+        Ok(json!({
+            "ok": true, "command": "proposal.reject", "command_version": 1,
+            "revision": {"variant": "main", "base": head, "after": null},
+            "proposal": {"id": sid, "status": "rejected"},
+            "result": {"proposal": sid, "status": "rejected", "author": pr.changeset.author.id, "reason": reason},
+            "warnings": [], "notes": [], "next": [], "untrusted": []
+        }))
+    }
+
+    /// Bestätigungsanfrage `BS-…` für einen Befehl mit den gebundenen Parametern ausstellen
+    /// (C §1.8). Die Anfrage gilt Z41 (24 h).
+    fn request_confirmation(
+        &mut self,
+        command: &str,
+        own: &Value,
+        reasons: &[&str],
+    ) -> Result<String, CommandError> {
+        let sid = self.actor.next_short_id("BS", true).map_err(core_err)?;
+        let (ms, at) = self.now();
+        let params_hash = Hash::of(&json!({"command": command, "input": own})).to_hex();
+        let c = crate::actor::Confirmation {
+            short_id: sid.to_string(),
+            target: command.to_string(),
+            data: json!({
+                "kind": "export", "command": command, "input": own, "params_hash": params_hash,
+                "reasons": reasons, "expires_ms": ms + CONFIRMATION_MS, "expires_at": rfc3339(ms + CONFIRMATION_MS),
+            }),
+            author: self.principal.author.id.clone(),
+            created_at: at,
+            status: "pending".into(),
+        };
+        let id = self.ids.next_id();
+        let session = self.session_id.clone();
+        self.actor
+            .store_confirmation(id, &c, Some(&session))
+            .map_err(core_err)?;
+        self.last_confirmation = Some((
+            c.short_id.clone(),
+            reasons.iter().map(|r| (*r).to_string()).collect(),
+        ));
+        Ok(c.short_id)
+    }
+
+    fn confirmation_row(&self, sid: &str) -> Result<crate::actor::Confirmation, CommandError> {
+        self.actor
+            .confirmation(sid)
+            .map_err(core_err)?
+            .ok_or_else(|| {
+                CommandError::new(
+                    ErrorCode::E_NOT_FOUND,
+                    format!("Bestätigungsanfrage {sid} gibt es nicht"),
+                )
+                .field("/confirmation")
+                .suggest("confirmation.list", json!({}))
+            })
+    }
+
+    /// Status mit Ablauf (Z41): offene Anfragen nach Fristende gelten als `expired`.
+    fn effective_status(c: &crate::actor::Confirmation, now: u64) -> String {
+        if c.status == "pending" && c.data["expires_ms"].as_u64().is_some_and(|e| now > e) {
+            "expired".into()
+        } else {
+            c.status.clone()
+        }
+    }
+
+    fn confirmation_json(c: &crate::actor::Confirmation, now: u64) -> Value {
+        json!({
+            "confirmation": c.short_id,
+            "kind": c.data["kind"],
+            "command": c.target,
+            "status": Self::effective_status(c, now),
+            "reasons": c.data["reasons"],
+            "input": c.data["input"],
+            "requested_by": c.author,
+            "created_at": c.created_at,
+            "expires_at": c.data["expires_at"],
+            "decided_by": c.data.get("decided_by").cloned().unwrap_or(Value::Null),
+            "comment": c.data.get("comment").cloned().unwrap_or(Value::Null),
+            "export": c.data.get("export").cloned().unwrap_or(Value::Null),
+        })
+    }
+
+    /// Stufe, Modus, Policy und die Bestätigungsregeln, wie die Sitzung sie anwendet (Z14, K07).
+    fn permission_describe(&self) -> Value {
+        let agent = self.principal.author.kind == AuthorKind::Agent;
+        let rank = rank(&self.principal.level);
+        let vorschlagen = self.principal.mode == Mode::Vorschlagen;
+        let policy = self.approver.as_ref().map(|a| {
+            json!({
+                "policy_id": a.policy_id,
+                "valid_until": a.valid_until,
+                "confirms": a.confirm.reasons,
+                "only_entity_kinds": a.confirm.only_entity_kinds,
+                "max_deletions": a.confirm.max_deletions,
+            })
+        });
+        let covered = |r: &str| {
+            self.approver
+                .as_ref()
+                .is_some_and(|a| a.confirm.reasons.iter().any(|x| x == r))
+        };
+        let rule = |reason: &str, text: &str, applies: bool| json!({"reason": reason, "rule": text, "applies": applies, "policy_confirms": applies && covered(reason)});
+        json!({
+            "principal": self.principal.author.id,
+            "kind": if agent { "agent" } else { "human" },
+            "level": self.principal.level,
+            "allowed_levels": LEVELS[..=rank],
+            "mode": if vorschlagen { "vorschlagen" } else { "ausfuehren" },
+            "writes": "proposal",
+            "apply_needs_confirmation": agent && vorschlagen,
+            "profile": self.profiles,
+            "approver_policy": policy,
+            "confirmation_rules": [
+                rule("accept_in_mode_vorschlagen", "Ein Agent im Modus vorschlagen übernimmt einen Vorschlag nur mit Bestätigung durch einen Menschen.", agent && vorschlagen),
+                rule("deletions_over_20", "Übernahmen eines Agenten mit mehr als 20 Löschungen brauchen eine Bestätigung.", agent),
+                rule("file_export", "Befehle mit Seiteneffekt Datei (z. B. ifc.export) brauchen für Agenten eine Bestätigungsanfrage BS-….", agent),
+            ],
+            "decides_confirmations": !agent,
+            "tainted": false,
+        })
+    }
+
+    /// Hash-Kette des Audits prüfen. Ein Bruch ist ein Befund, kein Fehler des Befehls.
+    fn audit_verify(&self) -> Result<Value, CommandError> {
+        let store = self.actor.store();
+        let total: i64 = store
+            .sql()
+            .query_row("SELECT count(*) FROM audit", [], |r| r.get(0))
+            .map_err(|e| {
+                CommandError::new(ErrorCode::E_INTERNAL, format!("Audit nicht lesbar: {e}"))
+            })?;
+        match store.verify_audit() {
+            Ok(n) => Ok(json!({"intact": true, "entries": n, "checked": n, "broken_at": null})),
+            Err(stk_store::StoreError::AuditBroken(seq)) => Ok(json!({
+                "intact": false,
+                "entries": total,
+                "checked": seq - 1,
+                "broken_at": seq,
+                "hint": format!("Eintrag {seq} passt nicht zur Kette: Das Audit wurde ausserhalb von Struktura verändert. Projektdatei aus einer Sicherung prüfen."),
+            })),
+            Err(e) => Err(CommandError::new(
+                ErrorCode::E_INTERNAL,
+                format!("Audit nicht prüfbar: {e}"),
+            )),
+        }
+    }
+
+    fn confirmation_list(&mut self, input: &Value) -> Result<Value, CommandError> {
+        let (now, _) = self.now();
+        let want = input
+            .get("status")
+            .and_then(Value::as_str)
+            .unwrap_or("pending");
+        let items: Vec<Value> = self
+            .actor
+            .confirmations()
+            .map_err(core_err)?
+            .iter()
+            .filter(|c| want == "all" || Self::effective_status(c, now) == want)
+            .map(|c| Self::confirmation_json(c, now))
+            .collect();
+        Ok(json!({"status": want, "count": items.len(), "items": items}))
+    }
+
+    /// Nur Mensch (X18); headless entscheidet die Policy schon bei der Anfrage (K07).
+    fn human_only(&self, command: &str) -> Result<(), CommandError> {
+        if self.principal.author.kind == AuthorKind::Agent {
+            return Err(CommandError::new(
+                ErrorCode::E_UI_ONLY,
+                format!("{command} entscheidet ein Mensch in Struktura"),
+            )
+            .hint("Status mit confirmation_status abfragen und warten."));
+        }
+        Ok(())
+    }
+
+    /// Offene, nicht abgelaufene Anfrage zum Entscheiden laden.
+    fn open_confirmation(&mut self, sid: &str) -> Result<crate::actor::Confirmation, CommandError> {
+        let mut c = self.confirmation_row(sid)?;
+        let (now, _) = self.now();
+        match Self::effective_status(&c, now).as_str() {
+            "pending" => Ok(c),
+            "expired" => {
+                let (_, at) = self.now();
+                c.status = "expired".into();
+                self.actor
+                    .decide_confirmation(&c, "system", &at, "confirmation.expire")
+                    .map_err(core_err)?;
+                Err(CommandError::new(
+                    ErrorCode::E_CONFIRMATION_EXPIRED,
+                    format!("Bestätigungsanfrage {sid} ist abgelaufen (Z41: 24 h)"),
+                )
+                .field("/confirmation")
+                .hint("Der Agent stellt den Befehl neu; das erzeugt eine neue Anfrage."))
+            }
+            other => Err(CommandError::validation(
+                "/confirmation",
+                &format!("Bestätigungsanfrage {sid} ist schon {other}"),
+            )),
+        }
+    }
+
+    fn confirmation_grant(&mut self, input: &Value) -> Result<Value, CommandError> {
+        self.human_only("confirmation.grant")?;
+        let sid = input["confirmation"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string();
+        let mut c = self.open_confirmation(&sid)?;
+        // Bindung an die Parameter (C §1.8): gespeicherte Eingabe muss zum Hash passen.
+        let params = c.data["input"].clone();
+        let hash = Hash::of(&json!({"command": c.target, "input": params})).to_hex();
+        if c.data["params_hash"].as_str() != Some(hash.as_str()) {
+            return Err(CommandError::internal(&format!(
+                "Bestätigungsanfrage {sid}: Parameter passen nicht zum gebundenen Hash"
+            )));
+        }
+        let mut run = params;
+        run["apply"] = json!(true);
+        let export = match self.call_inner(&c.target.clone(), run) {
+            Ok(env) => {
+                json!({"state": "done", "result": env["result"].get("applied").cloned().unwrap_or(Value::Null)})
+            }
+            Err(e) => {
+                json!({"state": "failed", "error": {"code": e.code.code(), "message": e.message}})
+            }
+        };
+        let (_, at) = self.now();
+        let by = self.principal.author.id.clone();
+        c.status = "granted".into();
+        c.data["decided_by"] = json!(by);
+        c.data["decided_at"] = json!(at);
+        c.data["comment"] = input.get("comment").cloned().unwrap_or(Value::Null);
+        c.data["export"] = export;
+        self.actor
+            .decide_confirmation(&c, &by, &at, "confirmation.grant")
+            .map_err(core_err)?;
+        let head = self.actor.head();
+        Ok(json!({
+            "ok": true, "command": "confirmation.grant", "command_version": 1,
+            "revision": {"variant": "main", "base": head, "after": null},
+            "result": Self::confirmation_json(&c, 0),
+            "warnings": [], "notes": [], "next": [], "untrusted": []
+        }))
+    }
+
+    fn confirmation_deny(&mut self, input: &Value) -> Result<Value, CommandError> {
+        self.human_only("confirmation.deny")?;
+        let sid = input["confirmation"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string();
+        let comment = input["comment"]
+            .as_str()
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        if comment.is_empty() {
+            return Err(CommandError::validation(
+                "/comment",
+                "Begründung fehlt; der Agent braucht sie, um weiterzukommen",
+            ));
+        }
+        let mut c = self.open_confirmation(&sid)?;
+        let (_, at) = self.now();
+        let by = self.principal.author.id.clone();
+        c.status = "denied".into();
+        c.data["decided_by"] = json!(by);
+        c.data["decided_at"] = json!(at);
+        c.data["comment"] = json!(comment);
+        self.actor
+            .decide_confirmation(&c, &by, &at, "confirmation.deny")
+            .map_err(core_err)?;
+        let head = self.actor.head();
+        Ok(json!({
+            "ok": true, "command": "confirmation.deny", "command_version": 1,
+            "revision": {"variant": "main", "base": head, "after": null},
+            "result": Self::confirmation_json(&c, 0),
             "warnings": [], "notes": [], "next": [], "untrusted": []
         }))
     }

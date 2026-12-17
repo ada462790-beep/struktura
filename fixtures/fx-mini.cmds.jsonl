@@ -1,0 +1,7 @@
+# fx-mini (Paket 19): kleinstes Projekt mit Geschossen. Geschosshöhe 3'500 ist eine Annahme
+# (Testwert, nicht aus einem Projekt). Das Leitbeispiel bezieht sich auf FBOK 3.OG.
+{"call": "level.create", "input": {"name": "EG", "fbok": "0 mm", "apply": true}}
+{"call": "level.create", "input": {"name": "1.OG", "storey_height": "3500 mm", "apply": true}}
+{"call": "level.create", "input": {"name": "2.OG", "storey_height": "3500 mm", "apply": true}}
+{"call": "level.create", "input": {"name": "3.OG", "storey_height": "3500 mm", "apply": true}}
+{"call": "level.create", "input": {"name": "3.OG", "storey_height": "3500 mm"}, "expect_error": "E_VALIDATION"}

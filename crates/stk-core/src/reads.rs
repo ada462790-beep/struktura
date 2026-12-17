@@ -3,6 +3,7 @@
 //! Eingabefelder: Entwurf in `docs/tasks/10`, freigegeben vom Auftraggeber am 14.12.2026.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -303,14 +304,6 @@ fn level_of(st: &State, e: &Entity) -> Option<String> {
 
 impl Execute for ModelQuery {
     fn execute(self, ctx: &Context) -> Result<Value, CommandError> {
-        if self.where_cel.is_some() {
-            return Err(CommandError::new(
-                ErrorCode::E_VALIDATION,
-                "CEL-Ausdrücke (`where`) sind noch nicht verfügbar",
-            )
-            .field("/where")
-            .hint("Vorerst nur mit `filter` eingrenzen; CEL folgt mit Arbeitspaket 14."));
-        }
         let snap = &ctx.snapshot;
         let st = &snap.state;
         let f = self.filter.unwrap_or_default();
@@ -344,10 +337,9 @@ impl Execute for ModelQuery {
             Some("own") => Some(None),
             Some(r) => Some(Some(resolve(st, r, "/filter/ref_model")?)),
         };
-        let hits: Vec<&Entity> = st
+        let hits: Vec<&Arc<Entity>> = st
             .entities
             .values()
-            .map(AsRef::as_ref)
             .filter(|e| f.category.as_ref().is_none_or(|c| &e.category == c))
             .filter(|e| ids.as_ref().is_none_or(|v| v.contains(&e.id)))
             .filter(|e| level.is_none_or(|l| targets(st, &e.id, "contained_in").contains(&l)))
@@ -355,6 +347,30 @@ impl Execute for ModelQuery {
             .filter(|e| type_id.is_none_or(|t| targets(st, &e.id, "type_of").contains(&t)))
             .filter(|e| ref_model.is_none_or(|rm| e.ref_model == rm))
             .collect();
+        // CEL-Nachfilter (B-4.5): erst kompilieren und prüfen, dann je Entität auswerten.
+        let hits = match &self.where_cel {
+            None => hits,
+            Some(src) => {
+                let env = crate::cel::CelEnv::new(st.clone(), crate::cel::resolve_ref);
+                let prog = env.compile(src, crate::cel::QUERY_VARS, "/where")?;
+                let mut out = Vec::with_capacity(hits.len());
+                for e in hits {
+                    match env.eval_entity(&prog, e) {
+                        Ok(true) => out.push(e),
+                        Ok(false) => {}
+                        Err(m) => {
+                            return Err(CommandError::new(
+                                ErrorCode::E_VALIDATION,
+                                format!("`where` bei {}: {m}", short_or_uuid(e)),
+                            )
+                            .field("/where")
+                            .hint("Fehlende Komponenten mit has(e.komponente) abfangen oder mit filter.category eingrenzen."));
+                        }
+                    }
+                }
+                out
+            }
+        };
         // Deterministische Reihenfolge: Kategorie, Kurz-ID bzw. UUID.
         let mut hits = hits;
         hits.sort_by_key(|e| (e.category.clone(), e.short_id.map(|s| s.to_string()), e.id));
@@ -429,6 +445,107 @@ fn parse_cursor(c: &str, rev: i64) -> Result<usize, CommandError> {
         .hint("Abfrage ohne cursor neu beginnen."));
     }
     Ok(o)
+}
+
+// ───────────────────────────── check.list_findings (Paket 46) ─────────────────────────────
+
+/// Schwere eines Prüfer-Hinweises.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FindingSeverity {
+    Error,
+    Warning,
+}
+
+/// Hinweise `HW-…` eines Prüflaufs `PF-…`, seitenweise über `limit`/`cursor` (C §1.4).
+/// Felder von Claude am 15.12.2026 im Auftrag «alles selber» festgelegt: `{run?, severity?}`.
+#[command(name = "check.list_findings", level = "lesen", side_effect = "keiner", milestone = "I1", profiles = ["core"], output = Value)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CheckListFindings {
+    /// Prüflauf `PF-…`; ohne Angabe der jüngste.
+    pub run: Option<String>,
+    /// Nur `error` oder nur `warning`.
+    pub severity: Option<FindingSeverity>,
+}
+
+impl Execute for CheckListFindings {
+    fn execute(self, ctx: &Context) -> Result<Value, CommandError> {
+        let snap = &ctx.snapshot;
+        let st = &snap.state;
+        let lbl = |e: &Entity| {
+            e.short_id
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| e.id.0.to_string())
+        };
+        let run_entity = match &self.run {
+            Some(r) => {
+                let id = resolve(st, r, "/run")?;
+                st.entity(&id)
+                    .filter(|e| e.category == "check_run")
+                    .ok_or_else(|| {
+                        CommandError::validation("/run", &format!("«{r}» ist kein Prüflauf"))
+                    })?
+            }
+            None => st
+                .entities
+                .values()
+                .filter(|e| e.category == "check_run")
+                .max_by_key(|e| e.short_id.map(|s| s.number()))
+                .map(AsRef::as_ref)
+                .ok_or_else(|| {
+                    CommandError::new(ErrorCode::E_NOT_FOUND, "Noch kein Prüflauf".to_string())
+                        .suggest("check.run", json!({"checker": "topology"}))
+                })?,
+        };
+        let run = lbl(run_entity);
+        let sev = self.severity.map(|s| match s {
+            FindingSeverity::Error => "error",
+            FindingSeverity::Warning => "warning",
+        });
+        let mut all: Vec<(u32, Value)> = st
+            .entities
+            .values()
+            .filter(|e| e.category == "finding")
+            .filter_map(|e| {
+                let d = &e.components.get("finding")?.data;
+                (d["run"] == run.as_str() && sev.is_none_or(|s| d["severity"] == s)).then(|| {
+                    let mut row = json!({"id": lbl(e)});
+                    if let (Value::Object(m), Value::Object(x)) = (&mut row, d.clone()) {
+                        m.extend(x);
+                    }
+                    (e.short_id.map_or(0, |s| s.number()), row)
+                })
+            })
+            .collect();
+        all.sort_by_key(|(n, _)| *n);
+        let limit = ctx
+            .common
+            .get("limit")
+            .and_then(Value::as_u64)
+            .unwrap_or(50)
+            .clamp(1, 500) as usize;
+        let offset = match ctx.common.get("cursor").and_then(Value::as_str) {
+            None => 0,
+            Some(c) => parse_cursor(c, snap.rev)?,
+        };
+        let page: Vec<Value> = all
+            .iter()
+            .skip(offset)
+            .take(limit)
+            .map(|(_, v)| v.clone())
+            .collect();
+        let next = (offset + page.len() < all.len())
+            .then(|| format!("c{}-{}", snap.rev, offset + page.len()));
+        Ok(json!({
+            "run": run,
+            "checker": run_entity.components.get("check_run").map(|c| c.data["checker"].clone()),
+            "total": all.len(),
+            "returned": page.len(),
+            "items": page,
+            "next_cursor": next,
+        }))
+    }
 }
 
 // ───────────────────────────── model.summary ─────────────────────────────
@@ -689,3 +806,71 @@ session_only!(
     ProposalShow,
     ProposalStatus
 );
+
+// ───────────────────────────── level.list ─────────────────────────────
+
+/// Geschosse mit Höhen und Bezügen (Paket 37). Keine Eingabefelder (Claude am 15.12.2026 im
+/// Auftrag «alles selber» festgelegt): Ein Projekt hat wenige Geschosse, die Liste ist immer ganz.
+#[command(name = "level.list", level = "lesen", side_effect = "keiner", milestone = "I1", profiles = ["architektur"], output = Value)]
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LevelList {}
+
+fn mm(m: f64) -> f64 {
+    (m * 1e6).round() / 1e3 + 0.0
+}
+
+impl Execute for LevelList {
+    fn execute(self, ctx: &Context) -> Result<Value, CommandError> {
+        let st = &ctx.snapshot.state;
+        let lv = level_elevations(st);
+        let mut rows = Vec::new();
+        for (k, (e, order, fbok)) in lv.iter().enumerate() {
+            let d = e
+                .components
+                .get("level")
+                .map(|c| c.data.clone())
+                .unwrap_or(Value::Null);
+            let build_up = d["floor_build_up"].as_f64().unwrap_or(0.0);
+            let binding = if d["elevation"].get("fix").is_some() {
+                "fix"
+            } else {
+                "chained"
+            };
+            let next = lv.get(k + 1).and_then(|n| n.2);
+            let storey = match (fbok, next) {
+                (Some(a), Some(b)) => json!(mm(b - a)),
+                _ => Value::Null,
+            };
+            let named: Vec<Value> = d["named"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|n| {
+                    let rel = n["rel_fbok"].as_f64().unwrap_or(0.0);
+                    json!({"name": n["name"], "rel_fbok": mm(rel), "z": fbok.map(|f| mm(f + rel))})
+                })
+                .collect();
+            let mut row = json!({
+                "id": short_or_uuid(e),
+                "name": e.name,
+                "order": order,
+                "fbok": fbok.map(mm),
+                "rbok": fbok.map(|f| mm(f - build_up)),
+                "floor_build_up": mm(build_up),
+                "binding": binding,
+                "storey_height": storey,
+                "named": named,
+                "kote": fbok.map_or_else(|| "?".into(), fmt_m),
+            });
+            if let Some(l) = d["long_name"].as_str() {
+                row["long_name"] = json!(l);
+            }
+            if let Some(u) = d["uk_abh"].as_f64() {
+                row["uk_abh"] = json!(mm(u));
+            }
+            rows.push(row);
+        }
+        Ok(json!({"levels": rows}))
+    }
+}

@@ -1,0 +1,2118 @@
+{
+ "format": "struktura-catalog",
+ "format_version": 0,
+ "catalog": {
+  "key": "trox.vfr",
+  "title": "TROX Drosselklappe VFR (rund)",
+  "version": "PD-03/2026",
+  "manufacturer": "TROX",
+  "validity": {
+   "date": "2026-03-11",
+   "source": "TROX Produktdatenblatt VFR PD-03/2026 DE/de, S. 7 und 9–10, www.trox.de"
+  },
+  "trust": "untrusted",
+  "note": "Katalog-Spike Paket 16: Testdaten aus öffentlichem Datenblatt, nicht freigegeben."
+ },
+ "types": [
+  {
+   "key": "trox.vfr.verzinkt.hand",
+   "name": "Drosselklappe VFR, verzinktes Stahlblech, Handrad",
+   "category": "damper",
+   "shape": "round",
+   "product_line": "VFR",
+   "material": "verzinktes Stahlblech",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length",
+     "title": "Stutzen ØD"
+    },
+    {
+     "name": "l",
+     "dimension": "length",
+     "title": "Baulänge"
+    },
+    {
+     "name": "m",
+     "dimension": "mass",
+     "title": "Gewicht"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "80",
+     "values": {
+      "d": "79 mm",
+      "l": "232 mm",
+      "m": "0.5 kg"
+     },
+     "article_number": "VFR/80"
+    },
+    {
+     "key": "100",
+     "values": {
+      "d": "99 mm",
+      "l": "232 mm",
+      "m": "0.6 kg"
+     },
+     "article_number": "VFR/100"
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "124 mm",
+      "l": "232 mm",
+      "m": "0.7 kg"
+     },
+     "article_number": "VFR/125"
+    },
+    {
+     "key": "140",
+     "values": {
+      "d": "139 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR/140"
+    },
+    {
+     "key": "150",
+     "values": {
+      "d": "149 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR/150"
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "159 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR/160"
+    },
+    {
+     "key": "180",
+     "values": {
+      "d": "179 mm",
+      "l": "232 mm",
+      "m": "0.9 kg"
+     },
+     "article_number": "VFR/180"
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "199 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR/200"
+    },
+    {
+     "key": "224",
+     "values": {
+      "d": "223 mm",
+      "l": "232 mm",
+      "m": "1.2 kg"
+     },
+     "article_number": "VFR/224"
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "249 mm",
+      "l": "232 mm",
+      "m": "1.3 kg"
+     },
+     "article_number": "VFR/250"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "key": "trox.vfr.verzinkt.e01",
+   "name": "Drosselklappe VFR, verzinktes Stahlblech, 3-Punkt-Stellantrieb 24 V AC/DC, Einstellpotentiometer",
+   "category": "damper",
+   "shape": "round",
+   "product_line": "VFR",
+   "material": "verzinktes Stahlblech",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length",
+     "title": "Stutzen ØD"
+    },
+    {
+     "name": "l",
+     "dimension": "length",
+     "title": "Baulänge"
+    },
+    {
+     "name": "m",
+     "dimension": "mass",
+     "title": "Gewicht"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "80",
+     "values": {
+      "d": "79 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR/80/E01"
+    },
+    {
+     "key": "100",
+     "values": {
+      "d": "99 mm",
+      "l": "232 mm",
+      "m": "0.9 kg"
+     },
+     "article_number": "VFR/100/E01"
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "124 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR/125/E01"
+    },
+    {
+     "key": "140",
+     "values": {
+      "d": "139 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR/140/E01"
+    },
+    {
+     "key": "150",
+     "values": {
+      "d": "149 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR/150/E01"
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "159 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR/160/E01"
+    },
+    {
+     "key": "180",
+     "values": {
+      "d": "179 mm",
+      "l": "232 mm",
+      "m": "1.2 kg"
+     },
+     "article_number": "VFR/180/E01"
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "199 mm",
+      "l": "232 mm",
+      "m": "1.3 kg"
+     },
+     "article_number": "VFR/200/E01"
+    },
+    {
+     "key": "224",
+     "values": {
+      "d": "223 mm",
+      "l": "232 mm",
+      "m": "1.4 kg"
+     },
+     "article_number": "VFR/224/E01"
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "249 mm",
+      "l": "232 mm",
+      "m": "1.6 kg"
+     },
+     "article_number": "VFR/250/E01"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "key": "trox.vfr.verzinkt.e02",
+   "name": "Drosselklappe VFR, verzinktes Stahlblech, 3-Punkt-Stellantrieb 230 V AC, Einstellpotentiometer",
+   "category": "damper",
+   "shape": "round",
+   "product_line": "VFR",
+   "material": "verzinktes Stahlblech",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length",
+     "title": "Stutzen ØD"
+    },
+    {
+     "name": "l",
+     "dimension": "length",
+     "title": "Baulänge"
+    },
+    {
+     "name": "m",
+     "dimension": "mass",
+     "title": "Gewicht"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "80",
+     "values": {
+      "d": "79 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR/80/E02"
+    },
+    {
+     "key": "100",
+     "values": {
+      "d": "99 mm",
+      "l": "232 mm",
+      "m": "0.9 kg"
+     },
+     "article_number": "VFR/100/E02"
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "124 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR/125/E02"
+    },
+    {
+     "key": "140",
+     "values": {
+      "d": "139 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR/140/E02"
+    },
+    {
+     "key": "150",
+     "values": {
+      "d": "149 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR/150/E02"
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "159 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR/160/E02"
+    },
+    {
+     "key": "180",
+     "values": {
+      "d": "179 mm",
+      "l": "232 mm",
+      "m": "1.2 kg"
+     },
+     "article_number": "VFR/180/E02"
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "199 mm",
+      "l": "232 mm",
+      "m": "1.3 kg"
+     },
+     "article_number": "VFR/200/E02"
+    },
+    {
+     "key": "224",
+     "values": {
+      "d": "223 mm",
+      "l": "232 mm",
+      "m": "1.4 kg"
+     },
+     "article_number": "VFR/224/E02"
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "249 mm",
+      "l": "232 mm",
+      "m": "1.6 kg"
+     },
+     "article_number": "VFR/250/E02"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "key": "trox.vfr.verzinkt.e03",
+   "name": "Drosselklappe VFR, verzinktes Stahlblech, stetiger Stellantrieb 0–10 V, 24 V AC/DC",
+   "category": "damper",
+   "shape": "round",
+   "product_line": "VFR",
+   "material": "verzinktes Stahlblech",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length",
+     "title": "Stutzen ØD"
+    },
+    {
+     "name": "l",
+     "dimension": "length",
+     "title": "Baulänge"
+    },
+    {
+     "name": "m",
+     "dimension": "mass",
+     "title": "Gewicht"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "80",
+     "values": {
+      "d": "79 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR/80/E03"
+    },
+    {
+     "key": "100",
+     "values": {
+      "d": "99 mm",
+      "l": "232 mm",
+      "m": "0.9 kg"
+     },
+     "article_number": "VFR/100/E03"
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "124 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR/125/E03"
+    },
+    {
+     "key": "140",
+     "values": {
+      "d": "139 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR/140/E03"
+    },
+    {
+     "key": "150",
+     "values": {
+      "d": "149 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR/150/E03"
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "159 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR/160/E03"
+    },
+    {
+     "key": "180",
+     "values": {
+      "d": "179 mm",
+      "l": "232 mm",
+      "m": "1.2 kg"
+     },
+     "article_number": "VFR/180/E03"
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "199 mm",
+      "l": "232 mm",
+      "m": "1.3 kg"
+     },
+     "article_number": "VFR/200/E03"
+    },
+    {
+     "key": "224",
+     "values": {
+      "d": "223 mm",
+      "l": "232 mm",
+      "m": "1.4 kg"
+     },
+     "article_number": "VFR/224/E03"
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "249 mm",
+      "l": "232 mm",
+      "m": "1.6 kg"
+     },
+     "article_number": "VFR/250/E03"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "key": "trox.vfr.verzinkt.m01",
+   "name": "Drosselklappe VFR, verzinktes Stahlblech, 3-Punkt-Stellantrieb 24 V AC/DC, mechanische Anschläge",
+   "category": "damper",
+   "shape": "round",
+   "product_line": "VFR",
+   "material": "verzinktes Stahlblech",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length",
+     "title": "Stutzen ØD"
+    },
+    {
+     "name": "l",
+     "dimension": "length",
+     "title": "Baulänge"
+    },
+    {
+     "name": "m",
+     "dimension": "mass",
+     "title": "Gewicht"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "80",
+     "values": {
+      "d": "79 mm",
+      "l": "232 mm",
+      "m": "0.7 kg"
+     },
+     "article_number": "VFR/80/M01"
+    },
+    {
+     "key": "100",
+     "values": {
+      "d": "99 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR/100/M01"
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "124 mm",
+      "l": "232 mm",
+      "m": "0.9 kg"
+     },
+     "article_number": "VFR/125/M01"
+    },
+    {
+     "key": "140",
+     "values": {
+      "d": "139 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR/140/M01"
+    },
+    {
+     "key": "150",
+     "values": {
+      "d": "149 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR/150/M01"
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "159 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR/160/M01"
+    },
+    {
+     "key": "180",
+     "values": {
+      "d": "179 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR/180/M01"
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "199 mm",
+      "l": "232 mm",
+      "m": "1.2 kg"
+     },
+     "article_number": "VFR/200/M01"
+    },
+    {
+     "key": "224",
+     "values": {
+      "d": "223 mm",
+      "l": "232 mm",
+      "m": "1.4 kg"
+     },
+     "article_number": "VFR/224/M01"
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "249 mm",
+      "l": "232 mm",
+      "m": "1.5 kg"
+     },
+     "article_number": "VFR/250/M01"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "key": "trox.vfr.verzinkt.m02",
+   "name": "Drosselklappe VFR, verzinktes Stahlblech, 3-Punkt-Stellantrieb 230 V AC, mechanische Anschläge",
+   "category": "damper",
+   "shape": "round",
+   "product_line": "VFR",
+   "material": "verzinktes Stahlblech",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length",
+     "title": "Stutzen ØD"
+    },
+    {
+     "name": "l",
+     "dimension": "length",
+     "title": "Baulänge"
+    },
+    {
+     "name": "m",
+     "dimension": "mass",
+     "title": "Gewicht"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "80",
+     "values": {
+      "d": "79 mm",
+      "l": "232 mm",
+      "m": "0.7 kg"
+     },
+     "article_number": "VFR/80/M02"
+    },
+    {
+     "key": "100",
+     "values": {
+      "d": "99 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR/100/M02"
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "124 mm",
+      "l": "232 mm",
+      "m": "0.9 kg"
+     },
+     "article_number": "VFR/125/M02"
+    },
+    {
+     "key": "140",
+     "values": {
+      "d": "139 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR/140/M02"
+    },
+    {
+     "key": "150",
+     "values": {
+      "d": "149 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR/150/M02"
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "159 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR/160/M02"
+    },
+    {
+     "key": "180",
+     "values": {
+      "d": "179 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR/180/M02"
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "199 mm",
+      "l": "232 mm",
+      "m": "1.2 kg"
+     },
+     "article_number": "VFR/200/M02"
+    },
+    {
+     "key": "224",
+     "values": {
+      "d": "223 mm",
+      "l": "232 mm",
+      "m": "1.4 kg"
+     },
+     "article_number": "VFR/224/M02"
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "249 mm",
+      "l": "232 mm",
+      "m": "1.5 kg"
+     },
+     "article_number": "VFR/250/M02"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "key": "trox.vfr.a2.hand",
+   "name": "Drosselklappe VFR, Edelstahl 1.4301, Handrad",
+   "category": "damper",
+   "shape": "round",
+   "product_line": "VFR",
+   "material": "Edelstahl 1.4301",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length",
+     "title": "Stutzen ØD"
+    },
+    {
+     "name": "l",
+     "dimension": "length",
+     "title": "Baulänge"
+    },
+    {
+     "name": "m",
+     "dimension": "mass",
+     "title": "Gewicht"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "80",
+     "values": {
+      "d": "79 mm",
+      "l": "232 mm",
+      "m": "0.5 kg"
+     },
+     "article_number": "VFR-A2/80"
+    },
+    {
+     "key": "100",
+     "values": {
+      "d": "99 mm",
+      "l": "232 mm",
+      "m": "0.6 kg"
+     },
+     "article_number": "VFR-A2/100"
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "124 mm",
+      "l": "232 mm",
+      "m": "0.7 kg"
+     },
+     "article_number": "VFR-A2/125"
+    },
+    {
+     "key": "140",
+     "values": {
+      "d": "139 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR-A2/140"
+    },
+    {
+     "key": "150",
+     "values": {
+      "d": "149 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR-A2/150"
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "159 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR-A2/160"
+    },
+    {
+     "key": "180",
+     "values": {
+      "d": "179 mm",
+      "l": "232 mm",
+      "m": "0.9 kg"
+     },
+     "article_number": "VFR-A2/180"
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "199 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR-A2/200"
+    },
+    {
+     "key": "224",
+     "values": {
+      "d": "223 mm",
+      "l": "232 mm",
+      "m": "1.2 kg"
+     },
+     "article_number": "VFR-A2/224"
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "249 mm",
+      "l": "232 mm",
+      "m": "1.3 kg"
+     },
+     "article_number": "VFR-A2/250"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "key": "trox.vfr.a2.e01",
+   "name": "Drosselklappe VFR, Edelstahl 1.4301, 3-Punkt-Stellantrieb 24 V AC/DC, Einstellpotentiometer",
+   "category": "damper",
+   "shape": "round",
+   "product_line": "VFR",
+   "material": "Edelstahl 1.4301",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length",
+     "title": "Stutzen ØD"
+    },
+    {
+     "name": "l",
+     "dimension": "length",
+     "title": "Baulänge"
+    },
+    {
+     "name": "m",
+     "dimension": "mass",
+     "title": "Gewicht"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "80",
+     "values": {
+      "d": "79 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR-A2/80/E01"
+    },
+    {
+     "key": "100",
+     "values": {
+      "d": "99 mm",
+      "l": "232 mm",
+      "m": "0.9 kg"
+     },
+     "article_number": "VFR-A2/100/E01"
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "124 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR-A2/125/E01"
+    },
+    {
+     "key": "140",
+     "values": {
+      "d": "139 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR-A2/140/E01"
+    },
+    {
+     "key": "150",
+     "values": {
+      "d": "149 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR-A2/150/E01"
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "159 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR-A2/160/E01"
+    },
+    {
+     "key": "180",
+     "values": {
+      "d": "179 mm",
+      "l": "232 mm",
+      "m": "1.2 kg"
+     },
+     "article_number": "VFR-A2/180/E01"
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "199 mm",
+      "l": "232 mm",
+      "m": "1.3 kg"
+     },
+     "article_number": "VFR-A2/200/E01"
+    },
+    {
+     "key": "224",
+     "values": {
+      "d": "223 mm",
+      "l": "232 mm",
+      "m": "1.4 kg"
+     },
+     "article_number": "VFR-A2/224/E01"
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "249 mm",
+      "l": "232 mm",
+      "m": "1.6 kg"
+     },
+     "article_number": "VFR-A2/250/E01"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "key": "trox.vfr.a2.e02",
+   "name": "Drosselklappe VFR, Edelstahl 1.4301, 3-Punkt-Stellantrieb 230 V AC, Einstellpotentiometer",
+   "category": "damper",
+   "shape": "round",
+   "product_line": "VFR",
+   "material": "Edelstahl 1.4301",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length",
+     "title": "Stutzen ØD"
+    },
+    {
+     "name": "l",
+     "dimension": "length",
+     "title": "Baulänge"
+    },
+    {
+     "name": "m",
+     "dimension": "mass",
+     "title": "Gewicht"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "80",
+     "values": {
+      "d": "79 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR-A2/80/E02"
+    },
+    {
+     "key": "100",
+     "values": {
+      "d": "99 mm",
+      "l": "232 mm",
+      "m": "0.9 kg"
+     },
+     "article_number": "VFR-A2/100/E02"
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "124 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR-A2/125/E02"
+    },
+    {
+     "key": "140",
+     "values": {
+      "d": "139 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR-A2/140/E02"
+    },
+    {
+     "key": "150",
+     "values": {
+      "d": "149 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR-A2/150/E02"
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "159 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR-A2/160/E02"
+    },
+    {
+     "key": "180",
+     "values": {
+      "d": "179 mm",
+      "l": "232 mm",
+      "m": "1.2 kg"
+     },
+     "article_number": "VFR-A2/180/E02"
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "199 mm",
+      "l": "232 mm",
+      "m": "1.3 kg"
+     },
+     "article_number": "VFR-A2/200/E02"
+    },
+    {
+     "key": "224",
+     "values": {
+      "d": "223 mm",
+      "l": "232 mm",
+      "m": "1.4 kg"
+     },
+     "article_number": "VFR-A2/224/E02"
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "249 mm",
+      "l": "232 mm",
+      "m": "1.6 kg"
+     },
+     "article_number": "VFR-A2/250/E02"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "key": "trox.vfr.a2.e03",
+   "name": "Drosselklappe VFR, Edelstahl 1.4301, stetiger Stellantrieb 0–10 V, 24 V AC/DC",
+   "category": "damper",
+   "shape": "round",
+   "product_line": "VFR",
+   "material": "Edelstahl 1.4301",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length",
+     "title": "Stutzen ØD"
+    },
+    {
+     "name": "l",
+     "dimension": "length",
+     "title": "Baulänge"
+    },
+    {
+     "name": "m",
+     "dimension": "mass",
+     "title": "Gewicht"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "80",
+     "values": {
+      "d": "79 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR-A2/80/E03"
+    },
+    {
+     "key": "100",
+     "values": {
+      "d": "99 mm",
+      "l": "232 mm",
+      "m": "0.9 kg"
+     },
+     "article_number": "VFR-A2/100/E03"
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "124 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR-A2/125/E03"
+    },
+    {
+     "key": "140",
+     "values": {
+      "d": "139 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR-A2/140/E03"
+    },
+    {
+     "key": "150",
+     "values": {
+      "d": "149 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR-A2/150/E03"
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "159 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR-A2/160/E03"
+    },
+    {
+     "key": "180",
+     "values": {
+      "d": "179 mm",
+      "l": "232 mm",
+      "m": "1.2 kg"
+     },
+     "article_number": "VFR-A2/180/E03"
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "199 mm",
+      "l": "232 mm",
+      "m": "1.3 kg"
+     },
+     "article_number": "VFR-A2/200/E03"
+    },
+    {
+     "key": "224",
+     "values": {
+      "d": "223 mm",
+      "l": "232 mm",
+      "m": "1.4 kg"
+     },
+     "article_number": "VFR-A2/224/E03"
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "249 mm",
+      "l": "232 mm",
+      "m": "1.6 kg"
+     },
+     "article_number": "VFR-A2/250/E03"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "key": "trox.vfr.a2.m01",
+   "name": "Drosselklappe VFR, Edelstahl 1.4301, 3-Punkt-Stellantrieb 24 V AC/DC, mechanische Anschläge",
+   "category": "damper",
+   "shape": "round",
+   "product_line": "VFR",
+   "material": "Edelstahl 1.4301",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length",
+     "title": "Stutzen ØD"
+    },
+    {
+     "name": "l",
+     "dimension": "length",
+     "title": "Baulänge"
+    },
+    {
+     "name": "m",
+     "dimension": "mass",
+     "title": "Gewicht"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "80",
+     "values": {
+      "d": "79 mm",
+      "l": "232 mm",
+      "m": "0.7 kg"
+     },
+     "article_number": "VFR-A2/80/M01"
+    },
+    {
+     "key": "100",
+     "values": {
+      "d": "99 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR-A2/100/M01"
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "124 mm",
+      "l": "232 mm",
+      "m": "0.9 kg"
+     },
+     "article_number": "VFR-A2/125/M01"
+    },
+    {
+     "key": "140",
+     "values": {
+      "d": "139 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR-A2/140/M01"
+    },
+    {
+     "key": "150",
+     "values": {
+      "d": "149 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR-A2/150/M01"
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "159 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR-A2/160/M01"
+    },
+    {
+     "key": "180",
+     "values": {
+      "d": "179 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR-A2/180/M01"
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "199 mm",
+      "l": "232 mm",
+      "m": "1.2 kg"
+     },
+     "article_number": "VFR-A2/200/M01"
+    },
+    {
+     "key": "224",
+     "values": {
+      "d": "223 mm",
+      "l": "232 mm",
+      "m": "1.4 kg"
+     },
+     "article_number": "VFR-A2/224/M01"
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "249 mm",
+      "l": "232 mm",
+      "m": "1.5 kg"
+     },
+     "article_number": "VFR-A2/250/M01"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "key": "trox.vfr.a2.m02",
+   "name": "Drosselklappe VFR, Edelstahl 1.4301, 3-Punkt-Stellantrieb 230 V AC, mechanische Anschläge",
+   "category": "damper",
+   "shape": "round",
+   "product_line": "VFR",
+   "material": "Edelstahl 1.4301",
+   "medium": [
+    "Luft"
+   ],
+   "columns": [
+    {
+     "name": "d",
+     "dimension": "length",
+     "title": "Stutzen ØD"
+    },
+    {
+     "name": "l",
+     "dimension": "length",
+     "title": "Baulänge"
+    },
+    {
+     "name": "m",
+     "dimension": "mass",
+     "title": "Gewicht"
+    }
+   ],
+   "size_mode": {
+    "mode": "list"
+   },
+   "sizes": [
+    {
+     "key": "80",
+     "values": {
+      "d": "79 mm",
+      "l": "232 mm",
+      "m": "0.7 kg"
+     },
+     "article_number": "VFR-A2/80/M02"
+    },
+    {
+     "key": "100",
+     "values": {
+      "d": "99 mm",
+      "l": "232 mm",
+      "m": "0.8 kg"
+     },
+     "article_number": "VFR-A2/100/M02"
+    },
+    {
+     "key": "125",
+     "values": {
+      "d": "124 mm",
+      "l": "232 mm",
+      "m": "0.9 kg"
+     },
+     "article_number": "VFR-A2/125/M02"
+    },
+    {
+     "key": "140",
+     "values": {
+      "d": "139 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR-A2/140/M02"
+    },
+    {
+     "key": "150",
+     "values": {
+      "d": "149 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR-A2/150/M02"
+    },
+    {
+     "key": "160",
+     "values": {
+      "d": "159 mm",
+      "l": "232 mm",
+      "m": "1.0 kg"
+     },
+     "article_number": "VFR-A2/160/M02"
+    },
+    {
+     "key": "180",
+     "values": {
+      "d": "179 mm",
+      "l": "232 mm",
+      "m": "1.1 kg"
+     },
+     "article_number": "VFR-A2/180/M02"
+    },
+    {
+     "key": "200",
+     "values": {
+      "d": "199 mm",
+      "l": "232 mm",
+      "m": "1.2 kg"
+     },
+     "article_number": "VFR-A2/200/M02"
+    },
+    {
+     "key": "224",
+     "values": {
+      "d": "223 mm",
+      "l": "232 mm",
+      "m": "1.4 kg"
+     },
+     "article_number": "VFR-A2/224/M02"
+    },
+    {
+     "key": "250",
+     "values": {
+      "d": "249 mm",
+      "l": "232 mm",
+      "m": "1.5 kg"
+     },
+     "article_number": "VFR-A2/250/M02"
+    }
+   ],
+   "ports": [
+    {
+     "name": "port[a]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       "0 mm",
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       -1,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "port[b]",
+     "shape": "round",
+     "dimension": [
+      {
+       "column": "d"
+      }
+     ],
+     "joint": "push",
+     "gender": "male",
+     "flow": "both",
+     "frame": {
+      "position": [
+       {
+        "column": "l"
+       },
+       "0 mm",
+       "0 mm"
+      ],
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

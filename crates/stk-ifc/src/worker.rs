@@ -220,6 +220,15 @@ impl IfcWorker {
 
 impl Extension for IfcWorker {
     fn call(&self, method: &str, params: Value) -> Result<Value, CommandError> {
+        self.call_with_deadline(method, params, self.config.deadline)
+    }
+
+    fn call_with_deadline(
+        &self,
+        method: &str,
+        params: Value,
+        deadline: Duration,
+    ) -> Result<Value, CommandError> {
         let mut st = self
             .state
             .lock()
@@ -246,7 +255,7 @@ impl Extension for IfcWorker {
             let Some(run) = st.running.as_mut() else {
                 return Err(unavailable("IFC-Worker nicht gestartet"));
             };
-            match run.lines.recv_timeout(self.config.deadline) {
+            match run.lines.recv_timeout(deadline) {
                 Ok(l) => {
                     let Ok(resp) = serde_json::from_str::<Value>(&l) else {
                         continue; // fremde Ausgabe (z. B. Warnung einer Bibliothek) überspringen
@@ -271,7 +280,7 @@ impl Extension for IfcWorker {
                     st.running.take().map(Running::kill);
                     return Err(unavailable(format!(
                         "IFC-Worker antwortet nicht innert {} s und wurde beendet",
-                        self.config.deadline.as_secs()
+                        deadline.as_secs()
                     )));
                 }
                 Err(RecvTimeoutError::Disconnected) => {

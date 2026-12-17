@@ -25,6 +25,7 @@ thiserror = { workspace = true }
 rusqlite = { workspace = true }
 schemars = { workspace = true }
 uuid = { workspace = true }
+cel = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

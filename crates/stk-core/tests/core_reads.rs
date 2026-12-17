@@ -211,8 +211,22 @@ fn query_paginates_with_stale_cursor() {
         .call("model.query", json!({"cursor": cur}))
         .expect_err("stale");
     assert_eq!(code(&e), "E_CURSOR_STALE");
+    // CEL-Nachfilter (Paket 14): gültig → Treffer, ungültig → E_VALIDATION auf /where.
+    let r = s
+        .call(
+            "model.query",
+            json!({"where": "has(e.level) && e.name != 'EG'"}),
+        )
+        .expect("cel");
+    let all = s
+        .call("model.query", json!({"filter": {"category": "level"}}))
+        .expect("alle");
+    assert_eq!(
+        r["result"]["total"].as_u64(),
+        all["result"]["total"].as_u64().map(|n| n - 1)
+    );
     let e = s
-        .call("model.query", json!({"where": "has(e.level)"}))
+        .call("model.query", json!({"where": "e.level.order >"}))
         .expect_err("cel");
     assert_eq!(
         (code(&e), e["error"]["field"].as_str()),
@@ -252,6 +266,18 @@ fn resolve_and_get_errors_help_the_agent() {
             .contains("level:EG"),
         "{e}"
     );
+    // Auch die interne ID (UUID) ist eine gültige Referenz (A07, C §1.3).
+    let uuid = s
+        .actor()
+        .snapshot()
+        .state
+        .entities
+        .values()
+        .find(|e| e.short_id.map(|x| x.to_string()).as_deref() == Some("GE-0001"))
+        .map(|e| e.id.0.to_string())
+        .expect("GE-0001");
+    let g = s.call("model.get", json!({"refs": [uuid]})).expect("uuid");
+    assert_eq!(g["result"]["items"][0]["id"], "GE-0001");
     let e = s
         .call("model.get", json!({"refs": ["GE-0001", "GE-0099"]}))
         .expect_err("fehlt");

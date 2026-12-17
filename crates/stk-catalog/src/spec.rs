@@ -47,6 +47,16 @@ pub struct Context {
 /// kennt nur Methode und JSON; Fehler kommen als Registercodes (`E_WORKER_UNAVAILABLE` …).
 pub trait Extension: Send + Sync + std::fmt::Debug {
     fn call(&self, method: &str, params: Value) -> Result<Value, CommandError>;
+
+    /// Wie `call`, mit eigener Frist für lange Läufe (Jobs, C §1.7). Standard: `call`.
+    fn call_with_deadline(
+        &self,
+        method: &str,
+        params: Value,
+        _deadline: std::time::Duration,
+    ) -> Result<Value, CommandError> {
+        self.call(method, params)
+    }
 }
 
 /// Was die Sitzung einem Befehl an Aussenwelt gibt. Leer = kein Zugriff.
@@ -54,6 +64,13 @@ pub trait Extension: Send + Sync + std::fmt::Debug {
 pub struct Services {
     /// Freigegebene Ordner zum Lesen (C §6.6 `allowed_read`); zuerst der Projektordner.
     pub read_dirs: Vec<std::path::PathBuf>,
+    /// Bürobibliothek `library.stklib` (A25), falls vorhanden.
+    pub library: Option<std::path::PathBuf>,
+    /// Projekt-ID der geöffneten Datei (`PR-…`), für Herkunftsangaben im Export (A07).
+    pub project_id: Option<String>,
+    /// Projektname und -nummer aus `project.create` (Plankopf).
+    pub project_name: Option<String>,
+    pub project_number: Option<String>,
     /// Hilfsprozesse nach Namen (`ifc`, später `occt`).
     pub extensions: std::collections::BTreeMap<String, std::sync::Arc<dyn Extension>>,
 }
@@ -112,6 +129,68 @@ impl Services {
                 format!("«{path}» ist keine Datei"),
             )
             .field(field));
+        }
+        Ok(real)
+    }
+
+    /// Zielpfad zum Schreiben (Seiteneffekt Datei): Der Ordner muss in einem freigegebenen
+    /// Ordner liegen und existieren, die Endung muss `ext` sein (ohne Punkt, Kleinschreibung).
+    /// Relative Pfade gelten ab dem ersten freigegebenen Ordner (Projektordner).
+    pub fn allowed_write(
+        &self,
+        path: &str,
+        field: &str,
+        ext: &str,
+    ) -> Result<std::path::PathBuf, CommandError> {
+        use crate::ErrorCode;
+        let Some(base) = self.read_dirs.first() else {
+            return Err(CommandError::new(
+                ErrorCode::E_PERMISSION,
+                "Diese Sitzung hat keinen freigegebenen Ordner",
+            )
+            .field(field)
+            .hint("Die Sitzung mit einem Projekt öffnen (--project); der Projektordner ist freigegeben."));
+        };
+        let p = std::path::Path::new(path);
+        let p = if p.is_absolute() {
+            p.to_path_buf()
+        } else {
+            base.join(p)
+        };
+        let ok_ext = p
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case(ext));
+        let Some(name) = p.file_name().filter(|_| ok_ext).map(|n| n.to_owned()) else {
+            return Err(CommandError::validation(
+                field,
+                &format!("Zieldatei muss auf .{ext} enden"),
+            ));
+        };
+        let dir = p.parent().unwrap_or(base).canonicalize().map_err(|_| {
+            CommandError::new(
+                ErrorCode::E_NOT_FOUND,
+                format!("Ordner für «{path}» gibt es nicht"),
+            )
+            .field(field)
+            .hint("Pfad relativ zum Projektordner angeben; Ordner zuerst anlegen.")
+        })?;
+        let ok = self
+            .read_dirs
+            .iter()
+            .filter_map(|d| d.canonicalize().ok())
+            .any(|d| dir.starts_with(&d));
+        if !ok {
+            return Err(CommandError::new(
+                ErrorCode::E_PERMISSION,
+                format!("«{path}» liegt ausserhalb der freigegebenen Ordner"),
+            )
+            .field(field)
+            .hint("In den Projektordner exportieren; andere Ordner gibt der Mensch frei."));
+        }
+        let real = plain_path(dir.join(name));
+        if real.is_dir() {
+            return Err(CommandError::validation(field, "Ziel ist ein Ordner"));
         }
         Ok(real)
     }
@@ -253,4 +332,39 @@ fn exec<T: Execute + DeserializeOwned>(ctx: &Context, input: Value) -> Result<Va
         serde_json::from_value(own).map_err(|e| CommandError::validation("", &e.to_string()))?;
     let out = cmd.execute(ctx)?;
     serde_json::to_value(out).map_err(|e| CommandError::internal(&e.to_string()))
+}
+
+/// Pfad ohne das Windows-Präfix `\\?\` von `canonicalize`: so zeigen ihn Antworten und
+/// Explorer an (Laufwerkspfade; UNC-Pfade `\\?\UNC\…` werden zu `\\…`).
+fn plain_path(p: std::path::PathBuf) -> std::path::PathBuf {
+    let s = p.to_string_lossy();
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        return std::path::PathBuf::from(format!(r"\\{rest}"));
+    }
+    match s.strip_prefix(r"\\?\") {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => std::path::PathBuf::from(rest),
+        _ => p,
+    }
+}
+
+#[cfg(test)]
+mod plain_path_tests {
+    use super::plain_path;
+    use std::path::PathBuf;
+
+    #[test]
+    fn windows_verbatim_prefix_is_removed() {
+        assert_eq!(
+            plain_path(PathBuf::from(r"\\?\C:\Users\x\Plan-EG.pdf")),
+            PathBuf::from(r"C:\Users\x\Plan-EG.pdf")
+        );
+        assert_eq!(
+            plain_path(PathBuf::from(r"\\?\UNC\srv\share\a.pdf")),
+            PathBuf::from(r"\\srv\share\a.pdf")
+        );
+        assert_eq!(
+            plain_path(PathBuf::from("/tmp/a.pdf")),
+            PathBuf::from("/tmp/a.pdf")
+        );
+    }
 }

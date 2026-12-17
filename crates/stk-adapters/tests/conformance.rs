@@ -459,3 +459,43 @@ async fn k13_http_token_and_origin() {
     let r = call(&c, "model_get", json!({"refs": ["GE-0001"]})).await;
     assert_eq!(structured(&r)["ok"], true);
 }
+
+/// Paket 63: headless ohne Projekt – `project_create` legt an und öffnet, danach laufen Befehle;
+/// `session.open` über `command_execute`, Aufrufe mit fremder `session_id` enden abgelaufen.
+#[test]
+fn headless_without_project_creates_and_opens() {
+    let dir = tempfile::tempdir().expect("tmp");
+    let acc = access("vorschlagen", &["admin"]);
+    let host = stk_core::Host::new(
+        clock(),
+        5,
+        acc.principal.clone(),
+        None,
+        vec![dir.path().to_path_buf()],
+    );
+    let srv = StrukturaMcp::with_host(host, &acc).expect("server");
+    let r = srv.call("session_info", json!({}));
+    assert_eq!(r.is_error, Some(true));
+    assert_eq!(structured(&r)["error"]["code"], "E_NOT_FOUND");
+    let r = srv.call(
+        "project_create",
+        json!({"path": "neu.stk", "name": "Neu", "apply": true}),
+    );
+    assert_eq!(r.is_error, Some(false), "{:?}", structured(&r));
+    assert!(dir.path().join("neu.stk").exists());
+    let r = srv.call("session_info", json!({}));
+    assert_eq!(r.is_error, Some(false), "{:?}", structured(&r));
+    let r = srv.call(
+        "command_execute",
+        json!({"command": "session.open", "input": {"label": "Abschnitt"}}),
+    );
+    let sid = structured(&r)["result"]["session_id"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string();
+    assert!(sid.starts_with("ses_"), "{:?}", structured(&r));
+    let r = srv.call("session_info", json!({"session_id": sid}));
+    assert_eq!(structured(&r)["result"]["session_id"], sid.as_str());
+    let r = srv.call("session_info", json!({"session_id": "ses_fremd"}));
+    assert_eq!(structured(&r)["error"]["code"], "E_SESSION_EXPIRED");
+}

@@ -36,6 +36,7 @@ impl CoreError {
     pub fn code(&self) -> &'static str {
         match self {
             CoreError::Apply(e) => e.code(),
+            CoreError::Store(StoreError::Lock(stk_store::LockError::Held { .. })) => "E_LOCKED",
             CoreError::Store(_) | CoreError::Corrupt(_) => "E_INTERNAL",
             CoreError::BaseAfterHead { .. } => "E_VALIDATION",
             CoreError::Permission(_) => "E_PERMISSION",
@@ -326,6 +327,41 @@ impl Actor {
         Ok(())
     }
 
+    /// Legt Blobs inhaltsadressiert ab (Tabelle `blob`, A20); vorhandene bleiben unverändert.
+    pub fn store_blobs(&mut self, blobs: &[crate::cmds::Blob]) -> Result<()> {
+        if blobs.is_empty() {
+            return Ok(());
+        }
+        self.store.write(|tx| {
+            let mut st = tx.sql().prepare_cached(
+                "INSERT INTO blob(hash, mime, size, data) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(hash) DO NOTHING",
+            )?;
+            for bl in blobs {
+                st.execute(rusqlite::params![
+                    &bl.hash.0[..],
+                    bl.mime,
+                    bl.data.len() as i64,
+                    bl.data
+                ])?;
+            }
+            Ok(())
+        })?;
+        Ok(())
+    }
+
+    /// Inhalt eines Blobs (A20) oder `None`.
+    pub fn blob(&self, hash: &Hash) -> Result<Option<Vec<u8>>> {
+        Ok(self
+            .store
+            .sql()
+            .query_row(
+                "SELECT data FROM blob WHERE hash = ?1",
+                [&hash.0[..]],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
     /// Ersetzt Ops, Lesemenge und Befehle eines offenen Vorschlags (Folgebefehle mit `proposal_id`).
     pub fn update_proposal(&mut self, cs: &Changeset) -> Result<()> {
         let id = b(&cs.changeset_id);
@@ -423,6 +459,18 @@ impl Actor {
         by: &str,
         at: &str,
     ) -> Result<()> {
+        self.close_proposal_with(short_id, state, by, at, None)
+    }
+
+    /// Wie [`Self::close_proposal`], mit Begründung im Audit (`proposal.reject`, C §1.4).
+    pub fn close_proposal_with(
+        &mut self,
+        short_id: &str,
+        state: &str,
+        by: &str,
+        at: &str,
+        reason: Option<&str>,
+    ) -> Result<()> {
         let (sid, st, by_s, at_s) = (
             short_id.to_string(),
             state.to_string(),
@@ -442,7 +490,13 @@ impl Actor {
                 }
             ),
             changeset: None,
-            detail: Some(format!("{{\"proposal\":\"{short_id}\"}}")),
+            detail: Some(
+                match reason {
+                    Some(r) => serde_json::json!({"proposal": short_id, "reason": r}),
+                    None => serde_json::json!({"proposal": short_id}),
+                }
+                .to_string(),
+            ),
         };
         self.store.write(|tx| {
             tx.sql()
@@ -463,6 +517,123 @@ impl Actor {
     }
 
     /// Lesezugriff auf die Datei (Idempotenz, Berührungen).
+    /// Neue Bestätigungsanfrage speichern (Status `pending`) und im Audit vermerken.
+    pub fn store_confirmation(
+        &mut self,
+        id: EntityId,
+        c: &Confirmation,
+        session: Option<&str>,
+    ) -> Result<()> {
+        let data = String::from_utf8(
+            canon::to_canonical_bytes(&c.data).map_err(|e| CoreError::Corrupt(e.to_string()))?,
+        )
+        .map_err(|e| CoreError::Corrupt(e.to_string()))?;
+        let audit = AuditEntry {
+            at: c.created_at.clone(),
+            principal: c.author.clone(),
+            session: session.map(str::to_string),
+            command: "confirmation.request".into(),
+            changeset: None,
+            detail: Some(json!({"confirmation": c.short_id, "target": c.target}).to_string()),
+        };
+        self.store.write(|tx| {
+            tx.sql()
+                .execute(
+                    "INSERT INTO project_data(id, short_id, kind, target, data, author, session, created_at, status)
+                     VALUES (?1, ?2, 'confirmation', ?3, ?4, ?5, ?6, ?7, ?8)",
+                    params![
+                        &id.0.as_bytes()[..],
+                        c.short_id,
+                        c.target,
+                        data,
+                        c.author,
+                        session,
+                        c.created_at,
+                        c.status
+                    ],
+                )
+                .map_err(StoreError::Sql)?;
+            tx.append_audit(&audit)?;
+            Ok(())
+        })?;
+        Ok(())
+    }
+
+    fn row_confirmation(r: &rusqlite::Row<'_>) -> rusqlite::Result<Confirmation> {
+        let data: String = r.get(2)?;
+        Ok(Confirmation {
+            short_id: r.get(0)?,
+            target: r.get(1)?,
+            data: serde_json::from_str(&data).unwrap_or(serde_json::Value::Null),
+            author: r.get(3)?,
+            created_at: r.get(4)?,
+            status: r.get::<_, Option<String>>(5)?.unwrap_or_default(),
+        })
+    }
+
+    /// Bestätigungsanfrage nach Kurz-ID.
+    pub fn confirmation(&self, short_id: &str) -> Result<Option<Confirmation>> {
+        Ok(self
+            .store
+            .sql()
+            .query_row(
+                "SELECT short_id, target, data, author, created_at, status FROM project_data
+                 WHERE kind = 'confirmation' AND short_id = ?1",
+                [short_id],
+                Self::row_confirmation,
+            )
+            .optional()?)
+    }
+
+    /// Alle Bestätigungsanfragen, nach Kurz-ID sortiert.
+    pub fn confirmations(&self) -> Result<Vec<Confirmation>> {
+        let mut st = self.store.sql().prepare(
+            "SELECT short_id, target, data, author, created_at, status FROM project_data
+             WHERE kind = 'confirmation' ORDER BY short_id",
+        )?;
+        let rows = st
+            .query_map([], Self::row_confirmation)?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
+    }
+
+    /// Entscheid bzw. Ergebnis einer Bestätigungsanfrage schreiben und im Audit vermerken.
+    pub fn decide_confirmation(
+        &mut self,
+        c: &Confirmation,
+        by: &str,
+        at: &str,
+        command: &str,
+    ) -> Result<()> {
+        let data = String::from_utf8(
+            canon::to_canonical_bytes(&c.data).map_err(|e| CoreError::Corrupt(e.to_string()))?,
+        )
+        .map_err(|e| CoreError::Corrupt(e.to_string()))?;
+        let audit = AuditEntry {
+            at: at.to_string(),
+            principal: by.to_string(),
+            session: None,
+            command: command.to_string(),
+            changeset: None,
+            detail: Some(
+                json!({"confirmation": c.short_id, "status": c.status, "comment": c.data.get("comment")})
+                    .to_string(),
+            ),
+        };
+        self.store.write(|tx| {
+            tx.sql()
+                .execute(
+                    "UPDATE project_data SET data = ?2, status = ?3
+                     WHERE kind = 'confirmation' AND short_id = ?1",
+                    params![c.short_id, data, c.status],
+                )
+                .map_err(StoreError::Sql)?;
+            tx.append_audit(&audit)?;
+            Ok(())
+        })?;
+        Ok(())
+    }
+
     pub fn store(&self) -> &Store {
         &self.store
     }
@@ -506,6 +677,9 @@ fn push_undo(tx: &WriteTx<'_>, principal: &str, cs: &[u8; 16]) -> rusqlite::Resu
 /// Arbeitsstand-Zeilen der berührten Entitäten und Beziehungen nachführen.
 fn persist(tx: &WriteTx<'_>, a: &Applied, rev: i64) -> rusqlite::Result<()> {
     let c = tx.sql();
+    // Fremdschlüssel erst beim Commit prüfen: Referenzentitäten zeigen auf ihr Referenzmodell
+    // (A20), die Zeilen werden aber nach ID sortiert geschrieben und gelöscht.
+    c.pragma_update(None, "defer_foreign_keys", true)?;
     let ids: BTreeSet<EntityId> = a.touched.iter().map(|(e, _)| *e).collect();
     for id in ids.iter().filter(|id| !a.state.entities.contains_key(id)) {
         c.execute("DELETE FROM entity WHERE id = ?1", [&b(id)[..]])?;
@@ -643,6 +817,18 @@ pub struct Proposal {
     pub state: String,
     pub revision: Option<i64>,
     pub changeset: Changeset,
+}
+
+/// Bestätigungsanfrage `BS-…` (C §1.8, Tabelle `project_data`, Art `confirmation`).
+#[derive(Debug, Clone)]
+pub struct Confirmation {
+    pub short_id: String,
+    /// Zielbefehl bzw. Vorschlag.
+    pub target: String,
+    pub data: serde_json::Value,
+    pub author: String,
+    pub created_at: String,
+    pub status: String,
 }
 
 /// Ergebnis eines Replays (Ebene 1, B-4.15).

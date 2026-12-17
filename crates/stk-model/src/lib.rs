@@ -5,6 +5,8 @@
 //! Zustand und einem Changeset einen neuen Zustand. Werte sind `Arc`, damit ein neuer Stand die
 //! unveränderten Entitäten teilt.
 
+pub mod mesh;
+
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -23,6 +25,11 @@ impl Hash {
         // Kanonisierung scheitert nur an NaN/∞, die serde_json::Value nicht darstellen kann.
         let bytes = canon::to_canonical_bytes(v).unwrap_or_default();
         Hash(*blake3::hash(&bytes).as_bytes())
+    }
+
+    /// Hash über rohe Bytes (inhaltsadressierte Blobs, A20).
+    pub fn of_bytes(data: &[u8]) -> Self {
+        Hash(*blake3::hash(data).as_bytes())
     }
 
     pub fn to_hex(&self) -> String {

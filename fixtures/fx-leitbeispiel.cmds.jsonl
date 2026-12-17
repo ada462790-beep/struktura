@@ -1,0 +1,10 @@
+# fx-leitbeispiel (Paket 13/19): Leitbeispiel C §6.0 mit Architektur-Referenz (Entscheid 14.12.2026).
+# Geschosse wie fx-mini; Referenz-IFC aus fixtures/ifc/leitbeispiel (make_leitbeispiel.py):
+# UK Rohdecke DE-0001 +2'900 und UK Unterzug TR-0001 +2'700 ab FBOK 3.OG, Achsen A–D / 1–4.
+{"call": "level.create", "input": {"name": "EG", "fbok": "0 mm", "apply": true}}
+{"call": "level.create", "input": {"name": "1.OG", "storey_height": "3500 mm", "apply": true}}
+{"call": "level.create", "input": {"name": "2.OG", "storey_height": "3500 mm", "apply": true}}
+{"call": "level.create", "input": {"name": "3.OG", "storey_height": "3500 mm", "apply": true}}
+{"call": "ifc.import", "input": {"path": "ifc/leitbeispiel/leitbeispiel.ifc", "discipline": "architecture", "apply": true}}
+{"call": "ref_model.align", "input": {"ref_model": "ref_model:leitbeispiel", "mode": "by_origin", "apply": true}}
+{"call": "entity.set", "input": {"refs": ["TR-0001"], "name": "x"}, "expect_error": "E_READ_ONLY_REFERENCE"}

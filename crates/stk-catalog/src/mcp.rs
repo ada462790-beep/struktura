@@ -331,7 +331,7 @@ fn strip_key(m: &mut Map<String, Value>, key: &str) {
 /// `$defs`. Die referenzierenden Schemas bleiben in `catalog.json`.
 pub fn flatten(schema_v: &Value) -> Value {
     let resources: Vec<(String, Value)> = schema::resources();
-    let mut v = resolve(schema_v, schema_v, &resources, 0);
+    let mut v = resolve(schema_v, schema_v, &resources, 0, &mut Vec::new());
     close_objects(&mut v);
     if let Value::Object(m) = &mut v {
         for k in ["$defs", "definitions", "$id", "$schema"] {
@@ -355,14 +355,32 @@ fn lookup<'a>(root: &'a Value, resources: &'a [(String, Value)], r: &str) -> Opt
     }
 }
 
-fn resolve(v: &Value, root: &Value, resources: &[(String, Value)], depth: usize) -> Value {
-    if depth > 32 {
+/// Rekursive Typen (z. B. `PointRef` mit Versatz ab einem `PointRef`) werden beim zweiten
+/// Auftreten auf demselben Pfad abgeschnitten: Dort steht ein offenes Schema mit Beschreibung; der
+/// Server prüft die Eingabe weiterhin gegen das vollständige Schema.
+fn resolve(
+    v: &Value,
+    root: &Value,
+    resources: &[(String, Value)],
+    depth: usize,
+    stack: &mut Vec<String>,
+) -> Value {
+    if depth > 64 {
         return v.clone();
     }
     match v {
         Value::Object(m) => {
             if let Some(r) = m.get("$ref").and_then(Value::as_str) {
                 let base = r.split_once('#').map_or(r, |(b, _)| b);
+                let key = if base.is_empty() {
+                    format!("{}{r}", root["$id"].as_str().unwrap_or_default())
+                } else {
+                    r.to_string()
+                };
+                if stack.contains(&key) {
+                    let name = r.rsplit('/').next().unwrap_or(r);
+                    return json!({"description": format!("{name} (rekursiv; vollständiges Schema in catalog.json, der Server prüft es)")});
+                }
                 let (target, new_root) = match lookup(root, resources, r) {
                     Some(t) if base.is_empty() => (t.clone(), root.clone()),
                     Some(t) => {
@@ -373,11 +391,13 @@ fn resolve(v: &Value, root: &Value, resources: &[(String, Value)], depth: usize)
                     }
                     None => return v.clone(),
                 };
-                let mut out = resolve(&target, &new_root, resources, depth + 1);
+                stack.push(key);
+                let mut out = resolve(&target, &new_root, resources, depth + 1, stack);
+                stack.pop();
                 if let Value::Object(o) = &mut out {
                     for (k, val) in m {
                         if k != "$ref" {
-                            o.insert(k.clone(), resolve(val, root, resources, depth + 1));
+                            o.insert(k.clone(), resolve(val, root, resources, depth + 1, stack));
                         }
                     }
                     o.remove("$id");
@@ -386,13 +406,13 @@ fn resolve(v: &Value, root: &Value, resources: &[(String, Value)], depth: usize)
             }
             let mut out = Map::new();
             for (k, val) in m {
-                out.insert(k.clone(), resolve(val, root, resources, depth + 1));
+                out.insert(k.clone(), resolve(val, root, resources, depth + 1, stack));
             }
             merge_all_of(Value::Object(out))
         }
         Value::Array(a) => Value::Array(
             a.iter()
-                .map(|x| resolve(x, root, resources, depth + 1))
+                .map(|x| resolve(x, root, resources, depth + 1, stack))
                 .collect(),
         ),
         _ => v.clone(),
