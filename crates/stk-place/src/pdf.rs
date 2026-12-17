@@ -289,10 +289,10 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
             "part" => ("0.949 0.722 0.294", "0.478 0.322 0", 0.25, false),
             "contour" => ("", "0 0 0", 0.0, false),
             "dim" => ("", "0 0.2 0.8", 0.0, false),
-            "fill-zul" => ("0.957 0.651 0.651", "0.957 0.651 0.651", 0.05, false),
-            "fill-abl" => ("0.969 0.863 0.435", "0.969 0.863 0.435", 0.05, false),
-            "fill-aul" => ("0.663 0.875 0.663", "0.663 0.875 0.663", 0.05, false),
-            "fill-fol" => ("0.651 0.722 0.957", "0.651 0.722 0.957", 0.05, false),
+            "fill-zul" => ("0.961 0.639 0.639", "0.961 0.639 0.639", 0.05, false),
+            "fill-abl" => ("0.957 0.89 0.635", "0.957 0.89 0.635", 0.05, false),
+            "fill-aul" => ("0.6 1 0.6", "0.6 1 0.6", 0.05, false),
+            "fill-fol" => ("0.8 0.6 0.502", "0.8 0.6 0.502", 0.05, false),
             "fill-device" => ("0.75 0.75 0.75", "0.75 0.75 0.75", 0.05, false),
             "box" => ("1 1 1", "0 0 0", 0.25, false),
             "fill-uml" => ("0.973 0.769 0.443", "0.973 0.769 0.443", 0.05, false),
@@ -315,7 +315,7 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
             "sys-zul" => ("", "0.851 0.102 0.102", 0.0, false),
             "sys-abl" => ("", "0.784 0.588 0", 0.0, false),
             "sys-aul" => ("", "0.102 0.549 0.102", 0.0, false),
-            "sys-fol" => ("", "0.102 0.247 0.851", 0.0, false),
+            "sys-fol" => ("", "0.6 0.2 0", 0.0, false),
             "sys-uml" => ("", "0.902 0.451 0", 0.0, false),
             "sys-vl" => ("", "0.8 0 0", 0.0, false),
             "sys-rl" => ("", "0 0.302 0.8", 0.0, false),
@@ -381,13 +381,14 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
                     let lw = (width / scale).max(0.1);
                     let d = match dash {
                         Dash::Solid => "[] 0 d".to_string(),
-                        Dash::Dashed => format!("[{} {}] 0 d", f(3.0 * PT), f(1.5 * PT)),
+                        // Büropläne: gestrichelt 0,35/0,39 mm, Strichpunkt 1,6/0,4/Punkt/0,4 mm
+                        Dash::Dashed => format!("[{} {}] 0 d", f(0.35 * PT), f(0.39 * PT)),
                         Dash::Axis => format!(
                             "[{} {} {} {}] 0 d",
-                            f(8.0 * PT),
-                            f(1.5 * PT),
-                            f(0.5 * PT),
-                            f(1.5 * PT)
+                            f(1.6 * PT),
+                            f(0.4 * PT),
+                            f(0.1 * PT),
+                            f(0.4 * PT)
                         ),
                     };
                     let _ = writeln!(c, "{} w {d} {stroke} RG", f(lw * PT));

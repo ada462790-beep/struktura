@@ -199,7 +199,7 @@ fn pdf_export_writes_deterministic_scaled_pdf() {
         k.contains("(ZUL-1  \\330 250  UK +2.60)"),
         "Kanalbeschriftung"
     );
-    assert!(k.contains("0.957 0.651 0.651 rg"), "Zuluft-Fläche rot");
+    assert!(k.contains("0.961 0.639 0.639 rg"), "Zuluft-Fläche rot");
     assert!(k.contains(" Tm "), "gedrehter Text");
     assert!(
         k.contains("0.85 0 0 rg") && k.contains("(MON)"),
@@ -895,4 +895,19 @@ fn dampers_drawn_like_legend() {
     ] {
         assert!(arts.contains(&want), "{want}: {arts:?}");
     }
+}
+
+#[test]
+fn exhaust_air_brown_like_legend() {
+    // Farblegende der Montagepläne: FOL braun (#993300), Füllung hell
+    let Some((_d, mut s)) = setup() else { return };
+    let svg = s
+        .call(
+            "view.render_svg",
+            json!({"level": "level:3.OG", "style": "plan"}),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let text = svg["result"]["svg"].as_str().unwrap_or("");
+    assert!(text.contains(".sys-fol{stroke:#993300}"), "FOL braun");
+    assert!(text.contains(".fill-fol{fill:#cc9980}"), "FOL hell gefüllt");
 }

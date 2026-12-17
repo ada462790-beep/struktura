@@ -204,6 +204,18 @@ noch keinen Posteingang gibt. IFC-Import braucht Python/IfcOpenShell und fehlt i
 Nachtrag: `struktura call` nimmt die Eingabe auch als `@datei.json` (UTF-8, BOM erlaubt), weil
 Windows PowerShell 5.1 beim Aufruf die Anführungszeichen im JSON verliert; die PowerShell-Skripte
 sind UTF-8 mit BOM, sonst liest 5.1 die Umlaute falsch.
+### Nachtrag Paket 89: Fortluft braun wie in der Farblegende
+
+Entscheid des Auftraggebers (17.12.2026, «braun legende»): FOL wird wie in der Farblegende der
+Montagepläne braun gezeichnet (Strich #993300, Füllung #cc9980), nicht blau wie in einzelnen
+Grundrissen. Prüfung: `exhaust_air_brown_like_legend`.
+### Nachtrag Paket 90: Strichstärken, Strichmuster und Füllfarben wie in den Büroplänen
+
+Werte aus der Bauteil-Recherche (`/mnt/project-files/bim-cad/recherche-bauteile/KATALOG.md` §2.1,
+§2.2, gemessen in den MON-Plänen): Kontur 0,34 mm, Achse und Klappensymbole 0,21 mm, Dämmung
+0,17 mm; Strichpunkt 1,6/0,4/Punkt/0,4 mm, gestrichelt 0,35/0,39 mm; Füllung MON pastell ZUL
+#F5A3A3, ABL #F4E3A2, AUL #99FF99 (FOL braun nach Paket 89). Testerwartung der ZUL-Füllfarbe im
+PDF auf den neuen Wert gesetzt (neues Verhalten, keine Lockerung).
 
 ### Nachtrag Paket 91: Luftpfeile am Durchlass
 

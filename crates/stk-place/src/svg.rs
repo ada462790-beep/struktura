@@ -1113,7 +1113,7 @@ pub(crate) fn to_svg(dr: &Drawing) -> String {
     );
     let _ = write!(
         svg,
-        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}text.label{{fill:#000;text-anchor:middle}}.sys-zul,.sys-abl,.sys-aul,.sys-fol,.sys-uml,.sys-vl,.sys-rl,.sys-kon,.sys-none{{fill:none;stroke-linecap:butt;stroke-linejoin:miter}}.sys-zul{{stroke:#d91a1a}}.sys-abl{{stroke:#c89600}}.sys-aul{{stroke:#1a8c1a}}.sys-fol{{stroke:#1a3fd9}}.sys-uml{{stroke:#e67300}}.sys-vl{{stroke:#cc0000}}.sys-rl{{stroke:#004dcc}}.sys-kon{{stroke:#80339a}}.sys-none{{stroke:#1f6fb2}}.contour{{fill:none;stroke:#000;stroke-linecap:butt}}.dim{{fill:none;stroke:#0033cc}}text.dim{{fill:#0033cc;stroke:none}}.fill-zul{{fill:#f4a6a6}}.fill-abl{{fill:#f7dc6f}}.fill-aul{{fill:#a9dfa9}}.fill-fol{{fill:#a6b8f4}}.fill-device{{fill:#bfbfbf}}.box{{fill:#fff;stroke:#000;stroke-width:25}}.fill-uml{{fill:#f8c471}}.fill-vl{{fill:#f4a6a6}}.fill-rl{{fill:#a6c8f4}}.fill-kon{{fill:#d7bde2}}.fill-none{{fill:#cce0f2}}.fill-black{{fill:#000}}.underlay{{fill:none;stroke:#b3b3b3}}text.underlay{{fill:#8c8c8c;stroke:none}}.note{{fill:#fff;stroke:#d90000;stroke-width:25}}.stage{{fill:none;stroke:#d90000}}text.note{{fill:#d90000}}.wall-plan{{fill:#e6e6e6;stroke:#737373;stroke-width:12}}.hatch{{fill:none;stroke:#8c8c8c}}.bsk{{fill:none;stroke:#d90000}}.fill-white{{fill:#fff}}.air-zul{{fill:#ffabab;stroke:#ffabab;stroke-linejoin:round;stroke-linecap:round}}.air-abl{{fill:#feeda9;stroke:#feeda9;stroke-linejoin:round;stroke-linecap:round}}.space-plan{{fill:#fff;stroke:#b3b3b3;stroke-width:6}}.beam-plan{{fill:none;stroke:#999;stroke-width:9;stroke-dasharray:150 75}}text.space{{fill:#2f5f2f}}</style>",
+        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}text.label{{fill:#000;text-anchor:middle}}.sys-zul,.sys-abl,.sys-aul,.sys-fol,.sys-uml,.sys-vl,.sys-rl,.sys-kon,.sys-none{{fill:none;stroke-linecap:butt;stroke-linejoin:miter}}.sys-zul{{stroke:#d91a1a}}.sys-abl{{stroke:#c89600}}.sys-aul{{stroke:#1a8c1a}}.sys-fol{{stroke:#993300}}.sys-uml{{stroke:#e67300}}.sys-vl{{stroke:#cc0000}}.sys-rl{{stroke:#004dcc}}.sys-kon{{stroke:#80339a}}.sys-none{{stroke:#1f6fb2}}.contour{{fill:none;stroke:#000;stroke-linecap:butt}}.dim{{fill:none;stroke:#0033cc}}text.dim{{fill:#0033cc;stroke:none}}.fill-zul{{fill:#f5a3a3}}.fill-abl{{fill:#f4e3a2}}.fill-aul{{fill:#99ff99}}.fill-fol{{fill:#cc9980}}.fill-device{{fill:#bfbfbf}}.box{{fill:#fff;stroke:#000;stroke-width:25}}.fill-uml{{fill:#f8c471}}.fill-vl{{fill:#f4a6a6}}.fill-rl{{fill:#a6c8f4}}.fill-kon{{fill:#d7bde2}}.fill-none{{fill:#cce0f2}}.fill-black{{fill:#000}}.underlay{{fill:none;stroke:#b3b3b3}}text.underlay{{fill:#8c8c8c;stroke:none}}.note{{fill:#fff;stroke:#d90000;stroke-width:25}}.stage{{fill:none;stroke:#d90000}}text.note{{fill:#d90000}}.wall-plan{{fill:#e6e6e6;stroke:#737373;stroke-width:12}}.hatch{{fill:none;stroke:#8c8c8c}}.bsk{{fill:none;stroke:#d90000}}.fill-white{{fill:#fff}}.air-zul{{fill:#ffabab;stroke:#ffabab;stroke-linejoin:round;stroke-linecap:round}}.air-abl{{fill:#feeda9;stroke:#feeda9;stroke-linejoin:round;stroke-linecap:round}}.space-plan{{fill:#fff;stroke:#b3b3b3;stroke-width:6}}.beam-plan{{fill:none;stroke:#999;stroke-width:9;stroke-dasharray:150 75}}text.space{{fill:#2f5f2f}}</style>",
         r(font)
     );
     for s in &dr.shapes {
@@ -1139,18 +1139,20 @@ pub(crate) fn to_svg(dr: &Drawing) -> String {
                     let da = match dash {
                         Dash::Solid => String::new(),
                         Dash::Dashed => {
+                            // wie PDF: 0,35/0,39 mm bei 0,17 mm Strich
                             format!(
                                 r#" stroke-dasharray="{} {}""#,
-                                r(width * 16.7),
-                                r(width * 8.3)
+                                r(width * 2.06),
+                                r(width * 2.29)
                             )
                         }
+                        // wie PDF: 1,6/0,4/0,1/0,4 mm bei 0,21 mm Strich
                         Dash::Axis => format!(
                             r#" stroke-dasharray="{} {} {} {}""#,
-                            r(width * 61.0),
-                            r(width * 11.5),
-                            r(width * 4.0),
-                            r(width * 11.5)
+                            r(width * 7.62),
+                            r(width * 1.9),
+                            r(width * 0.48),
+                            r(width * 1.9)
                         ),
                     };
                     let _ = write!(
