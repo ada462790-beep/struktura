@@ -187,3 +187,9 @@ Legendenbezeichnung (z. B. «Brandschutzklappe»); BSK und DK desselben Typs sin
 Positionen. Prüfung: `inline_symbols_follow_duct_axis`, `dampers_drawn_like_legend`.
 Offen: Der Antriebskasten liegt immer links der Flussrichtung; eine Angabe der Antriebsseite
 fehlt im Modell.
+
+### Nachtrag Paket 89: Fortluft braun wie in der Farblegende
+
+Entscheid des Auftraggebers (17.12.2026, «braun legende»): FOL wird wie in der Farblegende der
+Montagepläne braun gezeichnet (Strich #993300, Füllung #cc9980), nicht blau wie in einzelnen
+Grundrissen. Prüfung: `exhaust_air_brown_like_legend`.
