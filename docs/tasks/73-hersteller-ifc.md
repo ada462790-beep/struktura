@@ -300,3 +300,14 @@ Pfeil um 90° bzw. 180°. Andere Luftarten bekommen keinen Pfeil. Prüfung:
   der Hinweisstrich zählt beim Ausweichen mit.
 - Prüfen: `cargo test -p stk-library --lib vdi3805` und `cargo test -p stk-place --lib device_label`.
 - TROX Blatt 14 → 29 Typen / 217 Grössen (nur im Projektordner, nicht im Repo).
+
+## Nachtrag Paket 100 – view.render_svg zeichnet standardmässig den Plan
+
+- Befund 17.12.: Claude Desktop rief `view_render_svg` ohne `style` auf und zeigte dem Auftraggeber
+  die einlinige Prüfansicht (grüne Räume, Wand-IDs, Kanal als blaue Linie) als «Plan».
+- Neu: ohne `style` gilt `plan` (Planstil 1:50 wie `pdf.export`); `schema` nur noch ausdrücklich.
+  Die Feldbeschreibung im Schema sagt Agenten, welches Bild sie Menschen zeigen.
+- Befund BSK: Die Windows-Testversion enthält nur die Testkataloge `fixtures/catalogs/test-*.json`,
+  darin gibt es keine Brandschutzklappe. Hersteller-Kataloge (TROX, MEPcontent) dürfen nicht ins
+  Repo; sie liegen im Projektordner und werden über den Ordner `kataloge` der Testversion eingelesen.
+- Prüfen: `cargo test -p stk-place --test plan_pdf plan_counts_and_svg_show_space_and_walls`.

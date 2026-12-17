@@ -13,7 +13,11 @@ fn leit(s: &mut S) {
         .unwrap_or_else(|e| panic!("{e}"));
 }
 
-fn render(s: &mut S, v: Value) -> Value {
+/// Prüfansicht (einlinig mit Kurz-IDs); der Standard ist seit Paket 100 der Plan.
+fn render(s: &mut S, mut v: Value) -> Value {
+    if v.get("style").is_none() {
+        v["style"] = json!("schema");
+    }
     s.call("view.render_svg", v)
         .unwrap_or_else(|e| panic!("{e}"))["result"]
         .clone()

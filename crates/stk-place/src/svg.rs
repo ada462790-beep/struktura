@@ -57,8 +57,8 @@ impl JsonSchema for ViewRenderSvg {
                              "to":   {"$ref": "struktura://schema/place/v1#/$defs/PointRef"}}},
                 "labels": {"type": "boolean", "default": true, "description": "Kurz-IDs anschreiben"},
                 "reference": {"type": "boolean", "default": true, "description": "Referenzschicht (Wände, Unterzüge) zeigen"},
-                "style": {"enum": ["schema", "plan"], "default": "schema",
-                          "description": "schema: einlinig mit Kurz-IDs (für Agenten); plan: Planstil 1:50 (zweilinig, Beschriftung, Farben nach Teilsystem)"}
+                "style": {"enum": ["schema", "plan"], "default": "plan",
+                          "description": "plan (Standard): Planstil 1:50 wie pdf.export – zweilinig, Beschriftung, Farben nach Teilsystem; dieses Bild dem Menschen zeigen. schema: einlinige Prüfansicht mit Kurz-IDs, nur zum Nachsehen von Kennungen, nie als Plan zeigen"}
             }
         })
     }
@@ -1249,9 +1249,10 @@ impl ExternalReader for RenderSvgReader {
                 area: inp.area.as_ref(),
                 labels: inp.labels.unwrap_or(true),
                 reference: inp.reference.unwrap_or(true),
+                // Standard ist der Plan; die einlinige Schemaansicht nur auf ausdrücklichen Wunsch
                 plan: match inp.style.as_deref() {
-                    Some("plan") => Some(50.0),
-                    _ => None,
+                    Some("schema") => None,
+                    _ => Some(50.0),
                 },
                 annotations: &[],
             },

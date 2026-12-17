@@ -12725,7 +12725,8 @@
         {
           "input": {
             "level": "GE-0001",
-            "labels": false
+            "labels": false,
+            "style": "schema"
           },
           "output": {
             "ok": true,
@@ -12801,12 +12802,12 @@
             "default": true
           },
           "style": {
-            "description": "schema: einlinig mit Kurz-IDs (für Agenten); plan: Planstil 1:50 (zweilinig, Beschriftung, Farben nach Teilsystem)",
+            "description": "plan (Standard): Planstil 1:50 wie pdf.export – zweilinig, Beschriftung, Farben nach Teilsystem; dieses Bild dem Menschen zeigen. schema: einlinige Prüfansicht mit Kurz-IDs, nur zum Nachsehen von Kennungen, nie als Plan zeigen",
             "enum": [
               "schema",
               "plan"
             ],
-            "default": "schema"
+            "default": "plan"
           }
         },
         "required": [

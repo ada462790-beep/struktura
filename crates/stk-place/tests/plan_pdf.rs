@@ -95,13 +95,28 @@ fn plan_counts_and_svg_show_space_and_walls() {
         plan(&mut s, json!({"kind": "ceiling_plan", "scale": "1:100"})).expect("deckenspiegel");
     assert_eq!(ds["result"]["name"], "3.OG Deckenspiegel");
     let svg = s
-        .call("view.render_svg", json!({"level": "level:3.OG"}))
+        .call(
+            "view.render_svg",
+            json!({"level": "level:3.OG", "style": "schema"}),
+        )
         .unwrap_or_else(|e| panic!("{e}"));
     let text = svg["result"]["svg"].as_str().unwrap_or("");
     assert!(text.contains(r#"<polygon class="space""#), "Raum");
     assert!(text.contains("3.001 Technik 12.00 m²"), "Raumtext");
     assert!(text.contains(r#"<polygon class="wall""#), "eigene Wand");
     assert_eq!(svg["result"]["counts"]["spaces"], 1);
+    // Ohne Angabe zeichnet view.render_svg den Plan, nicht die Prüfansicht (Paket 100:
+    // Claude Desktop zeigte dem Auftraggeber sonst die einlinige Ansicht als «Plan»)
+    let std = s
+        .call("view.render_svg", json!({"level": "level:3.OG"}))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let text = std["result"]["svg"].as_str().unwrap_or("");
+    assert!(text.contains(r#"class="fill-zul""#), "Standard ist Plan");
+    assert!(
+        !text.contains(r#"<polygon class="space""#),
+        "keine grüne Raumfläche"
+    );
+    assert!(std["result"]["positions"].is_array(), "{}", std["result"]);
     // Planstil: zweilinig in Zuluft-Rot, Achse strichpunktiert, Beschriftung mit Ø und UK ab FBOK
     let svg = s
         .call(
