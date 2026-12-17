@@ -177,26 +177,64 @@ fn pos_type(p: &crate::svg::PosRow) -> String {
     }
 }
 
-/// Belegte Flächen unten rechts (Plankopf, Positionskästen darüber) als (x0, y0, x1, y1) in mm,
+/// Lage der Positionskästen (linke untere Ecke je Kasten, mm Papier, y von unten) wie im
+/// Montageplan: links neben dem Plankopf, je Spalte zwei Kästen (ungerade Nummer oben),
+/// Spalten von links nach rechts, die untere Reihe auf Höhe des Plankopfs. Reicht die Breite
+/// nicht, beginnt darüber eine neue Doppelreihe; ist neben dem Plankopf kein Platz, stehen
+/// die Kästen über ihm.
+fn pos_layout(dr: &Drawing, paper: (f64, f64), cells: usize) -> Vec<(f64, f64)> {
+    let n = dr.positions.len();
+    if n == 0 {
+        return Vec::new();
+    }
+    let (pw, _) = paper;
+    let bh = title_height(cells);
+    let block_w = POS_CIRC + 2.0 + POS_LAB_W + pos_value_width(dr);
+    let block_h = 4.0 * POS_ROW_H;
+    let gap_c = 2.0 * POS_GAP;
+    let beside = pw - MARGIN - TITLE_W - 10.0;
+    let (right, y_low, left) = if beside - MARGIN >= block_w {
+        (beside, MARGIN + bh - block_h, MARGIN)
+    } else {
+        (pw - MARGIN, MARGIN + bh + 3.0, MARGIN)
+    };
+    let per_band = (((right - left + gap_c) / (block_w + gap_c)).floor() as usize).max(1);
+    (0..n)
+        .map(|i| {
+            let band = i / (2 * per_band);
+            let k = i % (2 * per_band);
+            let in_band = (n - band * 2 * per_band).min(2 * per_band).div_ceil(2);
+            let (col, row) = ((k / 2) as f64, (k % 2) as f64);
+            let x = right - in_band as f64 * (block_w + gap_c) + gap_c + col * (block_w + gap_c);
+            let y =
+                y_low + (1.0 - row) * (block_h + POS_GAP) + band as f64 * 2.0 * (block_h + POS_GAP);
+            (x, y)
+        })
+        .collect()
+}
+
+/// Belegte Flächen unten rechts (Plankopf, Positionskästen) als (x0, y0, x1, y1) in mm,
 /// y von unten.
 fn reserved(dr: &Drawing, paper: (f64, f64), cells: usize) -> Vec<[f64; 4]> {
     let (pw, _) = paper;
     let bh = title_height(cells);
     let right = pw - MARGIN;
     let mut out = vec![[right - TITLE_W, MARGIN, right, MARGIN + bh]];
-    let n = dr.positions.len();
-    if n > 0 {
+    let lay = pos_layout(dr, paper, cells);
+    if !lay.is_empty() {
         let block_w = POS_CIRC + 2.0 + POS_LAB_W + pos_value_width(dr);
         let block_h = 4.0 * POS_ROW_H;
-        let cols = n.div_ceil(2) as f64;
-        let rows = n.min(2) as f64;
-        let y0 = MARGIN + bh + 3.0;
-        out.push([
-            right - cols * (block_w + POS_GAP) + POS_GAP,
-            y0,
-            right,
-            y0 + rows * block_h + (rows - 1.0) * POS_GAP,
-        ]);
+        let x0 = lay.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
+        let y0 = lay.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
+        let x1 = lay
+            .iter()
+            .map(|p| p.0 + block_w)
+            .fold(f64::NEG_INFINITY, f64::max);
+        let y1 = lay
+            .iter()
+            .map(|p| p.1 + block_h)
+            .fold(f64::NEG_INFINITY, f64::max);
+        out.push([x0, y0, x1, y1]);
     }
     out
 }
@@ -464,7 +502,7 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
     // ein Kreis mit der Nummer und daneben ein Kasten «Art: / Fabrikat: / Typ: / Menge:»;
     // die Kästen stehen in Spalten zu zwei (unten beginnend), von rechts nach links
     if !dr.positions.is_empty() {
-        let (rh, lab_w, circ, gap) = (POS_ROW_H, POS_LAB_W, POS_CIRC, POS_GAP);
+        let (rh, lab_w, circ) = (POS_ROW_H, POS_LAB_W, POS_CIRC);
         let typ = pos_type;
         let val_w = pos_value_width(dr);
         let fit = |t: &str| -> String {
@@ -477,13 +515,9 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
                 s
             }
         };
-        let block_w = circ + 2.0 + lab_w + val_w;
         let block_h = 4.0 * rh;
-        let ty0 = by + bh + 3.0;
-        for (i, p) in dr.positions.iter().enumerate() {
-            let (col, r) = ((i / 2) as f64, (i % 2) as f64);
-            let x = bx + bw - (col + 1.0) * (block_w + gap) + gap;
-            let y = ty0 + r * (block_h + gap);
+        let lay = pos_layout(dr, paper, title.cells.len());
+        for (p, &(x, y)) in dr.positions.iter().zip(&lay) {
             // Kreis mit Nummer, mittig neben dem Kasten
             let (cx, cy, rr) = (x + circ / 2.0, y + block_h / 2.0, circ / 2.0);
             let k = 0.5523 * rr;
@@ -816,6 +850,57 @@ mod tests {
         assert!(!overlaps(x, y, 120.0, 100.0, &res[0]), "{x} {y}");
         // 270 × 180 mm passt auf A4 nirgends frei
         assert!(place_drawing(270.0, 180.0, (297.0, 210.0), &res).is_none());
+    }
+
+    fn drawing_with(n: usize) -> Drawing {
+        Drawing {
+            level: "DG".into(),
+            shapes: Vec::new(),
+            lo: [0.0, 0.0],
+            hi: [1.0, 1.0],
+            positions: (1..=n)
+                .map(|i| crate::svg::PosRow {
+                    pos: i,
+                    art: "Luftdurchlassgehäuse".into(),
+                    manufacturer: "Test".into(),
+                    type_name: "Testklappe".into(),
+                    size: "90".into(),
+                    refs: Vec::new(),
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn position_boxes_left_of_title_block_column_wise() {
+        // A1 quer wie Montageplan DG.1: 5 Positionen → Spalten 1/2, 3/4, 5 links vom Plankopf
+        let paper = (841.0, 594.0);
+        let lay = pos_layout(&drawing_with(5), paper, TITLE_CELLS);
+        assert_eq!(lay.len(), 5);
+        let title_x = 841.0 - MARGIN - TITLE_W;
+        let block_w = POS_CIRC + 2.0 + POS_LAB_W + pos_value_width(&drawing_with(5));
+        for (x, _) in &lay {
+            assert!(x + block_w <= title_x - 10.0 + 1e-9, "{lay:?}");
+        }
+        // ungerade oben, gerade darunter, gleiche Spalte
+        assert!(
+            lay[0].1 > lay[1].1 && (lay[0].0 - lay[1].0).abs() < 1e-9,
+            "{lay:?}"
+        );
+        // Spalten von links nach rechts
+        assert!(lay[0].0 < lay[2].0 && lay[2].0 < lay[4].0, "{lay:?}");
+        // 5 steht oben wie 1 und 3
+        assert!((lay[4].1 - lay[0].1).abs() < 1e-9, "{lay:?}");
+        // untere Reihe endet nicht unter dem Rand
+        assert!(lay[1].1 >= MARGIN, "{lay:?}");
+    }
+
+    #[test]
+    fn position_boxes_wrap_into_a_band_above() {
+        // A4 quer: neben dem Plankopf hat nur eine Spalte Platz → 3. Kasten darüber
+        let lay = pos_layout(&drawing_with(3), (297.0, 210.0), TITLE_CELLS);
+        assert!((lay[2].0 - lay[0].0).abs() < 1e-9, "{lay:?}");
+        assert!(lay[2].1 > lay[0].1, "{lay:?}");
     }
 
     #[test]
