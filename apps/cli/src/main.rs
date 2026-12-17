@@ -18,6 +18,8 @@ const USAGE: &str = "Aufruf:
   struktura library from-ifc --out <katalog.json> --key <präfix> [--title <t>] [--date <JJJJ-MM-TT>]
                              [--manufacturer <h>] [--source <q>] <bauteil.ifc>…
                                                     Hersteller-IFCs mit Ports in einen Katalog (Format v0) umwandeln
+  struktura library from-vdi3805 --out <katalog.json> --key <präfix> [--title <t>] [--source <q>] <datei.vdi>
+                                                    Herstellerdaten VDI 3805 (Klappen, Regler) in einen Katalog umwandeln
   struktura fixture <befehle.cmds.jsonl> <datei.stk>  Befehlsfolge mit festem Takt abspielen, Golden-Hash ausgeben
   struktura mcp [--project <datei.stk>] [--token-file <datei>] [--http 127.0.0.1:<port>] [--approver-policy <datei>]
                                                     MCP-Server (stdio, ohne --project mit project_open/project_create;
@@ -78,6 +80,7 @@ fn main() -> ExitCode {
             report(stk_adapters::library_import(lib, &files))
         }
         ["library", "from-ifc", rest @ ..] => from_ifc(rest),
+        ["library", "from-vdi3805", rest @ ..] => from_vdi3805(rest),
         ["library", "lint", files @ ..] => {
             let files: Vec<&Path> = files.iter().map(Path::new).collect();
             report(stk_adapters::library_lint(&files))
@@ -457,6 +460,35 @@ fn from_ifc(args: &[&str]) -> ExitCode {
         Path::new(&out),
         &opt,
         &files,
+    ))
+}
+
+fn from_vdi3805(args: &[&str]) -> ExitCode {
+    let (mut out, mut key, mut title, mut source, mut file) = (None, None, None, None, None);
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let v = |it: &mut std::slice::Iter<&str>| it.next().map(|s| (*s).to_string());
+        match *a {
+            "--out" => out = v(&mut it),
+            "--key" => key = v(&mut it),
+            "--title" => title = v(&mut it),
+            "--source" => source = v(&mut it),
+            f => file = Some(Path::new(f)),
+        }
+    }
+    let (Some(out), Some(key), Some(file)) = (out, key, file) else {
+        eprintln!("--out, --key und eine VDI-Datei sind Pflicht\n{USAGE}");
+        return ExitCode::from(2);
+    };
+    let opt = stk_adapters::Vdi3805Options {
+        title: title.unwrap_or_else(|| format!("VDI 3805 {key}")),
+        source: source.unwrap_or_else(|| "VDI 3805".into()),
+        key,
+    };
+    report(stk_adapters::library_from_vdi3805(
+        Path::new(&out),
+        &opt,
+        file,
     ))
 }
 
