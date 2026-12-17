@@ -10,7 +10,7 @@ const USAGE: &str = "Aufruf:
   struktura catalog describe <befehl>               Befehl beschreiben (wie catalog_describe)
   struktura catalog export <datei>                  catalog.json schreiben
   struktura new <datei.stk>                         neue Projektdatei
-  struktura call <datei.stk> <befehl> '<json>' [--as human:<id> | agent:<id>:<stufe>] [--approver-policy <datei>]
+  struktura call <datei.stk> <befehl> '<json>'|@<eingabe.json> [--as human:<id> | agent:<id>:<stufe>] [--approver-policy <datei>]
                                                     Befehl über die Sitzung ausführen (gleicher Weg wie MCP)
   struktura library import [--library <datei.stklib>] <katalog.json>…   Kataloge (Format v0) in die Bürobibliothek
   struktura library lint <katalog.json>…            Katalogformat v0 prüfen (Schema-Lint)
@@ -140,8 +140,26 @@ fn new_project(path: &Path) -> ExitCode {
     }
 }
 
+/// Eingabe von `call`: JSON direkt oder `@datei` (Windows PowerShell 5.1 verliert beim Aufruf
+/// die Anführungszeichen im JSON; eine Datei umgeht das). Ein UTF-8-BOM am Dateianfang zählt nicht.
+fn input_text(arg: &str) -> Result<String, String> {
+    match arg.strip_prefix('@') {
+        Some(f) => std::fs::read_to_string(f)
+            .map(|t| t.trim_start_matches('\u{feff}').to_string())
+            .map_err(|e| format!("{f}: {e}")),
+        None => Ok(arg.to_string()),
+    }
+}
+
 fn call(path: &Path, cmd: &str, json: &str, rest: &[&str]) -> ExitCode {
-    let input: serde_json::Value = match serde_json::from_str(json) {
+    let json = match input_text(json) {
+        Ok(t) => t,
+        Err(e) => {
+            eprintln!("E_VALIDATION: Eingabedatei: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let input: serde_json::Value = match serde_json::from_str(&json) {
         Ok(v) => v,
         Err(e) => {
             eprintln!("E_VALIDATION: Eingabe ist kein JSON: {e}");
@@ -452,4 +470,22 @@ fn today() -> String {
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let y = yoe + era * 400 + i64::from(m <= 2);
     format!("{y:04}-{m:02}-{d:02}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::input_text;
+
+    #[test]
+    fn call_input_from_file_without_bom() {
+        let dir = std::env::temp_dir().join(format!("stk-cli-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let f = dir.join("eingabe.json");
+        std::fs::write(&f, "\u{feff}{\"view\": \"view:EG Grundriss\"}").expect("write");
+        let t = input_text(&format!("@{}", f.display())).expect("lesen");
+        assert_eq!(t, "{\"view\": \"view:EG Grundriss\"}");
+        assert_eq!(input_text("{}").expect("direkt"), "{}");
+        assert!(input_text("@gibt-es-nicht.json").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
