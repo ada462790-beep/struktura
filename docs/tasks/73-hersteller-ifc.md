@@ -225,3 +225,13 @@ Durchlass weg in den Raum, Abluft hellgelb #FEEDA9 zum Durchlass hin. `planstil:
 nimmt die Richtung weg von der nächsten Wandfläche; liegt dort Text oder ein Kasten, dreht der
 Pfeil um 90° bzw. 180°. Andere Luftarten bekommen keinen Pfeil. Prüfung:
 `air_arrow_points_into_room_for_supply_and_back_for_extract`, `terminal_drawn_black_with_diameter`.
+
+## Nachtrag Paket 92 – Durchlässe wie in den Montageplänen
+
+- Tellerventil (Durchlass ohne Frontplatte `b` im Katalog): schwarze Scheibe Ø 1,5 × d, Kern Ø d hellblau
+  (#C2D4E8) mit schwarzem Achsenkreuz (Recherche KATALOG §3 Nr. 15).
+- Durchlass mit Frontplatte: schwarzes Gehäuse wie bisher, dazu der Anschlusskreis Ø d hell (Nr. 14).
+- SVG: Schrifthöhe des Planstils als Inline-Stil `style="font-size:…px"`; das Stylesheet `text{font:…}`
+  überschrieb das Attribut, im Browser waren Beschriftungen zu gross. PDF unverändert.
+- Prüfen: `cargo test -p stk-place` (plate_valve_black_ring_light_blue_core_with_axis_cross,
+  terminal_drawn_black_with_diameter).

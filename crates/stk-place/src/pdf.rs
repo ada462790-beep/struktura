@@ -301,6 +301,8 @@ fn content(dr: &Drawing, scale: f64, paper: (f64, f64), title: &TitleBlock) -> S
             "fill-kon" => ("0.843 0.741 0.886", "0.843 0.741 0.886", 0.05, false),
             "fill-none" => ("0.8 0.88 0.95", "0.8 0.88 0.95", 0.05, false),
             "fill-black" => ("0 0 0", "0 0 0", 0.05, false),
+            "fill-valve" => ("0.761 0.831 0.91", "0.761 0.831 0.91", 0.05, false),
+            "contour-white" => ("", "1 1 1", 0.0, false),
             "note" => ("1 1 1", "0.85 0 0", 0.5, false),
             "stage" => ("", "0.85 0 0", 0.0, false),
             "underlay" => ("", "0.7 0.7 0.7", 0.0, false),

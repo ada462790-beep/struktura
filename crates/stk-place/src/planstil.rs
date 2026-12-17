@@ -945,10 +945,15 @@ pub(crate) fn part(
     let half = inline.map_or(half, |(_, (a, b))| {
         (len(sub(b, a)) / 2.0).max(0.6 * d.max(80.0))
     });
+    let mut out = Vec::new();
+    // Tellerventil (Durchlass ohne Frontplatte im Katalog): schwarzer Ring, Kern hellblau
+    let teller = category == "terminal" && front.is_none() && inline.is_none();
+    let half = if teller { 0.75 * d.max(80.0) } else { half };
     let lo = [c[0] - half, c[1] - half];
     let hi = [c[0] + half, c[1] + half];
-    let mut out = Vec::new();
-    if let Some((kind, (a, b))) = inline {
+    if teller {
+        out = valve_symbol(c, d.max(80.0), scale);
+    } else if let Some((kind, (a, b))) = inline {
         out = inline_symbol(kind, is_round(st, e), a, b, d, scale);
     } else {
         let square = vec![lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]];
@@ -963,6 +968,15 @@ pub(crate) fn part(
             pts: square,
         });
         out.push(line("contour", outline, w, Dash::Solid));
+        if category == "terminal" && d > 0.0 {
+            // Schlauch-/Rohranschluss als heller Kreis im schwarzen Gehäuse (Montagepläne)
+            out.push(line(
+                "contour-white",
+                circle_pts(c, d / 2.0),
+                AXIS * scale,
+                Dash::Solid,
+            ));
+        }
     }
     if inline.is_none() && !matches!(category, "terminal" | "equipment") {
         out.push(line("contour", vec![lo, hi], AXIS * scale, Dash::Solid));
@@ -1227,6 +1241,46 @@ pub(crate) fn positions<'a>(
             }
         })
         .collect()
+}
+
+/// Kreis als geschlossener Linienzug (36 Stützpunkte).
+fn circle_pts(m: [f64; 2], r: f64) -> Vec<[f64; 2]> {
+    (0..=36)
+        .map(|k| {
+            let a = f64::from(k) * 10.0_f64.to_radians();
+            [m[0] + r * a.cos(), m[1] + r * a.sin()]
+        })
+        .collect()
+}
+
+/// Runder Deckendurchlass (Tellerventil) wie in Montageplänen: schwarze Scheibe Ø 1,5 × d, darin
+/// der Kern Ø d hellblau mit schwarzem Achsenkreuz.
+pub(crate) fn valve_symbol(c: [f64; 2], d: f64, scale: f64) -> Vec<Prim> {
+    let outer = circle_pts(c, 0.75 * d);
+    let inner = circle_pts(c, 0.5 * d);
+    let r = 0.5 * d;
+    vec![
+        Prim::Polygon {
+            class: "fill-black",
+            pts: outer[..36].to_vec(),
+        },
+        Prim::Polygon {
+            class: "fill-valve",
+            pts: inner[..36].to_vec(),
+        },
+        line(
+            "contour",
+            vec![[c[0] - r, c[1]], [c[0] + r, c[1]]],
+            AXIS * scale,
+            Dash::Solid,
+        ),
+        line(
+            "contour",
+            vec![[c[0], c[1] - r], [c[0], c[1] + r]],
+            AXIS * scale,
+            Dash::Solid,
+        ),
+    ]
 }
 
 /// Positionskreis rechts unterhalb des Bauteilsymbols mit Hinweisstrich (Kreis Ø 6 mm Papier).
@@ -1830,6 +1884,46 @@ mod tests {
         assert!((lo[0] + 400.0).abs() < 1e-9, "{lo:?}");
     }
     use super::*;
+
+    #[test]
+    fn plate_valve_black_ring_light_blue_core_with_axis_cross() {
+        let p = valve_symbol([0.0, 0.0], 100.0, 50.0);
+        let r = |pts: &[[f64; 2]]| pts.iter().map(|q| q[0].hypot(q[1])).fold(0.0, f64::max);
+        match (&p[0], &p[1]) {
+            (
+                Prim::Polygon {
+                    class: "fill-black",
+                    pts: a,
+                },
+                Prim::Polygon {
+                    class: "fill-valve",
+                    pts: b,
+                },
+            ) => {
+                assert!((r(a) - 75.0).abs() < 1e-6, "Ring aussen 1,5 × Ø");
+                assert!((r(b) - 50.0).abs() < 1e-6, "Kern = Ø");
+            }
+            other => panic!("{other:?}"),
+        }
+        let cross: Vec<_> = p[2..]
+            .iter()
+            .filter_map(|q| match q {
+                Prim::Line {
+                    class: "contour",
+                    pts,
+                    ..
+                } => Some(pts.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            cross,
+            vec![
+                vec![[-50.0, 0.0], [50.0, 0.0]],
+                vec![[0.0, -50.0], [0.0, 50.0]]
+            ]
+        );
+    }
 
     #[test]
     fn air_arrow_points_into_room_for_supply_and_back_for_extract() {
