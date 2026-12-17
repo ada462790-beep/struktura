@@ -235,3 +235,9 @@ Pfeil um 90° bzw. 180°. Andere Luftarten bekommen keinen Pfeil. Prüfung:
   überschrieb das Attribut, im Browser waren Beschriftungen zu gross. PDF unverändert.
 - Prüfen: `cargo test -p stk-place` (plate_valve_black_ring_light_blue_core_with_axis_cross,
   terminal_drawn_black_with_diameter).
+
+## Nachtrag Paket 95 – Claude Desktop (Store) liest Claude-Data
+
+- Test auf dem PC des Auftraggebers (17.12.): Die Store-App 19.x liest `%LOCALAPPDATA%\Claude-Data\claude_<id>\claude_desktop_config.json`
+  und nicht mehr `%APPDATA%\Claude`. einrichten.ps1 trägt jetzt auch dort ein. Die erste Sicherung `.vor-struktura` bleibt erhalten.
+- Antworten mit Dateipfad (pdf.export u. a.) zeigen keinen Windows-Präfix `\\?\` mehr (`plain_path`).
