@@ -789,7 +789,31 @@ pub(crate) fn draw(
                         x.short_id.as_ref().map(ToString::to_string).as_deref() == Some(r.as_str())
                     })
                     .filter(|x| crate::planstil::footprint(st, x).is_some());
-                let prims = if let Some(x) = device {
+                let inline = st
+                    .entities
+                    .values()
+                    .find(|x| {
+                        x.short_id.as_ref().map(ToString::to_string).as_deref() == Some(r.as_str())
+                    })
+                    .filter(|x| crate::planstil::inline_kind(st, x).is_some());
+                let prims = if let Some(x) = inline {
+                    // Klappe/Regler/SD: Kasten «Hersteller / Typ» statt Positionskreis, wie im
+                    // Büro-Ausführungsplan (Entscheid Auftraggeber 17.12.: Variante B)
+                    let size = if crate::planstil::is_round(st, x)
+                        && !row.size.is_empty()
+                        && row.size.chars().all(|ch| ch.is_ascii_digit())
+                    {
+                        format!("Ø {}", row.size)
+                    } else {
+                        row.size.clone()
+                    };
+                    let rows = vec![
+                        row.manufacturer.clone(),
+                        format!("{} {size}", row.type_name).trim().to_string(),
+                    ];
+                    let obstacles = label_obstacles(&shapes, r, sc);
+                    crate::planstil::device_label(*c, *h, &rows, sc, &obstacles)
+                } else if let Some(x) = device {
                     let mut rows = vec![
                         "Lüftungsgerät".to_string(),
                         format!("Fabrikat {}", row.manufacturer),

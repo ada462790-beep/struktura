@@ -235,3 +235,10 @@ Pfeil um 90° bzw. 180°. Andere Luftarten bekommen keinen Pfeil. Prüfung:
   überschrieb das Attribut, im Browser waren Beschriftungen zu gross. PDF unverändert.
 - Prüfen: `cargo test -p stk-place` (plate_valve_black_ring_light_blue_core_with_axis_cross,
   terminal_drawn_black_with_diameter).
+
+## Nachtrag Paket 94 – Klappen Variante B (Entscheid Auftraggeber 17.12.)
+
+- Der Auftraggeber hat am 17.12. aus dem Vergleichsbild Variante B gewählt. Klappen, Regler und Schalldämpfer
+  sind deshalb grau gefüllt (`fill-device`) und haben statt des Positionskreises einen Kasten mit Hersteller
+  und «Typ Ø Grösse», wie im Büro-Ausführungsplan. Die Positionskästen beim Plankopf führen sie weiter.
+- Prüfen: `cargo test -p stk-place` (dampers_drawn_like_legend, inline_symbols_follow_duct_axis).
