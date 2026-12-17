@@ -204,3 +204,12 @@ noch keinen Posteingang gibt. IFC-Import braucht Python/IfcOpenShell und fehlt i
 Nachtrag: `struktura call` nimmt die Eingabe auch als `@datei.json` (UTF-8, BOM erlaubt), weil
 Windows PowerShell 5.1 beim Aufruf die Anführungszeichen im JSON verliert; die PowerShell-Skripte
 sind UTF-8 mit BOM, sonst liest 5.1 die Umlaute falsch.
+
+### Nachtrag Paket 91: Luftpfeile am Durchlass
+
+Vorbild: Montagepläne GG/EG (Recherche Teil A §4.1): neben jedem Durchlass ein Luftpfeil mit
+Zickzack im Schaft und gefüllter Spitze, 5 mm Papier, 0,34 mm; Zuluft rosa #FFABAB vom
+Durchlass weg in den Raum, Abluft hellgelb #FEEDA9 zum Durchlass hin. `planstil::into_room`
+nimmt die Richtung weg von der nächsten Wandfläche; liegt dort Text oder ein Kasten, dreht der
+Pfeil um 90° bzw. 180°. Andere Luftarten bekommen keinen Pfeil. Prüfung:
+`air_arrow_points_into_room_for_supply_and_back_for_extract`, `terminal_drawn_black_with_diameter`.

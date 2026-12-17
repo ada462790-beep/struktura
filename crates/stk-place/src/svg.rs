@@ -209,6 +209,22 @@ pub(crate) struct DrawIn<'a> {
     pub(crate) annotations: &'a [Value],
 }
 
+/// Wände und Stützen des Geschosses als Grundrissrechtecke (lo, hi) in mm.
+fn wall_boxes(scene: &Scene, fbok: f64, top: f64) -> Vec<([f64; 2], [f64; 2])> {
+    scene
+        .obstacles()
+        .iter()
+        .filter(|ob| matches!(ob.category.as_str(), "wall" | "column"))
+        .filter(|ob| ob.bbox.0[2] * 1000.0 < top && ob.bbox.1[2] * 1000.0 > fbok)
+        .map(|ob| {
+            (
+                [ob.bbox.0[0] * 1000.0, ob.bbox.0[1] * 1000.0],
+                [ob.bbox.1[0] * 1000.0, ob.bbox.1[1] * 1000.0],
+            )
+        })
+        .collect()
+}
+
 fn bounds(pts: &[[f64; 2]]) -> ([f64; 2], [f64; 2]) {
     let mut lo = [f64::INFINITY; 2];
     let mut hi = [f64::NEG_INFINITY; 2];
@@ -760,6 +776,7 @@ pub(crate) fn draw(
                 )
             })
             .collect();
+        let room_walls = wall_boxes(&scene, fbok, top);
         for row in &positions {
             for r in &row.refs {
                 let Some((_, c, h, _)) = parts.iter().find(|p| &p.0 == r) else {
@@ -811,6 +828,49 @@ pub(crate) fn draw(
                 let Some(top) = terminal_top.get(r) else {
                     continue;
                 };
+                // Luftpfeil neben dem Durchlass (Zuluft weg, Abluft hin)
+                if let Some(kind) = st
+                    .entities
+                    .values()
+                    .find(|x| {
+                        x.short_id.as_ref().map(ToString::to_string).as_deref() == Some(r.as_str())
+                    })
+                    .and_then(|x| crate::planstil::subsystem_kind(st, x))
+                {
+                    // weg von der Wand; liegt dort Text oder ein Kasten, quer dazu oder zur Wand
+                    let mut obstacles = label_obstacles(&shapes, "", sc);
+                    for x in &shapes {
+                        obstacles.extend(crate::planstil::prim_boxes(&x.prims, 2.5 * sc, true));
+                    }
+                    let d0 = crate::planstil::into_room(*c, &room_walls);
+                    let free = |dir: [f64; 2]| {
+                        let p = crate::planstil::air_arrow(*c, *h, dir, kind, sc);
+                        let b = bounds_of(&crate::planstil::prim_boxes(&p, 2.5 * sc, false));
+                        !crate::planstil::hits(&b, &obstacles)
+                    };
+                    let dir = [d0, [-d0[1], d0[0]], [d0[1], -d0[0]], [-d0[0], -d0[1]]]
+                        .into_iter()
+                        .find(|d| free(*d))
+                        .unwrap_or(d0);
+                    let prims = crate::planstil::air_arrow(*c, *h, dir, kind, sc);
+                    if !prims.is_empty() {
+                        let pts: Vec<[f64; 2]> = prims
+                            .iter()
+                            .flat_map(|p| match p {
+                                Prim::Line { pts, .. } | Prim::Polygon { pts, .. } => pts.clone(),
+                                _ => Vec::new(),
+                            })
+                            .collect();
+                        let (lo, hi) = bounds(&pts);
+                        shapes.push(Shape {
+                            key: format!("{r}.luftpfeil"),
+                            kind: "pos",
+                            prims,
+                            lo,
+                            hi,
+                        });
+                    }
+                }
                 let Some(uk) = slab_above(&slabs, *c, *top) else {
                     continue;
                 };
@@ -922,18 +982,7 @@ pub(crate) fn draw(
     // Planstil: Mass von der nächsten Wand zur Kanalachse (nach den Beschriftungskästen,
     // damit es ihnen ausweicht)
     if let (Some(sc), true) = (inp.plan, labels) {
-        let walls: Vec<([f64; 2], [f64; 2])> = scene
-            .obstacles()
-            .iter()
-            .filter(|ob| matches!(ob.category.as_str(), "wall" | "column"))
-            .filter(|ob| ob.bbox.0[2] * 1000.0 < top && ob.bbox.1[2] * 1000.0 > fbok)
-            .map(|ob| {
-                (
-                    [ob.bbox.0[0] * 1000.0, ob.bbox.0[1] * 1000.0],
-                    [ob.bbox.1[0] * 1000.0, ob.bbox.1[1] * 1000.0],
-                )
-            })
-            .collect();
+        let walls = wall_boxes(&scene, fbok, top);
         // Masse kreuzen Kanäle, überdecken aber keine Beschriftung und kein anderes Mass
         let mut blocked: Vec<crate::planstil::Bx> = shapes
             .iter()
@@ -1064,7 +1113,7 @@ pub(crate) fn to_svg(dr: &Drawing) -> String {
     );
     let _ = write!(
         svg,
-        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}text.label{{fill:#000;text-anchor:middle}}.sys-zul,.sys-abl,.sys-aul,.sys-fol,.sys-uml,.sys-vl,.sys-rl,.sys-kon,.sys-none{{fill:none;stroke-linecap:butt;stroke-linejoin:miter}}.sys-zul{{stroke:#d91a1a}}.sys-abl{{stroke:#c89600}}.sys-aul{{stroke:#1a8c1a}}.sys-fol{{stroke:#1a3fd9}}.sys-uml{{stroke:#e67300}}.sys-vl{{stroke:#cc0000}}.sys-rl{{stroke:#004dcc}}.sys-kon{{stroke:#80339a}}.sys-none{{stroke:#1f6fb2}}.contour{{fill:none;stroke:#000;stroke-linecap:butt}}.dim{{fill:none;stroke:#0033cc}}text.dim{{fill:#0033cc;stroke:none}}.fill-zul{{fill:#f4a6a6}}.fill-abl{{fill:#f7dc6f}}.fill-aul{{fill:#a9dfa9}}.fill-fol{{fill:#a6b8f4}}.fill-device{{fill:#bfbfbf}}.box{{fill:#fff;stroke:#000;stroke-width:25}}.fill-uml{{fill:#f8c471}}.fill-vl{{fill:#f4a6a6}}.fill-rl{{fill:#a6c8f4}}.fill-kon{{fill:#d7bde2}}.fill-none{{fill:#cce0f2}}.fill-black{{fill:#000}}.underlay{{fill:none;stroke:#b3b3b3}}text.underlay{{fill:#8c8c8c;stroke:none}}.note{{fill:#fff;stroke:#d90000;stroke-width:25}}.stage{{fill:none;stroke:#d90000}}text.note{{fill:#d90000}}.wall-plan{{fill:#e6e6e6;stroke:#737373;stroke-width:12}}.hatch{{fill:none;stroke:#8c8c8c}}.bsk{{fill:none;stroke:#d90000}}.fill-white{{fill:#fff}}.space-plan{{fill:#fff;stroke:#b3b3b3;stroke-width:6}}.beam-plan{{fill:none;stroke:#999;stroke-width:9;stroke-dasharray:150 75}}text.space{{fill:#2f5f2f}}</style>",
+        "<style>.space{{fill:#eef6ee;stroke:#7aa37a;stroke-width:10}}.wall{{fill:#ddd;stroke:#555;stroke-width:20}}.beam{{fill:none;stroke:#888;stroke-width:20;stroke-dasharray:200 100}}.duct{{fill:none;stroke:#1f6fb2;stroke-linecap:butt}}.pipe{{fill:none;stroke:#b5352a;stroke-linecap:butt}}.fitting{{fill:none;stroke:#1f6fb2;stroke-linejoin:round}}.part{{fill:#f2b84b;stroke:#7a5200;stroke-width:15}}text{{font:{}px sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#000}}text.ref{{fill:#666}}text.space{{fill:#2f5f2f}}text.label{{fill:#000;text-anchor:middle}}.sys-zul,.sys-abl,.sys-aul,.sys-fol,.sys-uml,.sys-vl,.sys-rl,.sys-kon,.sys-none{{fill:none;stroke-linecap:butt;stroke-linejoin:miter}}.sys-zul{{stroke:#d91a1a}}.sys-abl{{stroke:#c89600}}.sys-aul{{stroke:#1a8c1a}}.sys-fol{{stroke:#1a3fd9}}.sys-uml{{stroke:#e67300}}.sys-vl{{stroke:#cc0000}}.sys-rl{{stroke:#004dcc}}.sys-kon{{stroke:#80339a}}.sys-none{{stroke:#1f6fb2}}.contour{{fill:none;stroke:#000;stroke-linecap:butt}}.dim{{fill:none;stroke:#0033cc}}text.dim{{fill:#0033cc;stroke:none}}.fill-zul{{fill:#f4a6a6}}.fill-abl{{fill:#f7dc6f}}.fill-aul{{fill:#a9dfa9}}.fill-fol{{fill:#a6b8f4}}.fill-device{{fill:#bfbfbf}}.box{{fill:#fff;stroke:#000;stroke-width:25}}.fill-uml{{fill:#f8c471}}.fill-vl{{fill:#f4a6a6}}.fill-rl{{fill:#a6c8f4}}.fill-kon{{fill:#d7bde2}}.fill-none{{fill:#cce0f2}}.fill-black{{fill:#000}}.underlay{{fill:none;stroke:#b3b3b3}}text.underlay{{fill:#8c8c8c;stroke:none}}.note{{fill:#fff;stroke:#d90000;stroke-width:25}}.stage{{fill:none;stroke:#d90000}}text.note{{fill:#d90000}}.wall-plan{{fill:#e6e6e6;stroke:#737373;stroke-width:12}}.hatch{{fill:none;stroke:#8c8c8c}}.bsk{{fill:none;stroke:#d90000}}.fill-white{{fill:#fff}}.air-zul{{fill:#ffabab;stroke:#ffabab;stroke-linejoin:round;stroke-linecap:round}}.air-abl{{fill:#feeda9;stroke:#feeda9;stroke-linejoin:round;stroke-linecap:round}}.space-plan{{fill:#fff;stroke:#b3b3b3;stroke-width:6}}.beam-plan{{fill:none;stroke:#999;stroke-width:9;stroke-dasharray:150 75}}text.space{{fill:#2f5f2f}}</style>",
         r(font)
     );
     for s in &dr.shapes {

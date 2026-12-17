@@ -1635,6 +1635,66 @@ fn nearest_face(m: [f64; 2], walls: &[Bx], k: usize) -> Option<f64> {
     best.map(|d| m[k] + d)
 }
 
+/// Richtung «in den Raum» an einem Durchlass: weg von der nächsten Wandfläche (x oder y), sonst +x.
+pub(crate) fn into_room(c: [f64; 2], walls: &[Bx]) -> [f64; 2] {
+    let mut best: Option<(f64, [f64; 2])> = None;
+    for k in 0..2 {
+        if let Some(f) = nearest_face(c, walls, k) {
+            let d = c[k] - f;
+            if best.is_none_or(|b| d.abs() < b.0) {
+                let mut dir = [0.0, 0.0];
+                dir[k] = if d >= 0.0 { 1.0 } else { -1.0 };
+                best = Some((d.abs(), dir));
+            }
+        }
+    }
+    best.map_or([1.0, 0.0], |b| b.1)
+}
+
+/// Luftpfeil am Durchlass wie in den Montageplänen: Schaft mit Zickzack und gefüllter Spitze,
+/// 5 mm Papier, 0,34 mm, in Luftartfarbe. Zuluft zeigt vom Durchlass weg in den Raum, Abluft
+/// zum Durchlass hin. `half` ist die halbe Symbolgrösse, `dir` die Richtung in den Raum.
+pub(crate) fn air_arrow(
+    c: [f64; 2],
+    half: f64,
+    dir: [f64; 2],
+    kind: &str,
+    scale: f64,
+) -> Vec<Prim> {
+    let class = match kind {
+        "ZUL" => "air-zul",
+        "ABL" => "air-abl",
+        _ => return Vec::new(),
+    };
+    let l = 5.0 * scale;
+    let near = add(c, mul(dir, half + 2.0 * scale));
+    let far = add(near, mul(dir, l));
+    // Schaft von a nach b, Spitze bei b
+    let (a, b) = if kind == "ZUL" {
+        (near, far)
+    } else {
+        (far, near)
+    };
+    let u = unit(sub(b, a));
+    let n = perp(u);
+    let at = |t: f64, q: f64| add(add(a, mul(u, t * l)), mul(n, q * l));
+    let shaft = vec![
+        at(0.0, 0.0),
+        at(0.33, 0.0),
+        at(0.4, 0.2),
+        at(0.47, -0.2),
+        at(0.5, 0.0),
+        at(0.72, 0.0),
+    ];
+    vec![
+        line(class, shaft, CONTOUR * scale, Dash::Solid),
+        Prim::Polygon {
+            class,
+            pts: vec![at(1.0, 0.0), at(0.7, 0.12), at(0.7, -0.12)],
+        },
+    ]
+}
+
 /// Mass von der nächsten parallelen Wandfläche zur Achse eines geraden, achsparallelen
 /// Abschnitts (längster Abschnitt), als Kette aus einem Strang. `walls` sind
 /// Grundrissrechtecke (lo, hi) in mm.
@@ -1770,6 +1830,33 @@ mod tests {
         assert!((lo[0] + 400.0).abs() < 1e-9, "{lo:?}");
     }
     use super::*;
+
+    #[test]
+    fn air_arrow_points_into_room_for_supply_and_back_for_extract() {
+        // Wand links (x -200..0), Durchlass bei x 300: Richtung in den Raum = +x
+        let walls = [([-200.0, -1000.0], [0.0, 3000.0])];
+        let dir = into_room([300.0, 1000.0], &walls);
+        assert_eq!(dir, [1.0, 0.0]);
+        let tip = |prims: &[Prim]| match prims.get(1) {
+            Some(Prim::Polygon { pts, .. }) => pts[0],
+            _ => panic!("Spitze fehlt"),
+        };
+        let zul = air_arrow([300.0, 1000.0], 125.0, dir, "ZUL", 50.0);
+        let abl = air_arrow([300.0, 1000.0], 125.0, dir, "ABL", 50.0);
+        // ZUL-Spitze weit weg vom Durchlass, ABL-Spitze nahe dran
+        assert!(
+            (tip(&zul)[0] - (300.0 + 125.0 + 100.0 + 250.0)).abs() < 1e-6,
+            "{zul:?}"
+        );
+        assert!(
+            (tip(&abl)[0] - (300.0 + 125.0 + 100.0)).abs() < 1e-6,
+            "{abl:?}"
+        );
+        assert!(
+            matches!(zul.first(), Some(Prim::Line { class: "air-zul", pts, .. }) if pts.len() == 6)
+        );
+        assert!(air_arrow([0.0, 0.0], 100.0, dir, "AUL", 50.0).is_empty());
+    }
 
     #[test]
     fn inline_symbols_follow_duct_axis() {
