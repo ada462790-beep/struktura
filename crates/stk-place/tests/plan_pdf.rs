@@ -383,6 +383,15 @@ fn terminal_drawn_black_with_diameter() {
         "Durchlass schwarz, 400 × 400 (Frontplatte)"
     );
     assert!(
+        text.contains(r#"class="contour-white" data-ref="DL-0001""#),
+        "Anschlusskreis hell im schwarzen Gehäuse"
+    );
+    // Schrifthöhe als Inline-Stil: das Stylesheet `text{font:…}` darf sie nicht überschreiben
+    assert!(
+        text.contains(r#"<text class="label" style="font-size:"#),
+        "Planstil-Schrifthöhe wirkt im Browser"
+    );
+    assert!(
         text.contains(">Ø 160  125 m³/h</text>"),
         "Ø und Volumenstrom"
     );
